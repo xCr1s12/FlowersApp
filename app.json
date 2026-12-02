@@ -13,9 +13,8 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#F8E7C4",
-        "foregroundImage": "./src/assets/android-icon-foreground.png",
-        "backgroundImage": "./src/assets/android-icon-background.png",
-        "monochromeImage": "./src/assets/android-icon-monochrome.png"
+        "foregroundImage": "./src/assets/icon.png",
+        "monochromeImage": "./src/assets/monochrome-icon.png"
       },
       "package": "com.anonymous.FlowersApp"
     },
@@ -25,6 +24,13 @@
     },
     "plugins": [
       "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "FlowersApp necesita usar la cámara para escanear códigos de plantas.",
+          "recordAudioAndroid": false
+        }
+      ],
       [
         "expo-navigation-bar",
         {

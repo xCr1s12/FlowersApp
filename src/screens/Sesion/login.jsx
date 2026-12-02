@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,10 +15,34 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
+import StatusBarBackground from "../../components/StatusBarBackground";
 import Ojo from "../../assets/iconos-svg/formularios/ojo.svg";
+import CheckBlanco from "../../assets/iconos-svg/formularios/check-blanco.svg";
+import DestelloInventario from "../../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import { loginMockUser } from "../../data/mockData";
+
+const destellosLogin = [
+  { top: "2%", left: "9%" },
+  { top: "7%", left: "84%" },
+  { top: "13%", left: "48%" },
+  { top: "18%", left: "93%" },
+  { top: "24%", left: "3%" },
+  { top: "29%", left: "70%" },
+  { top: "35%", left: "27%" },
+  { top: "41%", left: "78%" },
+  { top: "47%", left: "12%" },
+  { top: "53%", left: "55%" },
+  { top: "59%", left: "90%" },
+  { top: "65%", left: "34%" },
+  { top: "71%", left: "69%" },
+  { top: "77%", left: "17%" },
+  { top: "83%", left: "55%" },
+  { top: "88%", left: "8%" },
+  { top: "93%", left: "73%" },
+  { top: "98%", left: "37%" },
+];
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -39,25 +64,42 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView
-      className="flex-1"
-      style={styles.safeArea}
-      edges={["top", "bottom"]}
-    >
-      <StatusBar style="dark" backgroundColor={Colores.fondo} />
-      <KeyboardAvoidingView
+    <View style={styles.screen}>
+      <SafeAreaView
         className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.safeArea}
+        edges={["top", "bottom"]}
       >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
+        <View style={styles.page}>
+          <KeyboardAvoidingView
+            className="flex-1"
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+          >
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              {destellosLogin.map((position, index) => (
+                <DestelloInventario
+                  key={`login-sparkle-${index}`}
+                  width={10}
+                  height={10}
+                  style={{ ...position, position: "absolute" }}
+                />
+              ))}
+            </View>
+            <ScrollView
+              contentContainerStyle={styles.content}
+              keyboardShouldPersistTaps="handled"
+            >
           <View
             className="h-28 w-28 rounded-sm border"
             style={styles.logoFrame}
-            accessibilityLabel="Logo de FlowersApp"
-          />
+          >
+            <Image
+              source={require("../../assets/icon.png")}
+              accessibilityLabel="Logo de FlowersApp"
+              resizeMode="contain"
+              style={styles.logo}
+            />
+          </View>
           <Text className="mt-2" style={styles.brand}>
             FlowersApp
           </Text>
@@ -131,19 +173,13 @@ export default function LoginScreen() {
               className="min-h-9 flex-row items-center self-start gap-2"
             >
               <View
-                className={
-                  recordarDispositivo
-                    ? "h-3.5 w-3.5 items-center justify-center rounded-sm border border-[#4E7A33] bg-[#4E7A33]"
-                    : "h-3.5 w-3.5 items-center justify-center rounded-sm border border-[#6B4530] bg-[#FFFAF0]"
-                }
+                style={[
+                  styles.rememberCheckbox,
+                  recordarDispositivo && styles.rememberCheckboxActive,
+                ]}
               >
                 {recordarDispositivo ? (
-                  <Text
-                    className="text-xs leading-3"
-                    style={styles.checkmark}
-                  >
-                    ✓
-                  </Text>
+                  <CheckBlanco width={11} height={8} />
                 ) : null}
               </View>
               <Text style={styles.rememberLabel}>
@@ -181,26 +217,42 @@ export default function LoginScreen() {
               </Pressable>
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </View>
+      </SafeAreaView>
+      <StatusBarBackground />
+      <StatusBar style="light" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: Colores.fondo,
+  },
   safeArea: {
+    backgroundColor: "transparent",
+  },
+  page: {
+    flex: 1,
     backgroundColor: Colores.fondo,
   },
   content: {
     flexGrow: 1,
     alignItems: "center",
     paddingHorizontal: 26,
-    paddingTop: 22,
+    paddingTop: 36,
     paddingBottom: 28,
   },
   logoFrame: {
     borderColor: Colores.marronOscuro,
     backgroundColor: Colores.crema,
+  },
+  logo: {
+    width: "100%",
+    height: "100%",
   },
   brand: {
     ...EstilosTexto.display,
@@ -234,8 +286,18 @@ const styles = StyleSheet.create({
     ...EstilosTexto.cuerpo,
     color: Colores.marronOscuro,
   },
-  checkmark: {
-    color: Colores.superficie,
+  rememberCheckbox: {
+    width: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 2,
+    backgroundColor: Colores.superficie,
+  },
+  rememberCheckboxActive: {
+    backgroundColor: Colores.verdeOscuro,
   },
   rememberLabel: {
     ...EstilosTexto.meta,

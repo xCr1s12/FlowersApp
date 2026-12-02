@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
 
+import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { ToggleRow, LinkRow} from "../../components/ajustes";
@@ -21,71 +22,79 @@ export default function AjustesScreen() {
   const [ambienceEnabled, setAmbienceEnabled] = useState(false);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
-      <View style={styles.content}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Volver al perfil"
-          onPress={() => router.push("/perfil")}
-          style={styles.backButton}
-        >
-          <Text style={styles.backArrow}>‹</Text>
-          <Text style={styles.backLabel}>VOLVER AL PERFIL</Text>
-        </Pressable>
+    <View style={styles.screen}>
+      <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <View style={styles.content}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Volver al perfil"
+            onPress={() => router.push("/perfil")}
+            style={styles.backButton}
+          >
+            <Text style={styles.backArrow}>‹</Text>
+            <Text style={styles.backLabel}>VOLVER AL PERFIL</Text>
+          </Pressable>
 
-        <Text style={styles.heading}>AJUSTES</Text>
-        <DivisorDecorativo width={238} height={14} />
+          <Text style={styles.heading}>AJUSTES</Text>
+          <DivisorDecorativo width={238} height={14} />
 
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>PREFERENCIAS</Text>
-          <View style={styles.card}>
-            <ToggleRow
-              label="NOTIFICACIONES"
-              value={notificationsEnabled}
-              onPress={() => setNotificationsEnabled((enabled) => !enabled)}
-            />
-            <ToggleRow
-              label="SONIDOS"
-              value={soundsEnabled}
-              onPress={() => setSoundsEnabled((enabled) => !enabled)}
-            />
-            <ToggleRow
-              label="MÚSICA AMBIENTE"
-              value={ambienceEnabled}
-              onPress={() => setAmbienceEnabled((enabled) => !enabled)}
-              last
-            />
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>PREFERENCIAS</Text>
+            <View style={styles.card}>
+              <ToggleRow
+                label="NOTIFICACIONES"
+                value={notificationsEnabled}
+                onPress={() => setNotificationsEnabled((enabled) => !enabled)}
+              />
+              <ToggleRow
+                label="SONIDOS"
+                value={soundsEnabled}
+                onPress={() => setSoundsEnabled((enabled) => !enabled)}
+              />
+              <ToggleRow
+                label="MÚSICA AMBIENTE"
+                value={ambienceEnabled}
+                onPress={() => setAmbienceEnabled((enabled) => !enabled)}
+                last
+              />
+            </View>
           </View>
-        </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>CUENTA</Text>
-          <View style={styles.card}>
-            <LinkRow label="IDIOMA" value="Español" />
-            <LinkRow label="TÉRMINOS Y PRIVACIDAD" />
-            <LinkRow
-              label="AYUDA"
-              last
-              onPress={() => router.push("/perfil/ayuda")}
-            />
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>CUENTA</Text>
+            <View style={styles.card}>
+              <LinkRow label="IDIOMA" value="Español" />
+              <LinkRow label="TÉRMINOS Y PRIVACIDAD" />
+              <LinkRow
+                label="AYUDA"
+                last
+                onPress={() => router.push("/perfil/ayuda")}
+              />
+            </View>
           </View>
-        </View>
 
-        <Text style={styles.version}>VERSIÓN 1.0.0</Text>
-      </View>
-    </SafeAreaView>
+          <Text style={styles.version}>VERSIÓN 1.0.0</Text>
+        </View>
+      </SafeAreaView>
+      <StatusBarBackground />
+      <StatusBar style="light" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  screen: {
     flex: 1,
     backgroundColor: Colores.fondo,
+  },
+  safeArea: {
+    flex: 1,
+    backgroundColor: "transparent",
   },
   content: {
     flex: 1,
     alignItems: "center",
+    backgroundColor: Colores.fondo,
     paddingHorizontal: 28,
     paddingTop: 12,
     paddingBottom: 24,

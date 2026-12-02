@@ -10,6 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
 
+import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import {
   Colores,
@@ -50,84 +51,99 @@ export default function AyudaScreen() {
   const [preguntaAbierta, setPreguntaAbierta] = useState(0);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Volver al perfil"
-          onPress={() => router.push("/perfil/ajustes")}
-          style={styles.backButton}
-        >
-          <Text style={styles.backArrow}>‹</Text>
-          <Text style={styles.backLabel}>VOLVER A AJUSTES</Text>
-        </Pressable>
+    <View style={styles.screen}>
+      <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <View style={styles.page}>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Volver al perfil"
+              onPress={() => router.push("/perfil/ajustes")}
+              style={styles.backButton}
+            >
+              <Text style={styles.backArrow}>‹</Text>
+              <Text style={styles.backLabel}>VOLVER A AJUSTES</Text>
+            </Pressable>
 
-        <Text style={styles.heading}>AYUDA</Text>
-        <DivisorDecorativo width={238} height={14} />
+            <Text style={styles.heading}>AYUDA</Text>
+            <DivisorDecorativo width={238} height={14} />
 
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>PREGUNTAS FRECUENTES</Text>
-          <View style={styles.faqCard}>
-            {preguntas.map(({ pregunta, respuesta }, index) => {
-              const isOpen = preguntaAbierta === index;
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>PREGUNTAS FRECUENTES</Text>
+              <View style={styles.faqCard}>
+                {preguntas.map(({ pregunta, respuesta }, index) => {
+                  const isOpen = preguntaAbierta === index;
 
-              return (
-                <View
-                  key={pregunta}
-                  style={[
-                    styles.faqItem,
-                    index < preguntas.length - 1 && styles.faqDivider,
-                  ]}
-                >
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: isOpen }}
-                    onPress={() => setPreguntaAbierta(isOpen ? null : index)}
-                    style={styles.questionRow}
-                  >
-                    <Text style={styles.question} numberOfLines={2}>
-                      {pregunta}
-                    </Text>
+                  return (
                     <View
+                      key={pregunta}
                       style={[
-                        styles.expandIcon,
-                        isOpen && styles.expandIconOpen,
+                        styles.faqItem,
+                        index < preguntas.length - 1 && styles.faqDivider,
                       ]}
                     >
-                      <Text style={styles.expandIconText}>
-                        {isOpen ? "−" : "+"}
-                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: isOpen }}
+                        onPress={() =>
+                          setPreguntaAbierta(isOpen ? null : index)
+                        }
+                        style={styles.questionRow}
+                      >
+                        <Text style={styles.question} numberOfLines={2}>
+                          {pregunta}
+                        </Text>
+                        <View
+                          style={[
+                            styles.expandIcon,
+                            isOpen && styles.expandIconOpen,
+                          ]}
+                        >
+                          <Text style={styles.expandIconText}>
+                            {isOpen ? "−" : "+"}
+                          </Text>
+                        </View>
+                      </Pressable>
+                      {isOpen ? (
+                        <Text style={styles.answer}>{respuesta}</Text>
+                      ) : null}
                     </View>
-                  </Pressable>
-                  {isOpen ? (
-                    <Text style={styles.answer}>{respuesta}</Text>
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
-        </View>
+                  );
+                })}
+              </View>
+            </View>
 
-        <View style={styles.supportCard}>
-          <Text style={styles.supportTitle}>¿NECESITAS MÁS AYUDA?</Text>
-          <Text style={styles.supportMessage}>
-            Escríbenos y te ayudaremos con tu jardín.
-          </Text>
-          <View style={styles.supportButton}>
-            <Text style={styles.supportButtonText}>CONTACTAR SOPORTE</Text>
-          </View>
+            <View style={styles.supportCard}>
+              <Text style={styles.supportTitle}>¿NECESITAS MÁS AYUDA?</Text>
+              <Text style={styles.supportMessage}>
+                Escríbenos y te ayudaremos con tu jardín.
+              </Text>
+              <View style={styles.supportButton}>
+                <Text style={styles.supportButtonText}>CONTACTAR SOPORTE</Text>
+              </View>
+            </View>
+          </ScrollView>
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </SafeAreaView>
+      <StatusBarBackground />
+      <StatusBar style="light" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: Colores.fondo,
+  },
   safeArea: {
+    flex: 1,
+    backgroundColor: "transparent",
+  },
+  page: {
     flex: 1,
     backgroundColor: Colores.fondo,
   },

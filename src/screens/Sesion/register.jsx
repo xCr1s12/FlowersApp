@@ -15,6 +15,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
+import StatusBarBackground from "../../components/StatusBarBackground";
 import Check from "../../assets/iconos-svg/formularios/check.svg";
 import CheckBlanco from "../../assets/iconos-svg/formularios/check-blanco.svg";
 import DestelloInventario from "../../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
@@ -136,28 +137,29 @@ export default function RegisterScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1" style={styles.safeArea} edges={["top"]}>
-      <StatusBar style="dark" backgroundColor={Colores.fondo} />
-      <KeyboardAvoidingView
-        className="flex-1"
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {destellosGrandes.map((position, index) => (
-            <DestelloInventario
-              key={`large-${index}`}
-              width={10}
-              height={10}
-              style={{ ...position, position: "absolute" }}
-            />
-          ))}
-        </View>
-        <ScrollView
-          className="flex-1 w-full"
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
+    <View style={styles.screen}>
+      <SafeAreaView className="flex-1" style={styles.safeArea} edges={["top"]}>
+        <View style={styles.page}>
+          <KeyboardAvoidingView
+            className="flex-1"
+            style={styles.container}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+          >
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              {destellosGrandes.map((position, index) => (
+                <DestelloInventario
+                  key={`large-${index}`}
+                  width={10}
+                  height={10}
+                  style={{ ...position, position: "absolute" }}
+                />
+              ))}
+            </View>
+            <ScrollView
+              className="flex-1 w-full"
+              contentContainerStyle={styles.content}
+              keyboardShouldPersistTaps="handled"
+            >
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Volver al inicio de sesión"
@@ -451,14 +453,26 @@ export default function RegisterScreen() {
               </Text>
             </Pressable>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </View>
+      </SafeAreaView>
+      <StatusBarBackground />
+      <StatusBar style="light" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: Colores.fondo,
+  },
   safeArea: {
+    backgroundColor: "transparent",
+  },
+  page: {
+    flex: 1,
     backgroundColor: Colores.fondo,
   },
   container: {

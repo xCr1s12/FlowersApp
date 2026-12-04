@@ -36,10 +36,11 @@ export default function Button({
   onPress,
   variant = "primary",
   disabled = false,
-  accessibilityLabel,
-  backgroundColor,
-  disabledBackgroundColor,
+  accessibilityLabel = undefined,
+  backgroundColor = undefined,
+  disabledBackgroundColor = undefined,
   disabledOpacity = 0.5,
+  size = "default",
 }) {
   const colors = variantStyles[variant] ?? variantStyles.primary;
   const buttonBackgroundColor = backgroundColor ?? colors.backgroundColor;
@@ -59,6 +60,7 @@ export default function Button({
       <View
         style={[
           styles.button,
+          size === "compact" && styles.compactButton,
           {
             backgroundColor: resolvedBackgroundColor,
             borderColor: colors.borderColor,
@@ -72,7 +74,15 @@ export default function Button({
             <Text style={[styles.label, { color: colors.color }]}>{label}</Text>
           </View>
         ) : (
-          <Text style={[styles.label, { color: colors.color }]}>{label}</Text>
+          <Text
+            style={[
+              styles.label,
+              size === "compact" && styles.compactLabel,
+              { color: colors.color },
+            ]}
+          >
+            {label}
+          </Text>
         )}
       </View>
     </Pressable>
@@ -92,6 +102,10 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     paddingHorizontal: 16,
   },
+  compactButton: {
+    minHeight: 40,
+    paddingHorizontal: 12,
+  },
   content: {
     flexDirection: "row",
     alignItems: "center",
@@ -101,5 +115,8 @@ const styles = StyleSheet.create({
   label: {
     ...EstilosTexto.boton,
     textAlign: "center",
+  },
+  compactLabel: {
+    fontSize: 11,
   },
 });

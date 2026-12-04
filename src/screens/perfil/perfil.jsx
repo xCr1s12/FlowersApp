@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { StatusBar } from "expo-status-bar";
@@ -9,13 +9,22 @@ import AjustesIcon from "../../assets/iconos-svg/formularios/ajustes.svg";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { useRouter } from "expo-router";
 import { getCurrentMockUser, logoutMockUser } from "../../data/mockData";
+import Button from "../../components/Button";
 
 
 export default function PerfilScreen() {
   const router = useRouter();
+  const [logoutDialogVisible, setLogoutDialogVisible] = React.useState(false);
   const user = getCurrentMockUser();
   const username = user?.username ?? "ANA";
   const memoryCount = user?.memories.length ?? 0;
+
+  const confirmLogout = () => {
+    setLogoutDialogVisible(false);
+    logoutMockUser();
+    router.replace("/login");
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
@@ -77,14 +86,47 @@ export default function PerfilScreen() {
           accessibilityRole="button"
           className="h-14"
           style={styles.logout}
-          onPress={() => {
-            logoutMockUser();
-            router.replace("/login");
-          }}
+          onPress={() => setLogoutDialogVisible(true)}
         >
           <Text style={styles.logoutText}>Cerrar Sesión</Text>
         </Pressable>
       </View>
+      <Modal
+        animationType="fade"
+        navigationBarTranslucent
+        onRequestClose={() => setLogoutDialogVisible(false)}
+        statusBarTranslucent
+        transparent
+        visible={logoutDialogVisible}
+      >
+        <View style={styles.dialogBackdrop}>
+          <View
+            accessibilityViewIsModal
+            style={styles.logoutDialog}
+          >
+            <View style={styles.dialogIcon} />
+            <Text style={styles.dialogTitle}>¿CERRAR SESIÓN?</Text>
+            <Text style={styles.dialogBody}>
+              Tu jardín seguirá aquí cuando vuelvas. Podrás volver cuando
+              quieras.
+            </Text>
+            <View style={styles.dialogButtons}>
+              <Button
+                label="SÍ, CERRAR SESIÓN"
+                onPress={confirmLogout}
+                size="compact"
+                variant="danger"
+              />
+              <Button
+                label="QUEDARME"
+                onPress={() => setLogoutDialogVisible(false)}
+                size="compact"
+                variant="neutral"
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -267,5 +309,47 @@ const styles = StyleSheet.create({
     ...EstilosTexto.boton,
     textTransform: "none",
     color: Colores.aviso,
+  },
+  dialogBackdrop: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(35, 25, 19, 0.68)",
+    paddingHorizontal: 16,
+  },
+  logoutDialog: {
+    width: "80%",
+    maxWidth: 340,
+    alignItems: "center",
+    borderColor: Colores.marronOscuro,
+    borderRadius: 4,
+    borderWidth: 2,
+    backgroundColor: Colores.superficie,
+    padding: 14,
+  },
+  dialogIcon: {
+    width: 48,
+    height: 48,
+    marginBottom: 10,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 3,
+    borderWidth: 2,
+    backgroundColor: Colores.crema,
+  },
+  dialogTitle: {
+    ...EstilosTexto.subtitulo,
+    color: Colores.marronOscuro,
+    textAlign: "center",
+    marginBottom: 8,
+  },
+  dialogBody: {
+    ...EstilosTexto.cuerpo,
+    color: Colores.marronTexto,
+    textAlign: "center",
+  },
+  dialogButtons: {
+    width: "100%",
+    gap: 8,
+    marginTop: 12,
   },
 });

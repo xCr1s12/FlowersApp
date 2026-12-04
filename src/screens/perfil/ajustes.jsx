@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -11,12 +10,15 @@ import { useRouter } from "expo-router";
 
 import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
+import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { ToggleRow, LinkRow} from "../../components/ajustes";
+import { useIdioma } from "../../context/IdiomaContext";
 
 
 export default function AjustesScreen() {
   const router = useRouter();
+  const { idioma } = useIdioma();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [soundsEnabled, setSoundsEnabled] = useState(true);
   const [ambienceEnabled, setAmbienceEnabled] = useState(false);
@@ -25,15 +27,11 @@ export default function AjustesScreen() {
     <View style={styles.screen}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <View style={styles.content}>
-          <Pressable
-            accessibilityRole="button"
+          <BackButton
             accessibilityLabel="Volver al perfil"
+            label="VOLVER AL PERFIL"
             onPress={() => router.push("/perfil")}
-            style={styles.backButton}
-          >
-            <Text style={styles.backArrow}>‹</Text>
-            <Text style={styles.backLabel}>VOLVER AL PERFIL</Text>
-          </Pressable>
+          />
 
           <Text style={styles.heading}>AJUSTES</Text>
           <DivisorDecorativo width={238} height={14} />
@@ -63,7 +61,11 @@ export default function AjustesScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>CUENTA</Text>
             <View style={styles.card}>
-              <LinkRow label="IDIOMA" value="Español" />
+              <LinkRow
+                label="IDIOMA"
+                value={idioma.nombre}
+                onPress={() => router.push("/perfil/idioma")}
+              />
               <LinkRow label="TÉRMINOS Y PRIVACIDAD" />
               <LinkRow
                 label="AYUDA"
@@ -98,24 +100,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingTop: 12,
     paddingBottom: 24,
-  },
-  backButton: {
-    alignSelf: "stretch",
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 20,
-  },
-  backArrow: {
-    color: Colores.marronTexto,
-    fontFamily: fuentePixelBold,
-    fontSize: 17,
-    lineHeight: 18,
-  },
-  backLabel: {
-    ...EstilosTexto.boton,
-    textTransform: "none",
-    color: Colores.marronTexto,
-    marginLeft: 2,
   },
   heading: {
     ...EstilosTexto.tituloPantalla,

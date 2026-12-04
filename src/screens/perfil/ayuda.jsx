@@ -1,16 +1,24 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import Animated, {
+  Easing,
+  scrollTo,
+  useAnimatedRef,
+  useAnimatedReaction,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
 
 import StatusBarBackground from "../../components/StatusBarBackground";
+import BackButton from "../../components/navigation/BackButton";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import {
   Colores,
@@ -49,31 +57,57 @@ const preguntas = [
 export default function AyudaScreen() {
   const router = useRouter();
   const [preguntaAbierta, setPreguntaAbierta] = useState(0);
+  const scrollRef = useAnimatedRef();
+  const scrollOffset = useSharedValue(0);
+  const pendingScrollIndex = useRef(null);
+  const sectionOffset = useRef(0);
+  const faqCardOffset = useRef(0);
+  const faqItemOffsets = useRef({});
+  const scrollViewportHeight = useRef(0);
+
+  useAnimatedReaction(
+    () => scrollOffset.value,
+    (offset, previousOffset) => {
+      if (previousOffset !== null) {
+        scrollTo(scrollRef, 0, offset, false);
+      }
+    },
+  );
 
   return (
     <View style={styles.screen}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <View style={styles.page}>
-          <ScrollView
+          <Animated.ScrollView
+            ref={scrollRef}
+            onLayout={(event) => {
+              scrollViewportHeight.current = event.nativeEvent.layout.height;
+            }}
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
           >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Volver al perfil"
+            <BackButton
+              accessibilityLabel="Volver a ajustes"
+              label="VOLVER A AJUSTES"
               onPress={() => router.push("/perfil/ajustes")}
-              style={styles.backButton}
-            >
-              <Text style={styles.backArrow}>‹</Text>
-              <Text style={styles.backLabel}>VOLVER A AJUSTES</Text>
-            </Pressable>
+            />
 
             <Text style={styles.heading}>AYUDA</Text>
             <DivisorDecorativo width={238} height={14} />
 
-            <View style={styles.section}>
+            <View
+              style={styles.section}
+              onLayout={(event) => {
+                sectionOffset.current = event.nativeEvent.layout.y;
+              }}
+            >
               <Text style={styles.sectionLabel}>PREGUNTAS FRECUENTES</Text>
-              <View style={styles.faqCard}>
+              <View
+                style={styles.faqCard}
+                onLayout={(event) => {
+                  faqCardOffset.current = event.nativeEvent.layout.y;
+                }}
+              >
                 {preguntas.map(({ pregunta, respuesta }, index) => {
                   const isOpen = preguntaAbierta === index;
 
@@ -84,13 +118,18 @@ export default function AyudaScreen() {
                         styles.faqItem,
                         index < preguntas.length - 1 && styles.faqDivider,
                       ]}
+                      onLayout={(event) => {
+                        faqItemOffsets.current[index] =
+                          event.nativeEvent.layout.y;
+                      }}
                     >
                       <Pressable
                         accessibilityRole="button"
                         accessibilityState={{ expanded: isOpen }}
-                        onPress={() =>
-                          setPreguntaAbierta(isOpen ? null : index)
-                        }
+                        onPress={() => {
+                          pendingScrollIndex.current = isOpen ? null : index;
+                          setPreguntaAbierta(isOpen ? null : index);
+                        }}
                         style={styles.questionRow}
                       >
                         <Text style={styles.question} numberOfLines={2}>
@@ -102,13 +141,45 @@ export default function AyudaScreen() {
                             isOpen && styles.expandIconOpen,
                           ]}
                         >
-                          <Text style={styles.expandIconText}>
+                          <Text
+                            style={[
+                              styles.expandIconText,
+                              isOpen && styles.expandIconTextOpen,
+                            ]}
+                          >
                             {isOpen ? "−" : "+"}
                           </Text>
                         </View>
                       </Pressable>
                       {isOpen ? (
-                        <Text style={styles.answer}>{respuesta}</Text>
+                        <Text
+                          onLayout={(event) => {
+                            if (pendingScrollIndex.current !== index) return;
+
+                            pendingScrollIndex.current = null;
+                            const answerBottom =
+                              sectionOffset.current +
+                              faqCardOffset.current +
+                              faqItemOffsets.current[index] +
+                              event.nativeEvent.layout.y +
+                              event.nativeEvent.layout.height;
+                            scrollOffset.value = withTiming(
+                              Math.max(
+                                0,
+                                answerBottom -
+                                  scrollViewportHeight.current +
+                                  16,
+                              ),
+                              {
+                                duration: 500,
+                                easing: Easing.out(Easing.cubic),
+                              },
+                            );
+                          }}
+                          style={styles.answer}
+                        >
+                          {respuesta}
+                        </Text>
                       ) : null}
                     </View>
                   );
@@ -125,7 +196,7 @@ export default function AyudaScreen() {
                 <Text style={styles.supportButtonText}>CONTACTAR SOPORTE</Text>
               </View>
             </View>
-          </ScrollView>
+          </Animated.ScrollView>
         </View>
       </SafeAreaView>
       <StatusBarBackground />
@@ -152,24 +223,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingTop: 12,
     paddingBottom: 24,
-  },
-  backButton: {
-    alignSelf: "stretch",
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 20,
-  },
-  backArrow: {
-    color: Colores.marronTexto,
-    fontFamily: fuentePixelBold,
-    fontSize: 17,
-    lineHeight: 18,
-  },
-  backLabel: {
-    ...EstilosTexto.boton,
-    textTransform: "none",
-    color: Colores.marronTexto,
-    marginLeft: 2,
   },
   heading: {
     ...EstilosTexto.tituloPantalla,
@@ -208,7 +261,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     minHeight: 36,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 12,
   },
   question: {
     ...EstilosTexto.cardTitulo,
@@ -235,12 +288,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 13,
   },
+  expandIconTextOpen: {
+    color: "#FFFFFF",
+  },
   answer: {
     ...EstilosTexto.cuerpo,
     backgroundColor: Colores.superficie,
     color: Colores.marronTexto,
     paddingHorizontal: 12,
-    paddingBottom: 10,
+    paddingBottom: 22,
+    paddingTop:20,
   },
   supportCard: {
     alignSelf: "stretch",

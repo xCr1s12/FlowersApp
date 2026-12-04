@@ -8,7 +8,7 @@ const GAP = 16
 const CardMemo = memo(Card)
 
 
-export default function InvList({ data}) {
+export default function InvList({ data, onCardPress }) {
 
   const inventarioVacio = data && data.length > 0
   const cardSize = 160;
@@ -24,9 +24,10 @@ export default function InvList({ data}) {
         text={item.text}
         image={item.image}
         accent={item.accent}
+        onPress={onCardPress ? () => onCardPress(item) : undefined}
       />
     ),
-    [cardSize]
+    [cardSize, onCardPress]
   ) 
 
   return (

@@ -1,0 +1,492 @@
+import React from "react";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+
+import BackButton from "../../components/navigation/BackButton";
+import { Colores, EstilosTexto } from "../../constants/tema";
+
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+function obtenerFecha(fecha) {
+  if (typeof fecha !== "string") return null;
+
+  const slashDate = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(fecha);
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+  let day;
+  let month;
+  let year;
+  if (slashDate) {
+    [, day, month, year] = slashDate;
+  } else if (isoDate) {
+    [, year, month, day] = isoDate;
+  } else {
+    return null;
+  }
+  const monthNumber = Number(month);
+  if (monthNumber < 1 || monthNumber > 12) return null;
+
+  return `Obtenido el ${Number(day)} de ${MESES[monthNumber - 1]} de ${year}`;
+}
+
+function leerCard(parametro) {
+  if (typeof parametro !== "string") return null;
+
+  try {
+    const card = JSON.parse(parametro);
+    if (!card || typeof card !== "object" || typeof card.title !== "string") {
+      return null;
+    }
+    return card;
+  } catch {
+    return null;
+  }
+}
+
+function obtenerRemitente(card) {
+  const remitente = [
+    card?.senderName,
+    card?.sender,
+    card?.from,
+    card?.remitente,
+  ].find((valor) => typeof valor === "string" && valor.trim());
+
+  return remitente ?? "Alguien especial";
+}
+
+function obtenerMensaje(card) {
+  if (typeof card?.message === "string") return card.message;
+  if (typeof card?.text === "string") return card.text;
+  return "Sin mensaje";
+}
+
+function obtenerImagenRemitente(imagen) {
+  if (typeof imagen === "number") return imagen;
+  if (typeof imagen === "string" && imagen.length > 0) return { uri: imagen };
+  if (imagen && typeof imagen.uri === "string") return imagen;
+  return null;
+}
+
+function BotonAccion({ label, destacado = false }) {
+  return (
+    <View style={[styles.actionButton, destacado && styles.primaryAction]}>
+      <Text style={[styles.actionLabel, destacado && styles.primaryActionLabel]}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+export default function CardDetailScreen() {
+  const router = useRouter();
+  const { card: cardParam } = useLocalSearchParams();
+  const card = leerCard(Array.isArray(cardParam) ? cardParam[0] : cardParam);
+  const remitente = obtenerRemitente(card);
+  const mensaje = obtenerMensaje(card);
+  const imagenRemitente = obtenerImagenRemitente(card?.senderImage);
+  const giro = useSharedValue(0);
+  const [estaGirado, setEstaGirado] = React.useState(false);
+
+  const caraFrontal = useAnimatedStyle(() => ({
+    transform: [
+      { perspective: 900 },
+      { rotateX: `${giro.value}deg` },
+    ],
+  }));
+  const reverso = useAnimatedStyle(() => ({
+    transform: [
+      { perspective: 900 },
+      { rotateX: `${giro.value + 180}deg` },
+    ],
+  }));
+
+  const girarTarjeta = () => {
+    const mostrarReverso = !estaGirado;
+    giro.value = withTiming(mostrarReverso ? 180 : 0, {
+      duration: 650,
+      easing: Easing.inOut(Easing.cubic),
+    });
+    setEstaGirado(mostrarReverso);
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
+      <View style={styles.screen}>
+        <View style={styles.backButtonContainer}>
+          <BackButton
+            accessibilityLabel="Volver al inventario"
+            label="VOLVER AL INVENTARIO"
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace("/inventario")
+            }
+          />
+        </View>
+
+        {card ? (
+          <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.card}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  estaGirado ? "Mostrar frente de la tarjeta" : "Mostrar mensaje de la tarjeta"
+                }
+                accessibilityHint="Gira la tarjeta sobre el eje horizontal"
+                onPress={girarTarjeta}
+                style={styles.flipCard}
+              >
+                <Animated.View
+                  accessibilityElementsHidden={estaGirado}
+                  importantForAccessibility={estaGirado ? "no-hide-descendants" : "yes"}
+                  style={[styles.cardFace, styles.frontFace, caraFrontal]}
+                >
+                  <View
+                    style={[
+                      styles.preview,
+                      { backgroundColor: card.accent ?? "#F9DF8D" },
+                    ]}
+                  >
+                    {card.image ? (
+                      <Image
+                        source={card.image}
+                        resizeMode="cover"
+                        style={styles.image}
+                      />
+                    ) : null}
+                    <View style={styles.checkBadge}>
+                      <Text style={styles.checkMark}>✓</Text>
+                    </View>
+                    <View style={styles.medalBadge}>
+                      <View style={styles.medalRibbon} />
+                      <View style={styles.medalCircle}>
+                        <Text style={styles.medalStar}>★</Text>
+                      </View>
+                    </View>
+                  </View>
+                  <Text style={styles.title} numberOfLines={1}>
+                    {card.title.toUpperCase()}
+                  </Text>
+                  <Text style={styles.date}>
+                    {obtenerFecha(card.date) ?? "Fecha de obtención no disponible"}
+                  </Text>
+                </Animated.View>
+
+                <Animated.View
+                  accessibilityElementsHidden={!estaGirado}
+                  importantForAccessibility={estaGirado ? "yes" : "no-hide-descendants"}
+                  style={[styles.cardFace, styles.backFace, reverso]}
+                >
+                  <View style={styles.messageSide}>
+                    <Text style={styles.messageHeading}>MENSAJE</Text>
+                    <Text style={styles.messageText} numberOfLines={3}>
+                      {mensaje}
+                    </Text>
+                    <View style={styles.divider}>
+                      <View style={styles.dividerLine} />
+                      <Text style={styles.dividerDecoration}>✦ ❀ ✦</Text>
+                      <View style={styles.dividerLine} />
+                    </View>
+                    <Text style={styles.fromLabel}>De:</Text>
+                    <View style={styles.senderRow}>
+                      {imagenRemitente ? (
+                        <Image
+                          source={imagenRemitente}
+                          style={styles.senderAvatar}
+                        />
+                      ) : (
+                        <View style={styles.senderAvatar}>
+                          <Text style={styles.senderInitial}>
+                            {remitente.charAt(0).toUpperCase()}
+                          </Text>
+                        </View>
+                      )}
+                      <Text style={styles.senderName} numberOfLines={1}>
+                        {remitente}
+                      </Text>
+                    </View>
+                  </View>
+                </Animated.View>
+              </Pressable>
+              <Text style={styles.flipHint}>TOCA LA TARJETA PARA GIRARLA</Text>
+            </View>
+
+            <View style={styles.actions}>
+              <BotonAccion label="PONER EN EL HOGAR" destacado />
+              <BotonAccion label="PLANTAR EN EL JARDÍN" />
+              <BotonAccion label="AÑADIR A FAVORITOS" />
+            </View>
+          </ScrollView>
+        ) : (
+          <View style={styles.errorState}>
+            <Text style={styles.errorTitle}>No se pudo cargar la tarjeta</Text>
+            <Text style={styles.errorText}>
+              Vuelve al inventario y selecciona una tarjeta para ver su detalle.
+            </Text>
+          </View>
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: Colores.marronOscuro,
+  },
+  screen: {
+    flex: 1,
+    backgroundColor: Colores.fondo,
+  },
+  backButtonContainer: {
+    paddingHorizontal: 28,
+    paddingTop: 12,
+  },
+  content: {
+    alignItems: "center",
+    paddingHorizontal: 18,
+    paddingTop: 4,
+    paddingBottom: 24,
+  },
+  card: {
+    width: "100%",
+    maxWidth: 360,
+    aspectRatio: 1.4,
+  },
+  flipCard: {
+    flex: 1,
+  },
+  cardFace: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: 1,
+    borderColor: Colores.dorado,
+    borderRadius: 4,
+    backgroundColor: Colores.superficie,
+    backfaceVisibility: "hidden",
+  },
+  frontFace: {
+    padding: 5,
+  },
+  backFace: {
+    padding: 7,
+    borderWidth: 2,
+    borderColor: "#F5A623",
+    borderRadius: 4,
+    backgroundColor: "#FFF9EF",
+  },
+  messageSide: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 10,
+    paddingVertical: 20,
+    borderWidth: 1,
+    borderColor: "#F5A623",
+    borderRadius: 2,
+  },
+  messageHeading: {
+    ...EstilosTexto.cardTitulo,
+    color: Colores.marronTexto,
+    letterSpacing: 0.5,
+  },
+  messageText: {
+    ...EstilosTexto.subtitulo,
+    color: Colores.marronOscuro,
+    marginTop: 6,
+    textAlign: "center",
+  },
+  divider: {
+    width: "86%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 2,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 2,
+    backgroundColor: "#E8D0A0",
+  },
+  dividerDecoration: {
+    ...EstilosTexto.meta,
+    color: Colores.verdeOscuro,
+    marginHorizontal: 5,
+  },
+  fromLabel: {
+    ...EstilosTexto.cardTitulo,
+    alignSelf: "center",
+    color: Colores.marronTexto,
+    marginTop: 4,
+  },
+  senderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  senderAvatar: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: Colores.marronTexto,
+    borderRadius: 4,
+    backgroundColor: Colores.crema,
+  },
+  senderInitial: {
+    ...EstilosTexto.subtitulo,
+    color: Colores.verdeOscuro,
+  },
+  senderName: {
+    ...EstilosTexto.subtitulo,
+    color: Colores.marronOscuro,
+    maxWidth: "70%",
+  },
+  flipHint: {
+    ...EstilosTexto.meta,
+    color: Colores.marronTexto,
+    marginTop: 12,
+    textAlign: "center",
+  },
+  preview: {
+    flex: 1,
+    minHeight: 50,
+    position: "relative",
+    overflow: "hidden",
+    borderRadius: 2,
+  },
+  image: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  checkBadge: {
+    position: "absolute",
+    top: 5,
+    left: 5,
+    width: 14,
+    height: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#2F6B2A",
+    borderRadius: 3,
+    backgroundColor: "#7FB05B",
+  },
+  checkMark: {
+    color: Colores.superficie,
+    fontSize: 10,
+    fontWeight: "700",
+    lineHeight: 12,
+  },
+  medalBadge: {
+    position: "absolute",
+    top: 4,
+    right: 5,
+    width: 14,
+    height: 19,
+    alignItems: "center",
+  },
+  medalRibbon: {
+    position: "absolute",
+    top: 8,
+    width: 9,
+    height: 11,
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderColor: "#7A3228",
+    backgroundColor: "#C8452D",
+  },
+  medalCircle: {
+    width: 13,
+    height: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#7A3228",
+    borderRadius: 7,
+    backgroundColor: "#F2B441",
+  },
+  medalStar: {
+    color: "#FFF3D6",
+    fontSize: 7,
+    lineHeight: 8,
+  },
+  title: {
+    ...EstilosTexto.cardTitulo,
+    color: Colores.marronOscuro,
+    marginTop: 5,
+    textAlign: "center",
+  },
+  date: {
+    ...EstilosTexto.meta,
+    color: Colores.marronTexto,
+    marginTop: 3,
+    textAlign: "center",
+  },
+  actions: {
+    width: "100%",
+    maxWidth: 360,
+    gap: 8,
+    marginTop: 22,
+  },
+  actionButton: {
+    minHeight: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderWidth: 2,
+    borderColor: Colores.marronTexto,
+    borderRadius: 4,
+    backgroundColor: Colores.crema,
+  },
+  primaryAction: {
+    borderColor: Colores.verdeOscuro,
+    backgroundColor: Colores.verdeOscuro,
+  },
+  actionLabel: {
+    ...EstilosTexto.boton,
+    color: Colores.marronOscuro,
+    textAlign: "center",
+  },
+  primaryActionLabel: {
+    color: Colores.superficie,
+  },
+  errorState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 28,
+  },
+  errorTitle: {
+    ...EstilosTexto.subtitulo,
+    color: Colores.marronOscuro,
+    textAlign: "center",
+  },
+  errorText: {
+    ...EstilosTexto.cuerpo,
+    color: Colores.marronTexto,
+    marginTop: 8,
+    textAlign: "center",
+  },
+});

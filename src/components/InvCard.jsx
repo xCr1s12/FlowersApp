@@ -1,5 +1,5 @@
 import React from 'react'
-import { Image, View, StyleSheet, Text } from 'react-native'
+import { Image, Pressable, View, StyleSheet, Text } from 'react-native'
 import { Colores, EstilosTexto } from '../constants/tema'
 
 const REF_SIZE = 150
@@ -14,10 +14,15 @@ export default function Card({
   color = REF_COLOR,
   accent = REF_ACCENT,
   image,
+  onPress,
 }) {
   return (
-    <View
+    <Pressable
       className="border-2 rounded-md p-2 overflow-hidden"
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={onPress ? `Ver detalle de ${title}` : undefined}
+      disabled={!onPress}
+      onPress={onPress}
       style={[styles.card, { width: size, height: size + 15, backgroundColor: color }]}
     >
       {/* Imagen con fondo de color */}
@@ -57,7 +62,7 @@ export default function Card({
           {text}
         </Text>
       </View>
-    </View>
+    </Pressable>
   )
 }
 

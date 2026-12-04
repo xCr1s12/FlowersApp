@@ -4,6 +4,7 @@ export const mockMemories = [
     title: "Rosa",
     date: `${new Date().getDate()}/${new Date().getMonth() + 1}/${new Date().getFullYear()}`,
     text: "Felicidades",
+    senderName: "Ana",
     favorite: false,
   },
   {
@@ -11,6 +12,7 @@ export const mockMemories = [
     title: "Lirio",
     date: "10/8/2020",
     text: "Felicidades",
+    senderName: "Ana",
     favorite: true,
     accent: "#F4B99A",
   },
@@ -23,13 +25,15 @@ const mockUsers = [
     email: "jose@flowersapp.com",
     password: "Flowers123",
     memories: mockMemories,
+    plantedFlowers: [],
   },
   {
     id: "usuario-demo-pepito",
     username: "pepito",
     email: "pepito@flowersapp.com",
-    password: "Flowers123!",
+    password: "Flowers123",
     memories: [],
+    plantedFlowers: [],
   },
   {
     id: "usuario-demo-xcr1s21",
@@ -37,6 +41,7 @@ const mockUsers = [
     email: "xcr1s21@flowersapp.com",
     password: "Flowers123!",
     memories: [],
+    plantedFlowers: [],
   },
 ];
 
@@ -72,6 +77,7 @@ export function registerMockUser({ username, email, password }) {
     email: email.trim().toLowerCase(),
     password,
     memories: [],
+    plantedFlowers: [],
   };
 
   mockUsers.push(user);
@@ -101,6 +107,10 @@ export function getCurrentMockUser() {
 
 export function getCurrentMockMemories() {
   return currentMockUser?.memories ?? [];
+}
+
+export function getCurrentMockPlants() {
+  return currentMockUser?.plantedFlowers ?? [];
 }
 
 export function logoutMockUser() {

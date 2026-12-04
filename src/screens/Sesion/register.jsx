@@ -25,7 +25,8 @@ import Ojo from "../../assets/iconos-svg/formularios/ojo.svg";
 import OjoCerrado from "../../assets/iconos-svg/formularios/ojo-cerrado.svg";
 import Button from "../../components/Button";
 import PasswordStrength from "../../components/PasswordStrength";
-import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
+import BackButton from "../../components/navigation/BackButton";
+import { Colores, EstilosTexto } from "../../constants/tema";
 import {
   getMockUsers,
   isMockEmailAvailable,
@@ -160,17 +161,11 @@ export default function RegisterScreen() {
               contentContainerStyle={styles.content}
               keyboardShouldPersistTaps="handled"
             >
-          <Pressable
-            accessibilityRole="button"
+          <BackButton
             accessibilityLabel="Volver al inicio de sesión"
+            label="VOLVER AL LOGIN"
             onPress={() => router.back()}
-            className="min-h-6 flex-row items-center self-stretch gap-2"
-          >
-            <Text className="text-xl" style={styles.backArrow}>
-              ‹
-            </Text>
-            <Text style={[styles.text, styles.BackLabel]}>VOLVER AL LOGIN</Text>
-          </Pressable>
+          />
           <View className="w-full h-auto items-center pt-2">
             <Text className="mb-2" style={styles.title}>Crear Cuenta</Text>
             <DivisorDecorativo  width={170} height={10} />
@@ -478,9 +473,6 @@ const styles = StyleSheet.create({
   container: {
   },
   text: EstilosTexto.meta,
-  BackLabel: {
-    color: Colores.marronTexto,
-  },
   content: {
     flexGrow: 1,
     paddingHorizontal: 32,
@@ -492,9 +484,6 @@ const styles = StyleSheet.create({
     textTransform: "none",
     color: Colores.marronOscuro,
     lineHeight: 36,
-  },
-  backArrow: {
-    fontFamily: fuentePixelBold,
   },
   form: {
     width: "100%",

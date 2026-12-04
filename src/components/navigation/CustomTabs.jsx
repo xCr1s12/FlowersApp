@@ -91,7 +91,7 @@ export default function CustomTabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <PixelTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, animation: "shift" }}
     >
       <Tabs.Screen name="inventario" options={{ title: "Inventario" }} />
       <Tabs.Screen name="jardin" options={{ title: "Jardín" }} />

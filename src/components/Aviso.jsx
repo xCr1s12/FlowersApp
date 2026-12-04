@@ -45,9 +45,9 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     alignItems: "center",
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: Colores.marronOscuro,
-    borderRadius: 5,
+    borderRadius: 4,
     backgroundColor: Colores.superficie,
     padding: 16,
   },

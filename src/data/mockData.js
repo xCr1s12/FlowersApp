@@ -15,8 +15,45 @@ export const mockMemories = [
     senderName: "Ana",
     favorite: true,
     accent: "#F4B99A",
+    image: require("../assets/flowers/Lirio-amarillo-estatico.png"),
+    imageResizeMode: "contain",
+    spriteSheet: require("../assets/flowers/lirio-amarillo.png"),
   },
 ];
+
+function migrateLegacyPlants(user) {
+  const memories = Array.isArray(user.memories) ? user.memories : [];
+  for (const memory of memories) {
+    if (memory && typeof memory.enHogar !== "boolean") {
+      memory.enHogar = true;
+    }
+  }
+  const memoriesById = new Map(
+    memories
+      .filter((memory) => memory?.id != null)
+      .map((memory) => [memory.id, memory]),
+  );
+
+  for (const plant of Array.isArray(user.plantedFlowers)
+    ? user.plantedFlowers
+    : []) {
+    if (!plant || typeof plant !== "object") continue;
+
+    const existingMemory =
+      plant.id == null ? undefined : memoriesById.get(plant.id);
+    if (existingMemory) {
+      existingMemory.enJardin = true;
+      continue;
+    }
+
+    const memory = { ...plant, enHogar: false, enJardin: true };
+    memories.push(memory);
+    if (memory.id != null) memoriesById.set(memory.id, memory);
+  }
+
+  user.memories = memories;
+  delete user.plantedFlowers;
+}
 
 const mockUsers = [
   {
@@ -24,8 +61,12 @@ const mockUsers = [
     username: "jose",
     email: "jose@flowersapp.com",
     password: "Flowers123",
-    memories: mockMemories,
-    plantedFlowers: [],
+    memories: [
+      { ...mockMemories[0], enHogar: true },
+      { ...mockMemories[1], enHogar: false, enJardin: true },
+    ],
+    avatarId: 1,
+    profileDescription: "Cuidando cada recuerdo, una flor a la vez.",
   },
   {
     id: "usuario-demo-pepito",
@@ -33,7 +74,8 @@ const mockUsers = [
     email: "pepito@flowersapp.com",
     password: "Flowers123",
     memories: [],
-    plantedFlowers: [],
+    avatarId: 1,
+    profileDescription: "Cuidando cada recuerdo, una flor a la vez.",
   },
   {
     id: "usuario-demo-xcr1s21",
@@ -41,13 +83,17 @@ const mockUsers = [
     email: "xcr1s21@flowersapp.com",
     password: "Flowers123!",
     memories: [],
-    plantedFlowers: [],
+    avatarId: 1,
+    profileDescription: "Cuidando cada recuerdo, una flor a la vez.",
   },
 ];
+
+mockUsers.forEach(migrateLegacyPlants);
 
 let currentMockUser = null;
 
 export function getMockUsers() {
+  mockUsers.forEach(migrateLegacyPlants);
   return mockUsers;
 }
 
@@ -77,7 +123,8 @@ export function registerMockUser({ username, email, password }) {
     email: email.trim().toLowerCase(),
     password,
     memories: [],
-    plantedFlowers: [],
+    avatarId: 1,
+    profileDescription: "Cuidando cada recuerdo, una flor a la vez.",
   };
 
   mockUsers.push(user);
@@ -97,20 +144,66 @@ export function loginMockUser(identifier, password) {
     return null;
   }
 
+  migrateLegacyPlants(user);
   currentMockUser = user;
   return user;
 }
 
 export function getCurrentMockUser() {
+  if (currentMockUser) migrateLegacyPlants(currentMockUser);
+  return currentMockUser;
+}
+
+export function updateCurrentMockUserProfile({
+  username,
+  profileDescription,
+  avatarId,
+}) {
+  if (!currentMockUser) {
+    throw new Error("No hay una sesión activa.");
+  }
+
+  if (!/^[a-zA-Z0-9._-]{3,16}$/.test(username)) {
+    throw new Error("El nombre debe tener entre 3 y 16 caracteres válidos.");
+  }
+
+  const usernameTaken = mockUsers.some(
+    (user) =>
+      user.id !== currentMockUser.id &&
+      user.username.toLowerCase() === username.toLowerCase(),
+  );
+  if (usernameTaken) {
+    throw new Error("Ese nombre de usuario ya está registrado.");
+  }
+
+  if (
+    typeof profileDescription !== "string" ||
+    profileDescription.length === 0 ||
+    profileDescription.length > 60
+  ) {
+    throw new Error("La frase debe tener entre 1 y 60 caracteres.");
+  }
+
+  if (!Number.isInteger(avatarId) || avatarId < 1 || avatarId > 6) {
+    throw new Error("Selecciona un avatar válido.");
+  }
+
+  currentMockUser.username = username;
+  currentMockUser.profileDescription = profileDescription;
+  currentMockUser.avatarId = avatarId;
+  return currentMockUser;
+}
+
+export function restoreMockUser(userId) {
+  const user = mockUsers.find((candidate) => candidate.id === userId);
+  if (user) migrateLegacyPlants(user);
+  currentMockUser = user ?? null;
   return currentMockUser;
 }
 
 export function getCurrentMockMemories() {
+  if (currentMockUser) migrateLegacyPlants(currentMockUser);
   return currentMockUser?.memories ?? [];
-}
-
-export function getCurrentMockPlants() {
-  return currentMockUser?.plantedFlowers ?? [];
 }
 
 export function logoutMockUser() {

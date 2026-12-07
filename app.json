@@ -54,7 +54,8 @@
             "backgroundColor": "#F8E7C4"
           }
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }

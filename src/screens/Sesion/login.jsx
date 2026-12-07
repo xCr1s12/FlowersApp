@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Image,
@@ -21,7 +21,12 @@ import CheckBlanco from "../../assets/iconos-svg/formularios/check-blanco.svg";
 import DestelloInventario from "../../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
-import { loginMockUser } from "../../data/mockData";
+import { loginMockUser, logoutMockUser, restoreMockUser } from "../../data/mockData";
+import {
+  clearRememberedUser,
+  getRememberedUserId,
+  rememberUser,
+} from "../../data/sessionStorage";
 
 const destellosLogin = [
   { top: "2%", left: "9%" },
@@ -50,17 +55,81 @@ export default function LoginScreen() {
   const [contrasena, setContrasena] = useState("");
   const [recordarDispositivo, setRecordarDispositivo] = useState(true);
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
-  const iniciarSesion = () => {
-    const user = loginMockUser(nombreUsuario, contrasena);
-    if (!user) {
-      Alert.alert(
-        "No se pudo iniciar sesión",
-        "Revisa tu nombre de usuario o correo y tu contraseña.",
-      );
-      return;
-    }
+  const [restaurandoSesion, setRestaurandoSesion] = useState(true);
+  const [iniciandoSesion, setIniciandoSesion] = useState(false);
 
-    router.replace("/(tabs)");
+  useEffect(() => {
+    let activa = true;
+
+    const restaurarSesion = async () => {
+      try {
+        const userId = await getRememberedUserId();
+        if (!activa) {
+          return;
+        }
+
+        if (userId) {
+          const user = restoreMockUser(userId);
+          if (user) {
+            router.replace("/(tabs)");
+            return;
+          }
+
+          await clearRememberedUser();
+        }
+      } catch (error) {
+        if (activa) {
+          Alert.alert(
+            "No se pudo restaurar la sesión",
+            error instanceof Error
+              ? error.message
+              : "Intenta iniciar sesión nuevamente.",
+          );
+        }
+      } finally {
+        if (activa) {
+          setRestaurandoSesion(false);
+        }
+      }
+    };
+
+    void restaurarSesion();
+    return () => {
+      activa = false;
+    };
+  }, [router]);
+
+  const iniciarSesion = async () => {
+    setIniciandoSesion(true);
+
+    try {
+      const user = loginMockUser(nombreUsuario, contrasena);
+      if (!user) {
+        Alert.alert(
+          "No se pudo iniciar sesión",
+          "Revisa tu nombre de usuario o correo y tu contraseña.",
+        );
+        return;
+      }
+
+      if (recordarDispositivo) {
+        await rememberUser(user.id);
+      } else {
+        await clearRememberedUser();
+      }
+
+      router.replace("/(tabs)");
+    } catch (error) {
+      logoutMockUser();
+      Alert.alert(
+        "No se pudo guardar la sesión",
+        error instanceof Error
+          ? error.message
+          : "Intenta iniciar sesión nuevamente.",
+      );
+    } finally {
+      setIniciandoSesion(false);
+    }
   };
 
   return (
@@ -158,7 +227,7 @@ export default function LoginScreen() {
                 accessibilityState={{ selected: mostrarContrasena }}
                 hitSlop={8}
                 onPress={() => setMostrarContrasena((visible) => !visible)}
-                className="h-full w-10 items-center justify-center"
+                className="h-full w-10 items-center justify-center active:opacity-[0.85]"
               >
                 <Ojo width={18} height={18} />
               </Pressable>
@@ -170,7 +239,7 @@ export default function LoginScreen() {
               onPress={() =>
                 setRecordarDispositivo((recordar) => !recordar)
               }
-              className="min-h-9 flex-row items-center self-start gap-2"
+              className="min-h-9 flex-row items-center self-start gap-2 active:opacity-[0.85]"
             >
               <View
                 style={[
@@ -189,6 +258,7 @@ export default function LoginScreen() {
 
             <Pressable
               accessibilityRole="button"
+              disabled={restaurandoSesion || iniciandoSesion}
               className="mt-0.5 h-11 items-center justify-center rounded-sm border active:opacity-[0.85]"
               style={styles.loginButton}
               onPress={iniciarSesion}
@@ -204,6 +274,7 @@ export default function LoginScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Crear cuenta"
                 onPress={() => router.replace("/register")}
+                className="active:opacity-[0.85]"
               >
                 <Text
                   className="text-center"

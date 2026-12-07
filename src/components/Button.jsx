@@ -55,6 +55,7 @@ export default function Button({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
+      className="active:opacity-[0.85]"
       style={styles.pressable}
     >
       <View

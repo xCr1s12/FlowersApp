@@ -9,6 +9,7 @@ export default function Toggle({ label, value, onPress }) {
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       onPress={onPress}
+      className="active:opacity-[0.85]"
       style={[styles.toggle, value && styles.toggleOn]}
     >
       <View style={[styles.toggleThumb, value && styles.toggleThumbOn]} />
@@ -30,6 +31,7 @@ export function LinkRow({ label, value, last = false, onPress }) {
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
+      className="active:opacity-[0.85]"
       style={[styles.row, styles.linkRow, !last && styles.rowDivider]}
     >
       <Text style={styles.rowLabel}>{label}</Text>

@@ -234,6 +234,7 @@ export default function RegisterScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`Usar nombre sugerido ${sugerencia}`}
                       onPress={() => setNombreUsuario(sugerencia)}
+                      className="active:opacity-[0.85]"
                       style={styles.sugerenciaUsuario}
                     >
                       <Text style={styles.textoSugerencia}>{sugerencia}</Text>
@@ -319,6 +320,7 @@ export default function RegisterScreen() {
                   accessibilityState={{ selected: mostrarContrasena }}
                   onPress={() => setMostrarContrasena((visible) => !visible)}
                   hitSlop={10}
+                  className="active:opacity-[0.85]"
                   style={styles.botonOjo}
                 >
                   {mostrarContrasena ? (
@@ -367,6 +369,7 @@ export default function RegisterScreen() {
                     setMostrarConfirmarContrasena((visible) => !visible)
                   }
                   hitSlop={10}
+                  className="active:opacity-[0.85]"
                   style={styles.botonOjo}
                 >
                   {mostrarConfirmarContrasena ? (
@@ -404,6 +407,7 @@ export default function RegisterScreen() {
               accessibilityLabel="Aceptar términos de uso y política de privacidad"
               accessibilityState={{ checked: aceptaTerminos }}
               onPress={() => setAceptaTerminos((acepta) => !acepta)}
+              className="active:opacity-[0.85]"
               style={styles.aceptarTerminos}
             >
               <View
@@ -417,7 +421,7 @@ export default function RegisterScreen() {
               <Text style={styles.textoTerminos}>
                 Acepto los{" "}
                 <Text
-                  className="underline text-black"
+                  className="underline text-black active:opacity-[0.85]"
                   onPress={() =>
                     Linking.openURL("https://flowersapp-terminos.vercel.app/")
                   }
@@ -440,6 +444,7 @@ export default function RegisterScreen() {
               accessibilityRole="button"
               accessibilityLabel="Entrar a una cuenta existente"
               onPress={() => router.replace("/login")}
+              className="active:opacity-[0.85]"
               style={styles.iniciarSesion}
             >
               <Text style={styles.textoIniciarSesion}>¿YA TIENES CUENTA? </Text>

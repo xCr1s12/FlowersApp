@@ -33,6 +33,7 @@ function PermissionMessage({ loading, onRequest }) {
           <Pressable
             accessibilityRole="button"
             onPress={onRequest}
+            className="active:opacity-[0.85]"
             style={styles.permissionButton}
           >
             <Text style={styles.permissionButtonText}>Dar permiso</Text>
@@ -104,6 +105,7 @@ export default function ScannerScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setBarcode(null)}
+                className="active:opacity-[0.85]"
                 style={styles.rescanButton}
               >
                 <Text style={styles.rescanButtonText}>Escanear otro</Text>

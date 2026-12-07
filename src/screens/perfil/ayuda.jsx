@@ -130,6 +130,7 @@ export default function AyudaScreen() {
                           pendingScrollIndex.current = isOpen ? null : index;
                           setPreguntaAbierta(isOpen ? null : index);
                         }}
+                        className="active:opacity-[0.85]"
                         style={styles.questionRow}
                       >
                         <Text style={styles.question} numberOfLines={2}>

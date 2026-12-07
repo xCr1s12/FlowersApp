@@ -9,6 +9,7 @@ export default function BackButton({ accessibilityLabel, label, onPress }) {
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
+      className="active:opacity-[0.85]"
       style={styles.button}
     >
       <Text style={styles.arrow}>‹</Text>

@@ -71,6 +71,7 @@ function PixelTabBar({ state, descriptors, navigation }) {
               accessibilityRole="button"
               accessibilityState={focused ? { selected: true } : {}}
               accessibilityLabel={etiquetas[route.name]}
+              className="active:opacity-[0.85]"
               style={styles.tabWrapper}
             >
               <View style={[styles.tab, focused && styles.tabActive]}>

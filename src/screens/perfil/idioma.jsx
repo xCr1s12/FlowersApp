@@ -53,6 +53,7 @@ function OpcionIdioma({ idioma, seleccionado, idiomaActual, onPress }) {
       accessibilityRole="radio"
       accessibilityState={{ checked: marcado }}
       onPress={onPress}
+      className="active:opacity-[0.85]"
       style={[styles.opcion, marcado && styles.opcionSeleccionada]}
     >
       <Bandera codigo={idioma.codigo} />
@@ -126,11 +127,8 @@ export default function IdiomaScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={aplicarIdioma}
-            style={({ pressed }) => [
-              styles.boton,
-              styles.botonAplicar,
-              pressed && styles.botonPresionado,
-            ]}
+            className="active:opacity-[0.85]"
+            style={[styles.boton, styles.botonAplicar]}
           >
             <Text style={styles.textoAplicar}>APLICAR IDIOMA</Text>
           </Pressable>
@@ -138,11 +136,8 @@ export default function IdiomaScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.back()}
-            style={({ pressed }) => [
-              styles.boton,
-              styles.botonCancelar,
-              pressed && styles.botonPresionado,
-            ]}
+            className="active:opacity-[0.85]"
+            style={[styles.boton, styles.botonCancelar]}
           >
             <Text style={styles.textoCancelar}>CANCELAR</Text>
           </Pressable>
@@ -327,9 +322,6 @@ const styles = StyleSheet.create({
   botonCancelar: {
     borderColor: Colores.marronOscuro,
     backgroundColor: Colores.crema,
-  },
-  botonPresionado: {
-    opacity: 0.8,
   },
   textoAplicar: {
     ...EstilosTexto.boton,

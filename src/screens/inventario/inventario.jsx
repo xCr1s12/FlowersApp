@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
@@ -63,7 +63,14 @@ function esReciente(fecha, dias = 3) {
 export default function InventarioScreen() {
   const router = useRouter();
   const [filtroActivo, setFiltroActivo] = useState("Todas");
-  const CardData = getCurrentMockMemories();
+  const [CardData, setCardData] = useState(() => [
+    ...getCurrentMockMemories(),
+  ]);
+  useFocusEffect(
+    useCallback(() => {
+      setCardData([...getCurrentMockMemories()]);
+    }, []),
+  );
   const favorites = CardData.filter((item) => item.favorite);
   const cardsVisibles =
     filtroActivo === "Recientes"
@@ -102,6 +109,7 @@ export default function InventarioScreen() {
                   onPress={() => {
                     setFiltroActivo(filtro);
                   }}
+                  className="active:opacity-[0.85]"
                   style={[
                     styles.filterButton,
                     index === 0

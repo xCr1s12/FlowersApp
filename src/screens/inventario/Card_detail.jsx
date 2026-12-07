@@ -19,6 +19,9 @@ import Animated, {
 
 import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto } from "../../constants/tema";
+import EnElJardinIcon from "../../assets/iconos-svg/inventario-y-jardin/en-el-jardin.svg";
+import MedallaIcon from "../../assets/iconos-svg/inventario-y-jardin/medalla.svg";
+import { getCurrentMockMemories } from "../../data/mockData";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -81,13 +84,18 @@ function obtenerImagenRemitente(imagen) {
   return null;
 }
 
-function BotonAccion({ label, destacado = false }) {
+function BotonAccion({ label, destacado = false, onPress }) {
   return (
-    <View style={[styles.actionButton, destacado && styles.primaryAction]}>
+    <Pressable
+      accessibilityRole="button"
+      className="active:opacity-[0.85]"
+      onPress={onPress}
+      style={[styles.actionButton, destacado && styles.primaryAction]}
+    >
       <Text style={[styles.actionLabel, destacado && styles.primaryActionLabel]}>
         {label}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -98,8 +106,97 @@ export default function CardDetailScreen() {
   const remitente = obtenerRemitente(card);
   const mensaje = obtenerMensaje(card);
   const imagenRemitente = obtenerImagenRemitente(card?.senderImage);
+  const [ubicacionesCard, setUbicacionesCard] = React.useState(() => {
+    const recuerdo = card?.id
+      ? getCurrentMockMemories().find((item) => item.id === card.id)
+      : null;
+    return {
+      id: card?.id,
+      enHogar: recuerdo?.enHogar === true,
+      enJardin: recuerdo?.enJardin === true,
+      favorito: recuerdo ? recuerdo.favorite === true : card?.favorite === true,
+    };
+  });
+  const ubicacionesActuales =
+    ubicacionesCard.id === card?.id
+      ? ubicacionesCard
+      : {
+          id: card?.id,
+          enHogar: card
+            ? getCurrentMockMemories().some(
+                (recuerdo) =>
+                  recuerdo.id === card.id && recuerdo.enHogar === true,
+              )
+            : false,
+          enJardin: card
+            ? getCurrentMockMemories().some(
+                (recuerdo) =>
+                  recuerdo.id === card.id && recuerdo.enJardin === true,
+              )
+            : false,
+          favorito: card
+            ? getCurrentMockMemories().some(
+                (recuerdo) =>
+                  recuerdo.id === card.id && recuerdo.favorite === true,
+              )
+            : false,
+        };
+  const { enHogar, enJardin, favorito } = ubicacionesActuales;
   const giro = useSharedValue(0);
   const [estaGirado, setEstaGirado] = React.useState(false);
+
+  const cambiarUbicacion = (destino) => {
+    if (!card) return;
+
+    const recuerdos = getCurrentMockMemories();
+    const destinoEsHogar = destino === "hogar";
+    if (destinoEsHogar) {
+      let recuerdo = recuerdos.find((item) => item.id === card.id);
+      if (!recuerdo && !enHogar) {
+        recuerdo = { ...card, enHogar: true };
+        recuerdos.push(recuerdo);
+      }
+
+      if (recuerdo) recuerdo.enHogar = !enHogar;
+      setUbicacionesCard({
+        id: card.id,
+        enHogar: !enHogar,
+        enJardin,
+        favorito,
+      });
+      return;
+    }
+
+    const recuerdo = recuerdos.find((item) => item.id === card.id);
+    if (!recuerdo) return;
+    recuerdo.enJardin = !recuerdo.enJardin;
+    setUbicacionesCard({
+      id: card.id,
+      enHogar,
+      enJardin: recuerdo.enJardin,
+      favorito,
+    });
+  };
+
+  const cambiarFavorito = () => {
+    if (!card) return;
+
+    const recuerdos = getCurrentMockMemories();
+    let recuerdo = recuerdos.find((item) => item.id === card.id);
+    if (!recuerdo) {
+      recuerdo = { ...card, favorite: !favorito };
+      recuerdos.push(recuerdo);
+    } else {
+      recuerdo.favorite = !favorito;
+    }
+
+    setUbicacionesCard({
+      id: card.id,
+      enHogar,
+      enJardin,
+      favorito: !favorito,
+    });
+  };
 
   const caraFrontal = useAnimatedStyle(() => ({
     transform: [
@@ -150,6 +247,7 @@ export default function CardDetailScreen() {
                 }
                 accessibilityHint="Gira la tarjeta sobre el eje horizontal"
                 onPress={girarTarjeta}
+                className="active:opacity-[0.85]"
                 style={styles.flipCard}
               >
                 <Animated.View
@@ -166,19 +264,20 @@ export default function CardDetailScreen() {
                     {card.image ? (
                       <Image
                         source={card.image}
-                        resizeMode="cover"
+                        resizeMode={card.imageResizeMode ?? "contain"}
                         style={styles.image}
                       />
                     ) : null}
-                    <View style={styles.checkBadge}>
-                      <Text style={styles.checkMark}>✓</Text>
-                    </View>
-                    <View style={styles.medalBadge}>
-                      <View style={styles.medalRibbon} />
-                      <View style={styles.medalCircle}>
-                        <Text style={styles.medalStar}>★</Text>
+                    {enJardin ? (
+                      <View style={styles.gardenBadges}>
+                        <EnElJardinIcon width={18} height={18} />
                       </View>
-                    </View>
+                    ) : null}
+                    {favorito ? (
+                      <View style={styles.favoriteBadge}>
+                        <MedallaIcon width={16} height={21} />
+                      </View>
+                    ) : null}
                   </View>
                   <Text style={styles.title} numberOfLines={1}>
                     {card.title.toUpperCase()}
@@ -228,9 +327,19 @@ export default function CardDetailScreen() {
             </View>
 
             <View style={styles.actions}>
-              <BotonAccion label="PONER EN EL HOGAR" destacado />
-              <BotonAccion label="PLANTAR EN EL JARDÍN" />
-              <BotonAccion label="AÑADIR A FAVORITOS" />
+              <BotonAccion
+                label={enHogar ? "QUITAR DEL HOGAR" : "PONER EN EL HOGAR"}
+                destacado
+                onPress={() => cambiarUbicacion("hogar")}
+              />
+              <BotonAccion
+                label={enJardin ? "QUITAR DEL JARDÍN" : "PLANTAR EN EL JARDÍN"}
+                onPress={() => cambiarUbicacion("jardin")}
+              />
+              <BotonAccion
+                label={favorito ? "QUITAR DE FAVORITOS" : "AÑADIR A FAVORITOS"}
+                onPress={cambiarFavorito}
+              />
             </View>
           </ScrollView>
         ) : (
@@ -262,7 +371,7 @@ const styles = StyleSheet.create({
   content: {
     alignItems: "center",
     paddingHorizontal: 18,
-    paddingTop: 4,
+    paddingTop: 16,
     paddingBottom: 24,
   },
   card: {
@@ -380,57 +489,18 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
   },
-  checkBadge: {
+  gardenBadges: {
     position: "absolute",
     top: 5,
     left: 5,
-    width: 14,
-    height: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#2F6B2A",
-    borderRadius: 3,
-    backgroundColor: "#7FB05B",
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 4,
   },
-  checkMark: {
-    color: Colores.superficie,
-    fontSize: 10,
-    fontWeight: "700",
-    lineHeight: 12,
-  },
-  medalBadge: {
+  favoriteBadge: {
     position: "absolute",
     top: 4,
     right: 5,
-    width: 14,
-    height: 19,
-    alignItems: "center",
-  },
-  medalRibbon: {
-    position: "absolute",
-    top: 8,
-    width: 9,
-    height: 11,
-    borderWidth: 1,
-    borderTopWidth: 0,
-    borderColor: "#7A3228",
-    backgroundColor: "#C8452D",
-  },
-  medalCircle: {
-    width: 13,
-    height: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#7A3228",
-    borderRadius: 7,
-    backgroundColor: "#F2B441",
-  },
-  medalStar: {
-    color: "#FFF3D6",
-    fontSize: 7,
-    lineHeight: 8,
   },
   title: {
     ...EstilosTexto.cardTitulo,
@@ -461,7 +531,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colores.crema,
   },
   primaryAction: {
-    borderColor: Colores.verdeOscuro,
+    borderColor: Colores.marronOscuro,
     backgroundColor: Colores.verdeOscuro,
   },
   actionLabel: {

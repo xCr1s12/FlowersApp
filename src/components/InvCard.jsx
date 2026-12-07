@@ -1,6 +1,8 @@
 import React from 'react'
 import { Image, Pressable, View, StyleSheet, Text } from 'react-native'
 import { Colores, EstilosTexto } from '../constants/tema'
+import EnElJardinIcon from '../assets/iconos-svg/inventario-y-jardin/en-el-jardin.svg'
+import MedallaIcon from '../assets/iconos-svg/inventario-y-jardin/medalla.svg'
 
 const REF_SIZE = 150
 const REF_COLOR = '#FFF7E8'   // fondo de la card
@@ -14,11 +16,14 @@ export default function Card({
   color = REF_COLOR,
   accent = REF_ACCENT,
   image,
+  imageResizeMode = 'cover',
+  favorite = false,
+  planted = false,
   onPress,
 }) {
   return (
     <Pressable
-      className="border-2 rounded-md p-2 overflow-hidden"
+      className="border-2 rounded-md p-2 overflow-hidden active:opacity-[0.85]"
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={onPress ? `Ver detalle de ${title}` : undefined}
       disabled={!onPress}
@@ -31,7 +36,17 @@ export default function Card({
         style={{ backgroundColor: accent }}
       >
         {image ? (
-          <Image source={image} className="w-full h-full" resizeMode="cover" />
+          <Image source={image} className="w-full h-full" resizeMode={imageResizeMode} />
+        ) : null}
+        {planted ? (
+          <View pointerEvents="none" style={styles.gardenBadge}>
+            <EnElJardinIcon width={16} height={16} />
+          </View>
+        ) : null}
+        {favorite ? (
+          <View pointerEvents="none" style={styles.favoriteBadge}>
+            <MedallaIcon width={13} height={17} />
+          </View>
         ) : null}
       </View>
 
@@ -69,6 +84,16 @@ export default function Card({
 const styles = StyleSheet.create({
   card: {
     borderColor: '#4A3A2A',
+  },
+  gardenBadge: {
+    position: 'absolute',
+    top: 4,
+    left: 4,
+  },
+  favoriteBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
   },
   title: {
     ...EstilosTexto.cardTitulo,

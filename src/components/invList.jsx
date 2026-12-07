@@ -1,18 +1,21 @@
 import React, { memo, useCallback } from 'react'
-import { View, FlatList, StyleSheet, Text } from 'react-native'
+import { View, FlatList, StyleSheet, Text, useWindowDimensions } from 'react-native'
 
 import Card from './InvCard'
 import { Colores, EstilosTexto } from '../constants/tema'
 
-const GAP = 16
+const COLUMN_GAP = 8
+const CARD_HEIGHT_EXTRA = 15
+const ROW_TOP_PADDING = 20
 const CardMemo = memo(Card)
 
 
 export default function InvList({ data, onCardPress }) {
 
-  const inventarioVacio = data && data.length > 0
-  const cardSize = 160;
-  const rowHeight = cardSize + GAP 
+  const { width } = useWindowDimensions()
+  const listaVacia = !data || data.length === 0
+  const cardSize = Math.min(176, Math.floor((width - 16 - COLUMN_GAP) / 2))
+  const rowHeight = cardSize + CARD_HEIGHT_EXTRA + ROW_TOP_PADDING
 
   
   const renderItem = useCallback(
@@ -23,7 +26,10 @@ export default function InvList({ data, onCardPress }) {
         date={item.date}
         text={item.text}
         image={item.image}
+        imageResizeMode={item.imageResizeMode}
         accent={item.accent}
+        favorite={item.favorite}
+        planted={item.enJardin === true}
         onPress={onCardPress ? () => onCardPress(item) : undefined}
       />
     ),
@@ -32,7 +38,7 @@ export default function InvList({ data, onCardPress }) {
 
   return (
     <View className="w-full flex-1">
-        {inventarioVacio ?      
+        {!listaVacia ?
       // valores por verdadero 
       // Flatlist que muestra los objetos en coleccion
       <FlatList
@@ -70,9 +76,9 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
     },
     wrap: {
-        paddingHorizontal: 16,
-        paddingTop:20,
-        gap:8, 
+        paddingHorizontal: 8,
+        paddingTop: ROW_TOP_PADDING,
+        gap: COLUMN_GAP,
     },
   emptyState: {
     flex: 1,

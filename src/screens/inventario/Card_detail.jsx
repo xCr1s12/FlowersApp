@@ -9,7 +9,11 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import {
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+} from "expo-router";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -102,7 +106,8 @@ function BotonAccion({ label, destacado = false, onPress }) {
 export default function CardDetailScreen() {
   const router = useRouter();
   const { card: cardParam } = useLocalSearchParams();
-  const card = leerCard(Array.isArray(cardParam) ? cardParam[0] : cardParam);
+  const serializedCard = Array.isArray(cardParam) ? cardParam[0] : cardParam;
+  const card = leerCard(serializedCard);
   const remitente = obtenerRemitente(card);
   const mensaje = obtenerMensaje(card);
   const imagenRemitente = obtenerImagenRemitente(card?.senderImage);
@@ -117,6 +122,26 @@ export default function CardDetailScreen() {
       favorito: recuerdo ? recuerdo.favorite === true : card?.favorite === true,
     };
   });
+
+  useFocusEffect(
+    React.useCallback(() => {
+      const focusedCard = leerCard(serializedCard);
+      if (!focusedCard?.id) return;
+
+      const recuerdo = getCurrentMockMemories().find(
+        (item) => item.id === focusedCard.id,
+      );
+      setUbicacionesCard({
+        id: focusedCard.id,
+        enHogar: recuerdo?.enHogar === true,
+        enJardin: recuerdo?.enJardin === true,
+        favorito: recuerdo
+          ? recuerdo.favorite === true
+          : focusedCard.favorite === true,
+      });
+    }, [serializedCard]),
+  );
+
   const ubicacionesActuales =
     ubicacionesCard.id === card?.id
       ? ubicacionesCard
@@ -147,6 +172,14 @@ export default function CardDetailScreen() {
 
   const cambiarUbicacion = (destino) => {
     if (!card) return;
+
+    if (destino === "jardin" && !enJardin) {
+      router.navigate({
+        pathname: "/(tabs)/jardin",
+        params: { plantId: String(card.id), plantTitle: card.title },
+      });
+      return;
+    }
 
     const recuerdos = getCurrentMockMemories();
     const destinoEsHogar = destino === "hogar";

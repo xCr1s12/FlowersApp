@@ -4,19 +4,24 @@ import {
   Image,
   ImageBackground,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { SlideInUp } from "react-native-reanimated";
 import Svg, { Rect, Text as SvgText } from "react-native-svg";
 
 import Aviso from "../../components/Aviso";
+import Button from "../../components/Button";
 import { getCurrentMockMemories, getCurrentMockUser } from "../../data/mockData";
 import SpriteAnimado from "../../components/SpriteAnimado";
+import PuestoLibre from "../../assets/iconos-svg/inventario-y-jardin/puesto-libre.svg";
+import PuestoOcupado from "../../assets/iconos-svg/inventario-y-jardin/puesto-ocupado.svg";
+import { Colores, EstilosTexto } from "../../constants/tema";
 import {
   COLS,
   DEBUG_GRID,
@@ -52,14 +57,38 @@ function getPlantId(plant, index) {
   return String(plant.id ?? `plant-${index}`);
 }
 
+function getCellKey([col, row]) {
+  return `${col},${row}`;
+}
+
+function getRandomCell(cells) {
+  return cells[Math.floor(Math.random() * cells.length)];
+}
+
+function resolveImageSource(source) {
+  if (typeof source !== "number") return source;
+
+  return typeof Image.resolveAssetSource === "function"
+    ? Image.resolveAssetSource(source)
+    : null;
+}
+
 export default function JardinScreen() {
   const router = useRouter();
+  const { plantId, plantTitle } = useLocalSearchParams();
+  const idPlantaPendiente = Array.isArray(plantId) ? plantId[0] : plantId;
+  const tituloPlantaPendiente = Array.isArray(plantTitle)
+    ? plantTitle[0]
+    : plantTitle;
+  const dialogoPlantacionVisible = Boolean(idPlantaPendiente);
   const [floresPlantadas, setFloresPlantadas] = React.useState(() => [
     ...getCurrentMockMemories().filter((memory) => memory.enJardin === true),
   ]);
   const jardinVacio = floresPlantadas.length === 0;
   const [asignaciones, setAsignaciones] = React.useState({});
   const [errorAlmacenamiento, setErrorAlmacenamiento] = React.useState("");
+  const [sincronizandoJardin, setSincronizandoJardin] = React.useState(true);
+  const [plantacionEnCurso, setPlantacionEnCurso] = React.useState(false);
   const [tamanoDisponible, setTamanoDisponible] = React.useState({
     width: 0,
     height: 0,
@@ -85,12 +114,14 @@ export default function JardinScreen() {
       let activa = true;
 
       const sincronizarJardin = async () => {
+        setSincronizandoJardin(true);
         setAsignaciones({});
         setErrorAlmacenamiento("");
         const usuario = getCurrentMockUser();
         if (!usuario) {
           setFloresPlantadas([]);
           setAsignaciones({});
+          setSincronizandoJardin(false);
           return;
         }
 
@@ -109,6 +140,7 @@ export default function JardinScreen() {
           setAsignaciones(actualizadas);
           setErrorAlmacenamiento("");
           await writeGardenAssignments(usuario.id, actualizadas);
+          if (activa) setSincronizandoJardin(false);
         } catch (error) {
           if (!activa) return;
 
@@ -117,6 +149,7 @@ export default function JardinScreen() {
               ? error.message
               : "Intenta volver a abrir la pestaña Jardín.";
           setErrorAlmacenamiento(mensaje);
+          setSincronizandoJardin(false);
           Alert.alert("No se pudo guardar el jardín", mensaje);
         }
       };
@@ -127,6 +160,94 @@ export default function JardinScreen() {
       };
     }, []),
   );
+
+  const cerrarDialogoPlantacion = () => {
+    router.setParams({ plantId: undefined, plantTitle: undefined });
+  };
+
+  const plantarEnCelda = async (celdaElegida = null) => {
+    if (!idPlantaPendiente || sincronizandoJardin || plantacionEnCurso) return;
+
+    const usuario = getCurrentMockUser();
+    const recuerdos = getCurrentMockMemories();
+    const planta = recuerdos.find(
+      (recuerdo) => String(recuerdo.id) === idPlantaPendiente,
+    );
+
+    if (!usuario || !planta) {
+      Alert.alert(
+        "No se pudo plantar",
+        "Vuelve al inventario y selecciona una planta válida.",
+      );
+      return;
+    }
+
+    setPlantacionEnCurso(true);
+    try {
+      const guardadas = await readGardenAssignments(usuario.id);
+      const idsYaPlantados = recuerdos
+        .filter((recuerdo) => recuerdo.enJardin === true)
+        .map((recuerdo, index) => getPlantId(recuerdo, index))
+        .filter((id) => id !== idPlantaPendiente);
+      const idsVisibles = idsYaPlantados.slice(0, VALID_CELLS.length);
+      const guardadasActuales = Object.fromEntries(
+        idsVisibles.map((id) => [id, guardadas[id]]),
+      );
+      const actualizadas = reconcileGardenAssignments(
+        idsVisibles,
+        guardadasActuales,
+      );
+      const celdasOcupadasActualizadas = new Set(
+        Object.values(actualizadas).map(getCellKey),
+      );
+      const celdasLibres = VALID_CELLS.filter(
+        (celda) => !celdasOcupadasActualizadas.has(getCellKey(celda)),
+      );
+
+      if (celdasLibres.length === 0) {
+        Alert.alert(
+          "El jardín está lleno",
+          "No quedan espacios libres para plantar otra flor.",
+        );
+        return;
+      }
+
+      const destino = celdaElegida
+        ? celdasLibres.find(
+            (celda) => getCellKey(celda) === getCellKey(celdaElegida),
+          )
+        : getRandomCell(celdasLibres);
+      if (!destino) {
+        Alert.alert(
+          "Ese puesto ya no está disponible",
+          "Elige otro puesto libre para plantar la flor.",
+        );
+        return;
+      }
+
+      const nuevasAsignaciones = {
+        ...actualizadas,
+        [idPlantaPendiente]: destino,
+      };
+      await writeGardenAssignments(usuario.id, nuevasAsignaciones);
+      planta.enJardin = true;
+      setFloresPlantadas(recuerdos.filter((recuerdo) => recuerdo.enJardin));
+      setAsignaciones(nuevasAsignaciones);
+      setErrorAlmacenamiento("");
+      cerrarDialogoPlantacion();
+    } catch (error) {
+      const mensaje =
+        error instanceof Error
+          ? error.message
+          : "Intenta volver a abrir la pestaña Jardín.";
+      setErrorAlmacenamiento(mensaje);
+      Alert.alert("No se pudo guardar el jardín", mensaje);
+    } finally {
+      setPlantacionEnCurso(false);
+    }
+  };
+
+  const plantarAleatoriamente = () => plantarEnCelda();
 
   React.useEffect(() => {
     if (animarAviso) avisoJardinAnimado = true;
@@ -146,6 +267,9 @@ export default function JardinScreen() {
   const plantasVisibles = floresPlantadas.slice(0, VALID_CELLS.length);
   const celdasValidas = new Set(
     VALID_CELLS.map(([col, fila]) => `${col},${fila}`),
+  );
+  const celdasOcupadas = new Set(
+    Object.values(asignaciones).map(([col, fila]) => `${col},${fila}`),
   );
 
   return (
@@ -168,6 +292,67 @@ export default function JardinScreen() {
               },
             ]}
           >
+            {VALID_CELLS.map((celda) => {
+              const [col, fila] = celda;
+              const clave = getCellKey(celda);
+              const { x, y } = cellToPercent(celda);
+              const anchoPuesto = (anchoEscena * 34) / SCENE_WIDTH;
+              const altoPuesto = (altoEscena * 36) / SCENE_HEIGHT;
+
+              const slotPosition = {
+                left: `${x * 100}%`,
+                top: `${y * 100}%`,
+              };
+
+              if (celdasOcupadas.has(clave)) {
+                return (
+                  <PuestoOcupado
+                    key={clave}
+                    width={anchoPuesto}
+                    height={altoPuesto}
+                    pointerEvents="none"
+                    style={[
+                      styles.slot,
+                      {
+                        ...slotPosition,
+                        marginLeft: -anchoPuesto / 2,
+                        marginTop: -altoPuesto,
+                      },
+                    ]}
+                  />
+                );
+              }
+
+              if (!dialogoPlantacionVisible) return null;
+
+              const anchoObjetivo = Math.max(anchoPuesto, 44);
+              const altoObjetivo = Math.max(altoPuesto, 44);
+
+              return (
+                <Pressable
+                  key={clave}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Plantar en el puesto ${col + 1}, ${fila + 1}`}
+                  accessibilityState={{
+                    disabled: sincronizandoJardin || plantacionEnCurso,
+                  }}
+                  disabled={sincronizandoJardin || plantacionEnCurso}
+                  onPress={() => plantarEnCelda(celda)}
+                  style={[
+                    styles.slotTouchTarget,
+                    {
+                      ...slotPosition,
+                      width: anchoObjetivo,
+                      height: altoObjetivo,
+                      marginLeft: -anchoObjetivo / 2,
+                      marginTop: -(altoPuesto + altoObjetivo) / 2,
+                    },
+                  ]}
+                >
+                  <PuestoLibre width={anchoPuesto} height={altoPuesto} />
+                </Pressable>
+              );
+            })}
             {plantasVisibles.map((flor, index) => {
               const id = getPlantId(flor, index);
               const celda = asignaciones[id];
@@ -189,7 +374,7 @@ export default function JardinScreen() {
               let anchoFrameFlor;
 
               if (flor.spriteSheet) {
-                const spriteSheet = Image.resolveAssetSource(flor.spriteSheet);
+                const spriteSheet = resolveImageSource(flor.spriteSheet);
                 anchoFrameFlor = (spriteSheet?.width ?? 1024) / 4;
                 const altoFrame = (spriteSheet?.height ?? 512) / 2;
 
@@ -199,10 +384,7 @@ export default function JardinScreen() {
                   anchoFlorVisible / FLOWER_VISIBLE_WIDTH_RATIO;
                 altoFlor = anchoMarcoFlor * (altoFrame / anchoFrameFlor);
               } else {
-                const imageInfo =
-                  typeof source === "number"
-                    ? Image.resolveAssetSource(source)
-                    : source;
+                const imageInfo = resolveImageSource(source);
                 const ratio =
                   imageInfo?.width && imageInfo?.height
                     ? imageInfo.height / imageInfo.width
@@ -380,6 +562,38 @@ export default function JardinScreen() {
             </View>
           </Animated.View>
         ) : null}
+        {dialogoPlantacionVisible ? (
+          <View pointerEvents="box-none" style={styles.plantDialogLayer}>
+            <View accessibilityViewIsModal style={styles.plantDialog}>
+              <Text style={styles.plantDialogTitle}>
+                PLANTAR {(tituloPlantaPendiente ?? "FLOR").toUpperCase()}
+              </Text>
+              <Text style={styles.plantDialogBody}>
+                Elige un espacio en la estantería.
+              </Text>
+              <View style={styles.plantDialogButtons}>
+                <View style={styles.randomButton}>
+                  <Button
+                    disabled={sincronizandoJardin || plantacionEnCurso}
+                    label="PLANTAR ALEATORIAMENTE"
+                    onPress={plantarAleatoriamente}
+                    size="compact"
+                    variant="primary"
+                  />
+                </View>
+                <View style={styles.cancelButton}>
+                  <Button
+                    disabled={plantacionEnCurso}
+                    label="CANCELAR"
+                    onPress={cerrarDialogoPlantacion}
+                    size="compact"
+                    variant="neutral"
+                  />
+                </View>
+              </View>
+            </View>
+          </View>
+        ) : null}
       </View>
     </SafeAreaView>
   );
@@ -407,9 +621,62 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 340,
   },
+  plantDialogLayer: {
+    position: "absolute",
+    top: 12,
+    left: 0,
+    right: 0,
+    zIndex: 30,
+    alignItems: "center",
+  },
+  plantDialog: {
+    width: "88%",
+    maxWidth: 360,
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 3,
+    backgroundColor: Colores.superficie,
+  },
+  plantDialogTitle: {
+    ...EstilosTexto.cardTitulo,
+    color: Colores.marronOscuro,
+    fontSize: 13,
+    textAlign: "center",
+  },
+  plantDialogBody: {
+    ...EstilosTexto.meta,
+    color: Colores.marronTexto,
+    marginTop: 7,
+    marginBottom: 9,
+    textAlign: "center",
+  },
+  plantDialogButtons: {
+    width: "100%",
+    flexDirection: "row",
+    gap: 8,
+  },
+  randomButton: {
+    flex: 1.35,
+  },
+  cancelButton: {
+    flex: 1,
+  },
   plant: {
     position: "absolute",
     overflow: "visible",
+  },
+  slot: {
+    position: "absolute",
+    zIndex: 0,
+  },
+  slotTouchTarget: {
+    position: "absolute",
+    zIndex: 0,
+    alignItems: "center",
+    justifyContent: "center",
   },
   pot: {
     position: "absolute",

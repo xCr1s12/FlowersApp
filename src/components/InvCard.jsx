@@ -3,6 +3,7 @@ import { Image, Pressable, View, StyleSheet, Text } from 'react-native'
 import { Colores, EstilosTexto } from '../constants/tema'
 import EnElJardinIcon from '../assets/iconos-svg/inventario-y-jardin/en-el-jardin.svg'
 import MedallaIcon from '../assets/iconos-svg/inventario-y-jardin/medalla.svg'
+import FlorEnLaMesaIcon from '../assets/iconos-svg/sprites/flor-en-la-mesa.svg'
 
 const REF_SIZE = 150
 const REF_COLOR = '#FFF7E8'   // fondo de la card
@@ -19,6 +20,7 @@ export default function Card({
   imageResizeMode = 'cover',
   favorite = false,
   planted = false,
+  enHogar = false,
   onPress,
 }) {
   return (
@@ -38,9 +40,13 @@ export default function Card({
         {image ? (
           <Image source={image} className="w-full h-full" resizeMode={imageResizeMode} />
         ) : null}
-        {planted ? (
+        {planted || enHogar ? (
           <View pointerEvents="none" style={styles.gardenBadge}>
-            <EnElJardinIcon width={16} height={16} />
+            {enHogar ? (
+              <FlorEnLaMesaIcon width={16} height={16} />
+            ) : (
+              <EnElJardinIcon width={16} height={16} />
+            )}
           </View>
         ) : null}
         {favorite ? (

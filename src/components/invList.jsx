@@ -30,6 +30,7 @@ export default function InvList({ data, onCardPress }) {
         accent={item.accent}
         favorite={item.favorite}
         planted={item.enJardin === true}
+        enHogar={item.enHogar === true}
         onPress={onCardPress ? () => onCardPress(item) : undefined}
       />
     ),

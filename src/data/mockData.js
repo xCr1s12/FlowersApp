@@ -27,6 +27,9 @@ function migrateLegacyPlants(user) {
     if (memory && typeof memory.enHogar !== "boolean") {
       memory.enHogar = true;
     }
+    if (memory?.enJardin === true) {
+      memory.enHogar = false;
+    }
   }
   const memoriesById = new Map(
     memories
@@ -42,6 +45,7 @@ function migrateLegacyPlants(user) {
     const existingMemory =
       plant.id == null ? undefined : memoriesById.get(plant.id);
     if (existingMemory) {
+      existingMemory.enHogar = false;
       existingMemory.enJardin = true;
       continue;
     }

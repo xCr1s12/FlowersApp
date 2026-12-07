@@ -230,6 +230,7 @@ export default function JardinScreen() {
         [idPlantaPendiente]: destino,
       };
       await writeGardenAssignments(usuario.id, nuevasAsignaciones);
+      planta.enHogar = false;
       planta.enJardin = true;
       setFloresPlantadas(recuerdos.filter((recuerdo) => recuerdo.enJardin));
       setAsignaciones(nuevasAsignaciones);
@@ -543,7 +544,7 @@ export default function JardinScreen() {
             ) : null}
           </ImageBackground>
         ) : null}
-        {jardinVacio ? (
+        {jardinVacio && !dialogoPlantacionVisible ? (
           <Animated.View
             entering={animarAviso ? entradaAvisoJardin : undefined}
             style={styles.noticeContainer}

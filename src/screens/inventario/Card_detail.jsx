@@ -190,11 +190,15 @@ export default function CardDetailScreen() {
         recuerdos.push(recuerdo);
       }
 
-      if (recuerdo) recuerdo.enHogar = !enHogar;
+      const ponerEnHogar = !enHogar;
+      if (recuerdo) {
+        recuerdo.enHogar = ponerEnHogar;
+        if (ponerEnHogar) recuerdo.enJardin = false;
+      }
       setUbicacionesCard({
         id: card.id,
-        enHogar: !enHogar,
-        enJardin,
+        enHogar: ponerEnHogar,
+        enJardin: ponerEnHogar ? false : enJardin,
         favorito,
       });
       return;

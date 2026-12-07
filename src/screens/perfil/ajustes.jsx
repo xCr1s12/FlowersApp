@@ -66,7 +66,10 @@ export default function AjustesScreen() {
                 value={idioma.nombre}
                 onPress={() => router.push("/perfil/idioma")}
               />
-              <LinkRow label="TÉRMINOS Y PRIVACIDAD" />
+              <LinkRow
+                label="TÉRMINOS Y PRIVACIDAD"
+                onPress={() => router.push("/perfil/terminosYprivacidad")}
+              />
               <LinkRow
                 label="AYUDA"
                 last

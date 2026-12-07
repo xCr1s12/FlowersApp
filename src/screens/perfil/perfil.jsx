@@ -1,27 +1,53 @@
 import React from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { StatusBar } from "expo-status-bar";
-import Avatar from "../../assets/iconos-svg/sprites/avatar-1.svg";
+import { useFocusEffect, useRouter } from "expo-router";
+import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
+import Avatar2 from "../../assets/iconos-svg/sprites/avatar-2.svg";
+import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
+import Avatar4 from "../../assets/iconos-svg/sprites/avatar-4.svg";
+import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
+import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import AjustesIcon from "../../assets/iconos-svg/formularios/ajustes.svg";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
-import { useRouter } from "expo-router";
 import { getCurrentMockUser, logoutMockUser } from "../../data/mockData";
+import { clearRememberedUser } from "../../data/sessionStorage";
 import Button from "../../components/Button";
 
 
 export default function PerfilScreen() {
   const router = useRouter();
   const [logoutDialogVisible, setLogoutDialogVisible] = React.useState(false);
-  const user = getCurrentMockUser();
+  const [user, setUser] = React.useState(getCurrentMockUser());
+  useFocusEffect(
+    React.useCallback(() => {
+      const currentUser = getCurrentMockUser();
+      setUser(currentUser ? { ...currentUser } : null);
+    }, []),
+  );
   const username = user?.username ?? "ANA";
   const memoryCount = user?.memories.length ?? 0;
+  const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
+  const Avatar = avatars[(user?.avatarId ?? 1) - 1] ?? Avatar1;
 
-  const confirmLogout = () => {
+  const confirmLogout = async () => {
     setLogoutDialogVisible(false);
     logoutMockUser();
+
+    try {
+      await clearRememberedUser();
+    } catch (error) {
+      Alert.alert(
+        "No se pudo borrar la sesión guardada",
+        error instanceof Error
+          ? error.message
+          : "Es posible que la sesión se restaure la próxima vez.",
+      );
+    }
+
     router.replace("/login");
   };
 
@@ -42,7 +68,7 @@ export default function PerfilScreen() {
 
           <Text style={styles.name}>{username.toUpperCase()}</Text>
           <Text style={styles.description}>
-            Cuidando cada recuerdo, una flor a la vez.
+            {user?.profileDescription ?? "Cuidando cada recuerdo, una flor a la vez."}
           </Text>
 
           <View style={styles.levelRow}>
@@ -53,7 +79,12 @@ export default function PerfilScreen() {
             <View style={styles.progressFill} />
           </View>
 
-          <Pressable accessibilityRole="button" style={styles.editButton}>
+          <Pressable
+            accessibilityRole="button"
+            className="active:opacity-[0.85]"
+            style={styles.editButton}
+            onPress={() => router.push("/perfil/editar")}
+          >
             <Text style={styles.editButtonText}>EDITAR PERFIL</Text>
           </Pressable>
         </View>
@@ -71,6 +102,7 @@ export default function PerfilScreen() {
 
         <Pressable 
         accessibilityRole="button" 
+        className="active:opacity-[0.85]"
         style={styles.settingsRow}
         onPress={() => router.push("/perfil/ajustes")}
         >
@@ -84,7 +116,7 @@ export default function PerfilScreen() {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          className="h-14"
+          className="h-14 active:opacity-[0.85]"
           style={styles.logout}
           onPress={() => setLogoutDialogVisible(true)}
         >

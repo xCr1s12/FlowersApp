@@ -2,7 +2,7 @@ import React from "react";
 import { ImageBackground, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import Animated, { SlideInUp } from "react-native-reanimated";
 
 import Aviso from "../../components/Aviso";
@@ -11,11 +11,23 @@ import { getCurrentMockMemories } from "../../data/mockData";
 let avisoHogarAnimado = false;
 const entradaAvisoHogar = SlideInUp.duration(650);
 
+function estaMesaVacia() {
+  return !getCurrentMockMemories().some(
+    (memory) => memory.enHogar === true,
+  );
+}
+
 export default function HomeScreen() {
   const router = useRouter();
-  const mesaVacia = getCurrentMockMemories().length === 0;
+  const [mesaVacia, setMesaVacia] = React.useState(estaMesaVacia);
   const [animarAviso] = React.useState(
     () => mesaVacia && !avisoHogarAnimado,
+  );
+
+  useFocusEffect(
+    React.useCallback(() => {
+      setMesaVacia(estaMesaVacia());
+    }, []),
   );
 
   React.useEffect(() => {

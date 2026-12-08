@@ -158,6 +158,23 @@ export function getCurrentMockUser() {
   return currentMockUser;
 }
 
+export function setAuthenticatedUser(user) {
+  if (!user || typeof user.authUid !== "string") {
+    throw new Error("La API devolvió un usuario no válido.");
+  }
+
+  currentMockUser = {
+    ...user,
+    id: user.authUid,
+    memories: [],
+    avatarId: user.avatarId ?? 1,
+    profileDescription:
+      user.profileDescription ?? "Cuidando cada recuerdo, una flor a la vez.",
+  };
+  migrateLegacyPlants(currentMockUser);
+  return currentMockUser;
+}
+
 export function updateCurrentMockUserProfile({
   username,
   profileDescription,

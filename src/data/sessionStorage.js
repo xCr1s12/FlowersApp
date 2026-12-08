@@ -1,7 +1,8 @@
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 
-const REMEMBERED_USER_KEY = "flowersapp.remembered-user-id";
+const AUTH_SESSION_KEY = "flowersapp.auth-session";
+const LEGACY_REMEMBERED_USER_KEY = "flowersapp.remembered-user-id";
 
 function getWebStorage() {
   if (typeof globalThis.localStorage === "undefined") {
@@ -11,28 +12,53 @@ function getWebStorage() {
   return globalThis.localStorage;
 }
 
-export async function getRememberedUserId() {
+export async function getAuthSession() {
+  let value;
   if (Platform.OS === "web") {
-    return getWebStorage().getItem(REMEMBERED_USER_KEY);
+    value = getWebStorage().getItem(AUTH_SESSION_KEY);
+  } else {
+    value = await SecureStore.getItemAsync(AUTH_SESSION_KEY);
   }
 
-  return SecureStore.getItemAsync(REMEMBERED_USER_KEY);
+  if (!value) {
+    return null;
+  }
+
+  let session;
+  try {
+    session = JSON.parse(value);
+  } catch {
+    throw new Error("La sesión guardada no es válida. Inicia sesión nuevamente.");
+  }
+
+  if (
+    typeof session?.token !== "string" ||
+    !session.user ||
+    typeof session.user !== "object"
+  ) {
+    throw new Error("La sesión guardada no es válida. Inicia sesión nuevamente.");
+  }
+
+  return session;
 }
 
-export async function rememberUser(userId) {
+export async function saveAuthSession(session) {
+  const value = JSON.stringify(session);
   if (Platform.OS === "web") {
-    getWebStorage().setItem(REMEMBERED_USER_KEY, userId);
+    getWebStorage().setItem(AUTH_SESSION_KEY, value);
     return;
   }
 
-  await SecureStore.setItemAsync(REMEMBERED_USER_KEY, userId);
+  await SecureStore.setItemAsync(AUTH_SESSION_KEY, value);
 }
 
-export async function clearRememberedUser() {
+export async function clearAuthSession() {
   if (Platform.OS === "web") {
-    getWebStorage().removeItem(REMEMBERED_USER_KEY);
+    getWebStorage().removeItem(AUTH_SESSION_KEY);
+    getWebStorage().removeItem(LEGACY_REMEMBERED_USER_KEY);
     return;
   }
 
-  await SecureStore.deleteItemAsync(REMEMBERED_USER_KEY);
+  await SecureStore.deleteItemAsync(AUTH_SESSION_KEY);
+  await SecureStore.deleteItemAsync(LEGACY_REMEMBERED_USER_KEY);
 }

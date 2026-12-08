@@ -48,3 +48,5 @@ yarn-error.*
 /CHECKLIST_FRONTEND.md
 /CONTEXTO_PROYECTO.md
 /estructura-nosql.md
+
+.env

@@ -21,12 +21,13 @@ import CheckBlanco from "../../assets/iconos-svg/formularios/check-blanco.svg";
 import DestelloInventario from "../../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
-import { loginMockUser, logoutMockUser, restoreMockUser } from "../../data/mockData";
+import { logoutMockUser, setAuthenticatedUser } from "../../data/mockData";
 import {
-  clearRememberedUser,
-  getRememberedUserId,
-  rememberUser,
+  clearAuthSession,
+  getAuthSession,
+  saveAuthSession,
 } from "../../data/sessionStorage";
+import { loginWithApi } from "../../services/authApi";
 
 const destellosLogin = [
   { top: "2%", left: "9%" },
@@ -63,19 +64,14 @@ export default function LoginScreen() {
 
     const restaurarSesion = async () => {
       try {
-        const userId = await getRememberedUserId();
+        const session = await getAuthSession();
         if (!activa) {
           return;
         }
 
-        if (userId) {
-          const user = restoreMockUser(userId);
-          if (user) {
-            router.replace("/(tabs)");
-            return;
-          }
-
-          await clearRememberedUser();
+        if (session) {
+          setAuthenticatedUser(session.user);
+          router.replace("/(tabs)");
         }
       } catch (error) {
         if (activa) {
@@ -85,6 +81,16 @@ export default function LoginScreen() {
               ? error.message
               : "Intenta iniciar sesión nuevamente.",
           );
+          try {
+            await clearAuthSession();
+          } catch (clearError) {
+            Alert.alert(
+              "No se pudo borrar la sesión guardada",
+              clearError instanceof Error
+                ? clearError.message
+                : "Borra los datos guardados e inténtalo nuevamente.",
+            );
+          }
         }
       } finally {
         if (activa) {
@@ -103,29 +109,33 @@ export default function LoginScreen() {
     setIniciandoSesion(true);
 
     try {
-      const user = loginMockUser(nombreUsuario, contrasena);
-      if (!user) {
+      const session = await loginWithApi(nombreUsuario, contrasena);
+      setAuthenticatedUser(session.user);
+
+      try {
+        if (recordarDispositivo) {
+          await saveAuthSession(session);
+        } else {
+          await clearAuthSession();
+        }
+      } catch (error) {
+        logoutMockUser();
         Alert.alert(
-          "No se pudo iniciar sesión",
-          "Revisa tu nombre de usuario o correo y tu contraseña.",
+          "No se pudo guardar la sesión",
+          error instanceof Error
+            ? error.message
+            : "Intenta iniciar sesión nuevamente.",
         );
         return;
       }
 
-      if (recordarDispositivo) {
-        await rememberUser(user.id);
-      } else {
-        await clearRememberedUser();
-      }
-
       router.replace("/(tabs)");
     } catch (error) {
-      logoutMockUser();
       Alert.alert(
-        "No se pudo guardar la sesión",
+        "No se pudo iniciar sesión",
         error instanceof Error
           ? error.message
-          : "Intenta iniciar sesión nuevamente.",
+          : "Revisa tus datos e inténtalo nuevamente.",
       );
     } finally {
       setIniciandoSesion(false);
@@ -264,7 +274,7 @@ export default function LoginScreen() {
               onPress={iniciarSesion}
             >
               <Text style={styles.loginButtonLabel}>
-                ENTRAR
+                {iniciandoSesion ? "CONECTANDO..." : "ENTRAR"}
               </Text>
             </Pressable>
 

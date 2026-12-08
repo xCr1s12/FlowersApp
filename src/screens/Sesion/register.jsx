@@ -27,12 +27,9 @@ import Button from "../../components/Button";
 import PasswordStrength from "../../components/PasswordStrength";
 import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto } from "../../constants/tema";
-import {
-  getMockUsers,
-  isMockEmailAvailable,
-  isMockUsernameAvailable,
-  registerMockUser,
-} from "../../data/mockData";
+import { setAuthenticatedUser } from "../../data/mockData";
+import { saveAuthSession } from "../../data/sessionStorage";
+import { registerWithApi } from "../../services/authApi";
 
 const destellosGrandes = [
   { top: "29%", left: "70%" },
@@ -57,31 +54,18 @@ const destellosGrandes = [
   { top: "95%", left: "89%" },
 ];
 
-const crearSugerenciasUsuario = (nombre, usuariosOcupados) => {
-  const nombreLimpio = nombre.replace(/[^a-zA-Z0-9._-]/g, "").toLowerCase();
-  const base = nombreLimpio.length >= 2 ? nombreLimpio : "usuario";
-  const ocupados = new Set(usuariosOcupados.map((usuario) => usuario.toLowerCase()));
-  const sugerencias = [];
+function crearSugerenciasUsuario(nombre) {
+  const nombreLimpio = nombre
+    .replace(/[^a-zA-Z0-9._-]/g, "")
+    .toLowerCase();
+  const base = (nombreLimpio.length >= 2 ? nombreLimpio : "usuario").slice(0, 14);
   const sufijos = ["2", "26", ...Array.from({ length: 98 }, (_, i) => `${i + 3}`)];
 
-  for (const sufijo of sufijos) {
-    const nombreSugerido = `${base.slice(0, 16 - sufijo.length)}${sufijo}`;
-    if (
-      nombreSugerido.length >= 3 &&
-      /^[a-zA-Z0-9._-]{3,16}$/.test(nombreSugerido) &&
-      !ocupados.has(nombreSugerido) &&
-      !sugerencias.includes(nombreSugerido)
-    ) {
-      sugerencias.push(nombreSugerido);
-    }
-
-    if (sugerencias.length === 2) {
-      break;
-    }
-  }
-
-  return sugerencias;
-};
+  return sufijos
+    .map((sufijo) => `${base.slice(0, 16 - sufijo.length)}${sufijo}`)
+    .filter((sugerencia) => sugerencia !== nombreLimpio)
+    .slice(0, 2);
+}
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -93,47 +77,72 @@ export default function RegisterScreen() {
   const [mostrarConfirmarContrasena, setMostrarConfirmarContrasena] =
     useState(false);
   const [aceptaTerminos, setAceptaTerminos] = useState(false);
+  const [creandoCuenta, setCreandoCuenta] = useState(false);
+  const [nombreUsuarioOcupado, setNombreUsuarioOcupado] = useState(false);
 
   const formatoUsuarioValido = /^[a-zA-Z0-9._-]{3,16}$/.test(nombreUsuario);
-  const usuariosOcupados = getMockUsers().map((usuario) => usuario.username);
-  const usuarioExiste = !isMockUsernameAvailable(nombreUsuario);
-  const usuarioDisponible = formatoUsuarioValido && !usuarioExiste;
   const mostrarEstadoUsuario = nombreUsuario.length > 0;
   const sugerenciasUsuario =
-    mostrarEstadoUsuario && !usuarioDisponible
-      ? crearSugerenciasUsuario(nombreUsuario, usuariosOcupados)
+    mostrarEstadoUsuario && (!formatoUsuarioValido || nombreUsuarioOcupado)
+      ? crearSugerenciasUsuario(nombreUsuario)
       : [];
   const correoNormalizado = correo.trim().toLowerCase();
   const formatoCorreoValido = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(
     correoNormalizado,
   );
-  const correoExiste = !isMockEmailAvailable(correoNormalizado);
-  const correoDisponible = formatoCorreoValido && !correoExiste;
   const mostrarEstadoCorreo = correo.length > 0;
   const mostrarEstadoConfirmacion = confirmarContrasena.length > 0;
   const contrasenasCoinciden =
     mostrarEstadoConfirmacion && confirmarContrasena === contrasena;
   const contrasenaValida =
     contrasena.length >= 8 &&
+    contrasena.length <= 72 &&
     /[A-Z]/.test(contrasena) &&
     /\d/.test(contrasena) &&
     /[@$%&!?^~]/.test(contrasena);
   const puedeCrearCuenta =
-    usuarioDisponible &&
-    correoDisponible &&
+    formatoUsuarioValido &&
+    formatoCorreoValido &&
     contrasenaValida &&
     contrasenasCoinciden &&
     aceptaTerminos;
-  const crearCuenta = () => {
+  const crearCuenta = async () => {
+    setCreandoCuenta(true);
+    setNombreUsuarioOcupado(false);
+
     try {
-      registerMockUser({
+      const session = await registerWithApi({
         username: nombreUsuario,
         email: correoNormalizado,
         password: contrasena,
       });
+      setAuthenticatedUser(session.user);
+
+      try {
+        await saveAuthSession(session);
+      } catch (error) {
+        Alert.alert(
+          "Cuenta creada",
+          `No se pudo guardar la sesión en este dispositivo. Inicia sesión manualmente la próxima vez. ${
+            error instanceof Error ? error.message : ""
+          }`,
+        );
+      }
+
       router.replace("/(tabs)");
     } catch (error) {
-      Alert.alert("No se pudo crear la cuenta", error.message);
+      if (
+        error instanceof Error &&
+        /nombre de usuario.*(existe|registrado|ocupado)/i.test(error.message)
+      ) {
+        setNombreUsuarioOcupado(true);
+      }
+      Alert.alert(
+        "No se pudo crear la cuenta",
+        error instanceof Error ? error.message : "Inténtalo nuevamente.",
+      );
+    } finally {
+      setCreandoCuenta(false);
     }
   };
 
@@ -177,9 +186,9 @@ export default function RegisterScreen() {
               <View
                 style={[
                   styles.recuadro,
-                  usuarioDisponible && styles.recuadroValido,
+                  formatoUsuarioValido && styles.recuadroValido,
                   mostrarEstadoUsuario &&
-                    !usuarioDisponible &&
+                    !formatoUsuarioValido &&
                     styles.recuadroError,
                 ]}
               >
@@ -187,7 +196,10 @@ export default function RegisterScreen() {
                   accessibilityLabel="Nombre de usuario"
                   style={styles.input}
                   value={nombreUsuario}
-                  onChangeText={setNombreUsuario}
+                  onChangeText={(value) => {
+                    setNombreUsuario(value);
+                    setNombreUsuarioOcupado(false);
+                  }}
                   autoCapitalize="none"
                   autoCorrect={false}
                   autoComplete="username"
@@ -196,14 +208,14 @@ export default function RegisterScreen() {
                   placeholderTextColor={Colores.placeholder}
                   returnKeyType="next"
                 />
-                {usuarioDisponible ? <Check width={14} height={10} /> : null}
-                {mostrarEstadoUsuario && !usuarioDisponible ? (
+                {formatoUsuarioValido ? <Check width={14} height={10} /> : null}
+                {mostrarEstadoUsuario && !formatoUsuarioValido ? (
                   <NoDisponible width={14} height={10} />
                 ) : null}
               </View>
               {mostrarEstadoUsuario ? (
                 <View style={styles.estadoUsuario}>
-                  {usuarioDisponible ? (
+                  {formatoUsuarioValido ? (
                     <Check width={14} height={10} />
                   ) : (
                     <NoDisponible width={14} height={10} />
@@ -211,14 +223,12 @@ export default function RegisterScreen() {
                   <Text
                     style={[
                       styles.textoEstadoUsuario,
-                      usuarioDisponible && styles.textoDisponible,
+                      formatoUsuarioValido && styles.textoDisponible,
                     ]}
                   >
-                    {usuarioDisponible
-                      ? "DISPONIBLE"
-                      : formatoUsuarioValido
-                        ? "NO DISPONIBLE"
-                        : "El formato valido: A-Z, a-z, 0-9, . , _ ,-, de longitud al menos 3 "}
+                    {formatoUsuarioValido
+                      ? "FORMATO VÁLIDO"
+                      : "Usa de 3 a 16 letras, números, puntos, guiones o guiones bajos."}
                   </Text>
                 </View>
               ) : null}
@@ -233,7 +243,10 @@ export default function RegisterScreen() {
                       key={sugerencia}
                       accessibilityRole="button"
                       accessibilityLabel={`Usar nombre sugerido ${sugerencia}`}
-                      onPress={() => setNombreUsuario(sugerencia)}
+                      onPress={() => {
+                        setNombreUsuario(sugerencia);
+                        setNombreUsuarioOcupado(false);
+                      }}
                       className="active:opacity-[0.85]"
                       style={styles.sugerenciaUsuario}
                     >
@@ -249,9 +262,9 @@ export default function RegisterScreen() {
               <View
                 style={[
                   styles.recuadro,
-                  correoDisponible && styles.recuadroValido,
+                  formatoCorreoValido && styles.recuadroValido,
                   mostrarEstadoCorreo &&
-                    !correoDisponible &&
+                    !formatoCorreoValido &&
                     styles.recuadroError,
                 ]}
               >
@@ -268,14 +281,14 @@ export default function RegisterScreen() {
                   placeholderTextColor={Colores.placeholder}
                   returnKeyType="next"
                 />
-                {correoDisponible ? <Check width={14} height={10} /> : null}
-                {mostrarEstadoCorreo && !correoDisponible ? (
+                {formatoCorreoValido ? <Check width={14} height={10} /> : null}
+                {mostrarEstadoCorreo && !formatoCorreoValido ? (
                   <NoDisponible width={14} height={10} />
                 ) : null}
               </View>
               {mostrarEstadoCorreo ? (
                 <View style={styles.estadoUsuario}>
-                  {correoDisponible ? (
+                  {formatoCorreoValido ? (
                     <Check width={14} height={10} />
                   ) : (
                     <NoDisponible width={14} height={10} />
@@ -283,14 +296,12 @@ export default function RegisterScreen() {
                   <Text
                     style={[
                       styles.textoEstadoUsuario,
-                      correoDisponible && styles.textoDisponible,
+                      formatoCorreoValido && styles.textoDisponible,
                     ]}
                   >
                     {!formatoCorreoValido
                       ? "FORMATO DE CORREO NO VÁLIDO"
-                      : correoExiste
-                        ? "CORREO NO DISPONIBLE"
-                        : "CORREO DISPONIBLE"}
+                      : "FORMATO VÁLIDO"}
                   </Text>
                 </View>
               ) : null}
@@ -304,6 +315,7 @@ export default function RegisterScreen() {
                   style={styles.input}
                   value={contrasena}
                   onChangeText={setContrasena}
+                  maxLength={72}
                   secureTextEntry={!mostrarContrasena}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -432,8 +444,8 @@ export default function RegisterScreen() {
             </Pressable>
 
             <Button
-              label="CREAR CUENTA"
-              disabled={!puedeCrearCuenta}
+              label={creandoCuenta ? "CREANDO CUENTA..." : "CREAR CUENTA"}
+              disabled={!puedeCrearCuenta || creandoCuenta}
               backgroundColor={Colores.verde}
               disabledBackgroundColor={Colores.verdeDeshabilitado}
               disabledOpacity={1}

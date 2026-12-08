@@ -14,7 +14,7 @@ import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decor
 import AjustesIcon from "../../assets/iconos-svg/formularios/ajustes.svg";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { getCurrentMockUser, logoutMockUser } from "../../data/mockData";
-import { clearRememberedUser } from "../../data/sessionStorage";
+import { clearAuthSession } from "../../data/sessionStorage";
 import Button from "../../components/Button";
 
 
@@ -32,13 +32,19 @@ export default function PerfilScreen() {
   const memoryCount = user?.memories.length ?? 0;
   const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
   const Avatar = avatars[(user?.avatarId ?? 1) - 1] ?? Avatar1;
+  const totalXp = Number.isFinite(user?.progress?.xpTotal)
+    ? user.progress.xpTotal
+    : 0;
+  const xpPerLevel = 200;
+  const level = Math.floor(totalXp / xpPerLevel) + 1;
+  const currentLevelXp = totalXp % xpPerLevel;
 
   const confirmLogout = async () => {
     setLogoutDialogVisible(false);
     logoutMockUser();
 
     try {
-      await clearRememberedUser();
+      await clearAuthSession();
     } catch (error) {
       Alert.alert(
         "No se pudo borrar la sesión guardada",
@@ -62,7 +68,7 @@ export default function PerfilScreen() {
           <View style={styles.avatarFrame}>
             <Avatar width={64} height={64} />
             <View style={styles.levelBadge}>
-              <Text style={styles.levelBadgeText}>N3</Text>
+              <Text style={styles.levelBadgeText}>N{level}</Text>
             </View>
           </View>
 
@@ -72,11 +78,18 @@ export default function PerfilScreen() {
           </Text>
 
           <View style={styles.levelRow}>
-            <Text style={styles.levelText}>NIVEL 3 · JARDINERA</Text>
-            <Text style={styles.levelText}>120 / 200 XP</Text>
+            <Text style={styles.levelText}>NIVEL {level} · JARDINERA</Text>
+            <Text style={styles.levelText}>
+              {currentLevelXp} / {xpPerLevel} XP
+            </Text>
           </View>
           <View style={styles.progressTrack}>
-            <View style={styles.progressFill} />
+            <View
+              style={[
+                styles.progressFill,
+                { width: `${(currentLevelXp / xpPerLevel) * 100}%` },
+              ]}
+            />
           </View>
 
           <Pressable

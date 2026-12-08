@@ -2,26 +2,38 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Colores, EstilosTexto, fuentePixelBold } from "../constants/tema";
 
-export default function Toggle({ label, value, onPress }) {
+export default function Toggle({ label, value, onPress, disabled = false }) {
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={label}
-      accessibilityState={{ checked: value }}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
       onPress={onPress}
       className="active:opacity-[0.85]"
-      style={[styles.toggle, value && styles.toggleOn]}
+      style={[styles.toggle, value && styles.toggleOn, disabled && styles.disabled]}
     >
       <View style={[styles.toggleThumb, value && styles.toggleThumbOn]} />
     </Pressable>
   );
 }
 
-export  function ToggleRow({ label, value, onPress, last = false }) {
+export function ToggleRow({
+  label,
+  value,
+  onPress,
+  last = false,
+  disabled = false,
+}) {
   return (
     <View style={[styles.row, !last && styles.rowDivider]}>
       <Text style={styles.rowLabel}>{label}</Text>
-      <Toggle label={label} value={value} onPress={onPress} />
+      <Toggle
+        label={label}
+        value={value}
+        onPress={onPress}
+        disabled={disabled}
+      />
     </View>
   );
 }
@@ -86,6 +98,9 @@ const styles = StyleSheet.create({
   },
   toggleThumbOn: {
     backgroundColor: Colores.superficie,
+  },
+  disabled: {
+    opacity: 0.6,
   },
   linkRow: {
     justifyContent: "space-between",

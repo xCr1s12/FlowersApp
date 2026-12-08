@@ -23,7 +23,9 @@ import BackButton from "../../components/navigation/BackButton";
 import Button from "../../components/Button";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import { Colores, EstilosTexto } from "../../constants/tema";
-import { getCurrentMockUser, updateCurrentMockUserProfile } from "../../data/mockData";
+import { getCurrentMockUser, setAuthenticatedUser } from "../../data/mockData";
+import { getAuthSession, saveAuthSession } from "../../data/sessionStorage";
+import { updateProfileWithApi } from "../../services/authApi";
 
 const avatars = [
   { id: 1, Component: Avatar1 },
@@ -34,7 +36,7 @@ const avatars = [
   { id: 6, Component: Avatar6 },
 ];
 const MAX_NAME_LENGTH = 16;
-const MAX_DESCRIPTION_LENGTH = 60;
+const MAX_DESCRIPTION_LENGTH = 160;
 
 export default function EditarPerfilScreen() {
   const router = useRouter();
@@ -44,23 +46,46 @@ export default function EditarPerfilScreen() {
     user?.profileDescription ?? "Cuidando cada recuerdo, una flor a la vez.",
   );
   const [avatarId, setAvatarId] = useState(user?.avatarId ?? 1);
+  const [saving, setSaving] = useState(false);
   const normalizedName = name.trim();
   const validName = /^[a-zA-Z0-9._-]{3,16}$/.test(normalizedName);
-  const canSave = validName && description.trim().length > 0;
+  const canSave =
+    validName && description.trim().length > 0 && !saving;
 
-  const saveProfile = () => {
+  const saveProfile = async () => {
+    setSaving(true);
     try {
-      updateCurrentMockUserProfile({
+      const session = await getAuthSession();
+      if (!session) {
+        throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
+      }
+
+      const updatedUser = await updateProfileWithApi(session.token, {
         username: normalizedName,
         profileDescription: description.trim(),
         avatarId,
       });
+      setAuthenticatedUser(updatedUser);
+
+      try {
+        await saveAuthSession({ ...session, user: updatedUser });
+      } catch (error) {
+        Alert.alert(
+          "Perfil actualizado",
+          `Los cambios se guardaron en tu cuenta, pero no se pudo actualizar la sesión local. ${
+            error instanceof Error ? error.message : ""
+          }`,
+        );
+      }
+
       router.back();
     } catch (error) {
       Alert.alert(
         "No se pudo guardar el perfil",
         error instanceof Error ? error.message : "Inténtalo de nuevo.",
       );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -157,7 +182,7 @@ export default function EditarPerfilScreen() {
 
           <View style={styles.actions}>
             <Button
-              label="GUARDAR CAMBIOS"
+              label={saving ? "GUARDANDO..." : "GUARDAR CAMBIOS"}
               onPress={saveProfile}
               disabled={!canSave}
             />

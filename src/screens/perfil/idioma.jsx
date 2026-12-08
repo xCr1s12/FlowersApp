@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -8,13 +8,20 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
+import Animated, { SlideInUp } from "react-native-reanimated";
 
+import Aviso from "../../components/Aviso";
 import BackButton from "../../components/navigation/BackButton";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import { idiomas, useIdioma } from "../../context/IdiomaContext";
+import { getAuthSession, saveAuthSession } from "../../data/sessionStorage";
+import { setAuthenticatedUser } from "../../data/mockData";
+import { updatePreferencesWithApi } from "../../services/authApi";
+
+const entradaAviso = SlideInUp.duration(650);
 
 function Bandera({ codigo }) {
   return (
@@ -45,13 +52,14 @@ function Bandera({ codigo }) {
   );
 }
 
-function OpcionIdioma({ idioma, seleccionado, idiomaActual, onPress }) {
+function OpcionIdioma({ idioma, seleccionado, idiomaActual, onPress, disabled }) {
   const marcado = seleccionado === idioma.codigo;
 
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: marcado }}
+      accessibilityState={{ checked: marcado, disabled }}
+      disabled={disabled}
       onPress={onPress}
       className="active:opacity-[0.85]"
       style={[styles.opcion, marcado && styles.opcionSeleccionada]}
@@ -75,17 +83,76 @@ function OpcionIdioma({ idioma, seleccionado, idiomaActual, onPress }) {
 export default function IdiomaScreen() {
   const router = useRouter();
   const { idioma, setIdioma } = useIdioma();
+  const idiomaActual = useRef(idioma.codigo);
   const [idiomaSeleccionado, setIdiomaSeleccionado] = useState(idioma.codigo);
+  const [guardandoIdioma, setGuardandoIdioma] = useState(false);
+  const [aviso, setAviso] = useState(null);
+
+  useEffect(() => {
+    idiomaActual.current = idioma.codigo;
+  }, [idioma.codigo]);
+
+  const guardarIdioma = async (codigoIdioma) => {
+    if (guardandoIdioma) return;
+    const idiomaElegido = idiomas.find((opcion) => opcion.codigo === codigoIdioma);
+    if (!idiomaElegido) return;
+    setGuardandoIdioma(true);
+    setAviso(null);
+
+    try {
+      const session = await getAuthSession();
+      if (!session) {
+        throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
+      }
+
+      const user = await updatePreferencesWithApi(session.token, {
+        language: idiomaElegido.codigo,
+      });
+      setAuthenticatedUser(user);
+      setIdioma(idiomaElegido);
+
+      let sesionGuardada = true;
+      try {
+        await saveAuthSession({ ...session, user });
+      } catch (error) {
+        sesionGuardada = false;
+        setAviso({
+          codigo: codigoIdioma,
+          mensaje: `El cambio se guardó en tu cuenta, pero no se pudo actualizar la sesión local. ${
+            error instanceof Error ? error.message : "Inténtalo nuevamente."
+          }`,
+        });
+      }
+
+      if (sesionGuardada) {
+        router.back();
+      }
+    } catch (error) {
+      setIdiomaSeleccionado(idioma.codigo);
+      setAviso({
+        codigo: codigoIdioma,
+        mensaje:
+          error instanceof Error ? error.message : "Inténtalo nuevamente.",
+      });
+    } finally {
+      setGuardandoIdioma(false);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => () => {
+      setAviso(null);
+      setIdiomaSeleccionado(idiomaActual.current);
+    }, []),
+  );
+
+  const cancelarAviso = () => {
+    setIdiomaSeleccionado(idioma.codigo);
+    setAviso(null);
+  };
 
   const aplicarIdioma = () => {
-    const idiomaElegido = idiomas.find(
-      (opcion) => opcion.codigo === idiomaSeleccionado,
-    );
-
-    if (idiomaElegido) {
-      setIdioma(idiomaElegido);
-      router.back();
-    }
+    void guardarIdioma(idiomaSeleccionado);
   };
 
   return (
@@ -113,6 +180,7 @@ export default function IdiomaScreen() {
                   idioma={opcion}
                   idiomaActual={idioma.codigo === opcion.codigo}
                   seleccionado={idiomaSeleccionado}
+                  disabled={guardandoIdioma}
                   onPress={() => setIdiomaSeleccionado(opcion.codigo)}
                 />
               ))}
@@ -126,15 +194,22 @@ export default function IdiomaScreen() {
 
           <Pressable
             accessibilityRole="button"
+            accessibilityState={{
+              disabled: guardandoIdioma || Boolean(aviso),
+            }}
+            disabled={guardandoIdioma || Boolean(aviso)}
             onPress={aplicarIdioma}
             className="active:opacity-[0.85]"
             style={[styles.boton, styles.botonAplicar]}
           >
-            <Text style={styles.textoAplicar}>APLICAR IDIOMA</Text>
+            <Text style={styles.textoAplicar}>
+              {guardandoIdioma ? "GUARDANDO..." : "APLICAR IDIOMA"}
+            </Text>
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
+            disabled={guardandoIdioma || Boolean(aviso)}
             onPress={() => router.back()}
             className="active:opacity-[0.85]"
             style={[styles.boton, styles.botonCancelar]}
@@ -142,6 +217,34 @@ export default function IdiomaScreen() {
             <Text style={styles.textoCancelar}>CANCELAR</Text>
           </Pressable>
         </ScrollView>
+      {aviso ? (
+        <Animated.View
+          entering={entradaAviso}
+          style={styles.noticeContainer}
+        >
+          <View style={styles.noticeCard}>
+            <Aviso
+              titulo="No se pudo guardar el idioma"
+              cuerpo={aviso.mensaje}
+              botones={[
+                {
+                  label: guardandoIdioma
+                    ? "REINTENTANDO..."
+                    : "VOLVER A INTENTAR",
+                  onPress: () => void guardarIdioma(aviso.codigo),
+                  disabled: guardandoIdioma,
+                },
+                {
+                  label: "CANCELAR",
+                  onPress: cancelarAviso,
+                  variant: "neutral",
+                  disabled: guardandoIdioma,
+                },
+              ]}
+            />
+          </View>
+        </Animated.View>
+      ) : null}
       </SafeAreaView>
       <StatusBarBackground />
       <StatusBar style="light" />
@@ -153,6 +256,18 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: Colores.fondo,
+  },
+  noticeContainer: {
+    position: "absolute",
+    top: 64,
+    left: 24,
+    right: 24,
+    zIndex: 11,
+    alignItems: "center",
+  },
+  noticeCard: {
+    width: "100%",
+    maxWidth: 340,
   },
   safeArea: {
     flex: 1,

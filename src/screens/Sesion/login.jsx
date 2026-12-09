@@ -21,13 +21,13 @@ import CheckBlanco from "../../assets/iconos-svg/formularios/check-blanco.svg";
 import DestelloInventario from "../../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
-import { logoutMockUser, setAuthenticatedUser } from "../../data/mockData";
 import {
   clearAuthSession,
   getAuthSession,
   saveAuthSession,
+  setTransientAuthSession,
 } from "../../data/sessionStorage";
-import { loginWithApi } from "../../services/authApi";
+import useAuthApi from "../../hooks/useAuthApi";
 
 const destellosLogin = [
   { top: "2%", left: "9%" },
@@ -52,6 +52,7 @@ const destellosLogin = [
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { login } = useAuthApi();
   const [nombreUsuario, setNombreUsuario] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [recordarDispositivo, setRecordarDispositivo] = useState(true);
@@ -70,7 +71,6 @@ export default function LoginScreen() {
         }
 
         if (session) {
-          setAuthenticatedUser(session.user);
           router.replace("/(tabs)");
         }
       } catch (error) {
@@ -109,17 +109,16 @@ export default function LoginScreen() {
     setIniciandoSesion(true);
 
     try {
-      const session = await loginWithApi(nombreUsuario, contrasena);
-      setAuthenticatedUser(session.user);
+      const session = await login(nombreUsuario, contrasena);
 
       try {
         if (recordarDispositivo) {
           await saveAuthSession(session);
         } else {
           await clearAuthSession();
+          setTransientAuthSession(session);
         }
       } catch (error) {
-        logoutMockUser();
         Alert.alert(
           "No se pudo guardar la sesión",
           error instanceof Error
@@ -342,11 +341,6 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     ...EstilosTexto.cuerpo,
-    color: Colores.marronTexto,
-  },
-  demo: {
-    ...EstilosTexto.meta,
-    textTransform: "none",
     color: Colores.marronTexto,
   },
   label: {

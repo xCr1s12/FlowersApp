@@ -17,9 +17,8 @@ import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import { idiomas, useIdioma } from "../../context/IdiomaContext";
-import { getAuthSession, saveAuthSession } from "../../data/sessionStorage";
-import { setAuthenticatedUser } from "../../data/mockData";
-import { updatePreferencesWithApi } from "../../services/authApi";
+import { getAuthSession, updateAuthSession } from "../../data/sessionStorage";
+import useAuthApi from "../../hooks/useAuthApi";
 
 const entradaAviso = SlideInUp.duration(650);
 
@@ -82,6 +81,7 @@ function OpcionIdioma({ idioma, seleccionado, idiomaActual, onPress, disabled })
 
 export default function IdiomaScreen() {
   const router = useRouter();
+  const { updatePreferences } = useAuthApi();
   const { idioma, setIdioma } = useIdioma();
   const idiomaActual = useRef(idioma.codigo);
   const [idiomaSeleccionado, setIdiomaSeleccionado] = useState(idioma.codigo);
@@ -105,15 +105,14 @@ export default function IdiomaScreen() {
         throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
       }
 
-      const user = await updatePreferencesWithApi(session.token, {
+      const user = await updatePreferences(session.token, {
         language: idiomaElegido.codigo,
       });
-      setAuthenticatedUser(user);
       setIdioma(idiomaElegido);
 
       let sesionGuardada = true;
       try {
-        await saveAuthSession({ ...session, user });
+        await updateAuthSession({ ...session, user });
       } catch (error) {
         sesionGuardada = false;
         setAviso({

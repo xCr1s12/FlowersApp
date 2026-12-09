@@ -1,16 +1,19 @@
-import React, { useCallback, useState } from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import Animated, { SlideInUp } from "react-native-reanimated";
 
 import DestelloInventario from "../../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
+import Aviso from "../../components/Aviso";
 import InvList from "../../components/invList";
-import { getCurrentMockMemories } from "../../data/mockData";
+import useInventario from "../../hooks/useInventario";
 
 const filtros = ["Todas", "Recientes", "Favoritos"];
+const entradaAvisoError = SlideInUp.duration(650);
 
 const destellosGrandes = [
   { top: "29%", left: "48%" },
@@ -63,23 +66,63 @@ function esReciente(fecha, dias = 3) {
 export default function InventarioScreen() {
   const router = useRouter();
   const [filtroActivo, setFiltroActivo] = useState("Todas");
-  const [CardData, setCardData] = useState(() => [
-    ...getCurrentMockMemories(),
-  ]);
-  useFocusEffect(
-    useCallback(() => {
-      setCardData([...getCurrentMockMemories()]);
-    }, []),
-  );
-  const favorites = CardData.filter((item) => item.favorite);
+  const {
+    recuerdos,
+    cargando,
+    refrescando,
+    error,
+    recargar,
+  } = useInventario();
+  const [errorDescartado, setErrorDescartado] = useState(null);
+  const reintentarCarga = () => {
+    setErrorDescartado(null);
+    void recargar();
+  };
+  const favorites = recuerdos.filter((item) => item.favorite);
   const cardsVisibles =
     filtroActivo === "Recientes"
-      ? CardData.filter((card) => esReciente(card.date))
+      ? recuerdos.filter((card) => esReciente(card.date))
       : filtroActivo === "Favoritos"
         ? favorites
-        : CardData
-  
-        return (
+        : recuerdos;
+  const header = (
+    <View style={styles.header}>
+      <Text style={styles.heading}>Inventario de Recuerdos</Text>
+      <DivisorDecorativo width={238} height={14} />
+      <View style={styles.filters}>
+        {filtros.map((filtro, index) => {
+          const isActive = filtro === filtroActivo;
+          return (
+            <Pressable
+              key={filtro}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isActive }}
+              onPress={() => setFiltroActivo(filtro)}
+              className="active:opacity-[0.85]"
+              style={[
+                styles.filterButton,
+                index === 0
+                  ? styles.firstFilterButton
+                  : styles.otherFilterButton,
+                isActive && styles.activeFilterButton,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.filterLabel,
+                  isActive && styles.activeFilterLabel,
+                ]}
+              >
+                {filtro}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+
+  return (
     <SafeAreaView style={styles.safeArea} className="flex-1" edges={["top"]}>
       <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
 
@@ -95,44 +138,13 @@ export default function InventarioScreen() {
           ))}
         </View>
 
-        <View style={styles.header}>
-          <Text style={styles.heading}>Inventario de Recuerdos</Text>
-          <DivisorDecorativo width={238} height={14} />
-          <View style={styles.filters}>
-            {filtros.map((filtro, index) => {
-              const isActive = filtro === filtroActivo;
-              return (
-                <Pressable
-                  key={filtro}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isActive }}
-                  onPress={() => {
-                    setFiltroActivo(filtro);
-                  }}
-                  className="active:opacity-[0.85]"
-                  style={[
-                    styles.filterButton,
-                    index === 0
-                      ? styles.firstFilterButton
-                      : styles.otherFilterButton,
-                    isActive && styles.activeFilterButton,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.filterLabel,
-                      isActive && styles.activeFilterLabel,
-                    ]}
-                  >
-                    {filtro}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
         <InvList
           data={cardsVisibles}
+          listHeader={header}
+          loading={cargando}
+          refreshing={refrescando}
+          error={error}
+          onRefresh={reintentarCarga}
           onCardPress={(card) =>
             router.push({
               pathname: "/inventario/card_detail",
@@ -140,6 +152,30 @@ export default function InventarioScreen() {
             })
           }
         />
+        {error && errorDescartado !== error ? (
+          <Animated.View
+            entering={entradaAvisoError}
+            style={styles.errorNoticeContainer}
+          >
+            <Aviso
+              titulo="No se pudo cargar el inventario"
+              cuerpo={error}
+              botones={[
+                {
+                  label: refrescando ? "REINTENTANDO..." : "REINTENTAR",
+                  onPress: reintentarCarga,
+                  disabled: refrescando,
+                },
+                {
+                  label: "CANCELAR",
+                  onPress: () => setErrorDescartado(error),
+                  variant: "neutral",
+                  disabled: refrescando,
+                },
+              ]}
+            />
+          </Animated.View>
+        ) : null}
       </View>
     </SafeAreaView>
   );
@@ -153,6 +189,13 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: "hidden",
     backgroundColor: Colores.fondo,
+  },
+  errorNoticeContainer: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    bottom: 20,
+    zIndex: 2,
   },
   header: {
     alignItems: "center",

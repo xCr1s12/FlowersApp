@@ -17,7 +17,6 @@ import Svg, { Rect, Text as SvgText } from "react-native-svg";
 
 import Aviso from "../../components/Aviso";
 import Button from "../../components/Button";
-import { getCurrentMockMemories, getCurrentMockUser } from "../../data/mockData";
 import SpriteAnimado from "../../components/SpriteAnimado";
 import PuestoLibre from "../../assets/iconos-svg/inventario-y-jardin/puesto-libre.svg";
 import PuestoOcupado from "../../assets/iconos-svg/inventario-y-jardin/puesto-ocupado.svg";
@@ -39,11 +38,8 @@ import {
   VALID_CELLS,
   cellToPercent,
 } from "../../constants/jardin";
-import {
-  readGardenAssignments,
-  reconcileGardenAssignments,
-  writeGardenAssignments,
-} from "../../data/gardenAssignments";
+import { getAuthSession } from "../../data/sessionStorage";
+import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
 let avisoJardinAnimado = false;
 const entradaAvisoJardin = SlideInUp.duration(650);
@@ -73,17 +69,46 @@ function resolveImageSource(source) {
     : null;
 }
 
+function mapApiKeepsake(keepsake, flowersById) {
+  const flowerId =
+    typeof keepsake.flowerId === "object"
+      ? keepsake.flowerId?._id ?? keepsake.flowerId?.id
+      : keepsake.flowerId;
+  const flower = flowersById.get(String(flowerId));
+
+  return {
+    ...keepsake,
+    id: keepsake._id ?? keepsake.id,
+    title: keepsake.titleSnapshot,
+    date: keepsake.receivedAt
+      ? new Date(keepsake.receivedAt).toLocaleDateString("es")
+      : "",
+    text: keepsake.message ?? "",
+    message: keepsake.message ?? "",
+    senderName: keepsake.sender?.displayName ?? "",
+    favorite: keepsake.favorite === true,
+    enHogar: keepsake.location === "home",
+    enJardin: keepsake.location === "garden",
+    image: flower?.imageUrl ? { uri: flower.imageUrl } : undefined,
+    spriteSheet: flower?.spriteUrl
+      ? { uri: flower.spriteUrl, width: 1024, height: 512 }
+      : undefined,
+    imageResizeMode: flower?.imageResizeMode ?? "contain",
+    accent: flower?.accentColor,
+  };
+}
+
 export default function JardinScreen() {
   const router = useRouter();
+  const { listFlowers, listKeepsakes, plantKeepsake } = useKeepsakeApi();
   const { plantId, plantTitle } = useLocalSearchParams();
   const idPlantaPendiente = Array.isArray(plantId) ? plantId[0] : plantId;
   const tituloPlantaPendiente = Array.isArray(plantTitle)
     ? plantTitle[0]
     : plantTitle;
   const dialogoPlantacionVisible = Boolean(idPlantaPendiente);
-  const [floresPlantadas, setFloresPlantadas] = React.useState(() => [
-    ...getCurrentMockMemories().filter((memory) => memory.enJardin === true),
-  ]);
+  const [floresPlantadas, setFloresPlantadas] = React.useState([]);
+  const [recuerdosApi, setRecuerdosApi] = React.useState([]);
   const jardinVacio = floresPlantadas.length === 0;
   const [asignaciones, setAsignaciones] = React.useState({});
   const [errorAlmacenamiento, setErrorAlmacenamiento] = React.useState("");
@@ -108,7 +133,7 @@ export default function JardinScreen() {
     [],
   );
 
-  // Al volver a la pestaña, reconcilia altas y bajas con las celdas guardadas.
+  // Al volver a la pestaña, sincroniza plantas y ubicaciones con la API.
   useFocusEffect(
     React.useCallback(() => {
       let activa = true;
@@ -116,31 +141,52 @@ export default function JardinScreen() {
       const sincronizarJardin = async () => {
         setSincronizandoJardin(true);
         setAsignaciones({});
+        setFloresPlantadas([]);
+        setRecuerdosApi([]);
         setErrorAlmacenamiento("");
-        const usuario = getCurrentMockUser();
-        if (!usuario) {
-          setFloresPlantadas([]);
-          setAsignaciones({});
-          setSincronizandoJardin(false);
-          return;
-        }
 
         try {
-          const guardadas = await readGardenAssignments(usuario.id);
+          const session = await getAuthSession();
+          if (!session) {
+            throw new Error("Inicia sesión para cargar tu jardín.");
+          }
+
+          const [keepsakes, flowers] = await Promise.all([
+            listKeepsakes(session.token),
+            listFlowers(),
+          ]);
           if (!activa) return;
 
-          const plantas = getCurrentMockMemories().filter(
-            (memory) => memory.enJardin === true,
+          const flowersById = new Map(
+            flowers.map((flower) => [
+              String(flower._id ?? flower.id),
+              flower,
+            ]),
           );
-          const plantasVisibles = plantas.slice(0, VALID_CELLS.length);
-          const ids = plantasVisibles.map(getPlantId);
-          const actualizadas = reconcileGardenAssignments(ids, guardadas);
+          const mappedKeepsakes = keepsakes.map((keepsake) =>
+            mapApiKeepsake(keepsake, flowersById),
+          );
+          const plants = mappedKeepsakes.filter(
+            (keepsake) => keepsake.location === "garden",
+          );
+          const gardenAssignments = Object.fromEntries(
+            plants
+              .filter(
+                (plant) =>
+                  Number.isInteger(plant.placement?.slot) &&
+                  plant.placement.slot >= 1 &&
+                  plant.placement.slot <= VALID_CELLS.length,
+              )
+              .map((plant) => [
+                getPlantId(plant),
+                VALID_CELLS[plant.placement.slot - 1],
+              ]),
+          );
 
-          setFloresPlantadas(plantas);
-          setAsignaciones(actualizadas);
-          setErrorAlmacenamiento("");
-          await writeGardenAssignments(usuario.id, actualizadas);
-          if (activa) setSincronizandoJardin(false);
+          setRecuerdosApi(mappedKeepsakes);
+          setFloresPlantadas(plants);
+          setAsignaciones(gardenAssignments);
+          setSincronizandoJardin(false);
         } catch (error) {
           if (!activa) return;
 
@@ -148,9 +194,11 @@ export default function JardinScreen() {
             error instanceof Error
               ? error.message
               : "Intenta volver a abrir la pestaña Jardín.";
+          setFloresPlantadas([]);
+          setRecuerdosApi([]);
           setErrorAlmacenamiento(mensaje);
           setSincronizandoJardin(false);
-          Alert.alert("No se pudo guardar el jardín", mensaje);
+          Alert.alert("No se pudo sincronizar el jardín", mensaje);
         }
       };
 
@@ -158,7 +206,7 @@ export default function JardinScreen() {
       return () => {
         activa = false;
       };
-    }, []),
+    }, [listFlowers, listKeepsakes]),
   );
 
   const cerrarDialogoPlantacion = () => {
@@ -168,43 +216,46 @@ export default function JardinScreen() {
   const plantarEnCelda = async (celdaElegida = null) => {
     if (!idPlantaPendiente || sincronizandoJardin || plantacionEnCurso) return;
 
-    const usuario = getCurrentMockUser();
-    const recuerdos = getCurrentMockMemories();
-    const planta = recuerdos.find(
-      (recuerdo) => String(recuerdo.id) === idPlantaPendiente,
-    );
-
-    if (!usuario || !planta) {
-      Alert.alert(
-        "No se pudo plantar",
-        "Vuelve al inventario y selecciona una planta válida.",
-      );
-      return;
-    }
-
     setPlantacionEnCurso(true);
     try {
-      const guardadas = await readGardenAssignments(usuario.id);
-      const idsYaPlantados = recuerdos
-        .filter((recuerdo) => recuerdo.enJardin === true)
-        .map((recuerdo, index) => getPlantId(recuerdo, index))
-        .filter((id) => id !== idPlantaPendiente);
-      const idsVisibles = idsYaPlantados.slice(0, VALID_CELLS.length);
-      const guardadasActuales = Object.fromEntries(
-        idsVisibles.map((id) => [id, guardadas[id]]),
-      );
-      const actualizadas = reconcileGardenAssignments(
-        idsVisibles,
-        guardadasActuales,
-      );
-      const celdasOcupadasActualizadas = new Set(
-        Object.values(actualizadas).map(getCellKey),
-      );
-      const celdasLibres = VALID_CELLS.filter(
-        (celda) => !celdasOcupadasActualizadas.has(getCellKey(celda)),
-      );
+      const session = await getAuthSession();
+      if (!session) {
+        throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
+      }
 
-      if (celdasLibres.length === 0) {
+      const keepsake = recuerdosApi.find(
+        (recuerdo) =>
+          String(recuerdo.id) === idPlantaPendiente &&
+          recuerdo.location === "inventory",
+      );
+      if (!keepsake) {
+        throw new Error(
+          "El recuerdo ya no está en el inventario. Vuelve a cargarlo e inténtalo nuevamente.",
+        );
+      }
+
+      const ocupadas = new Set(
+        recuerdosApi
+          .filter((recuerdo) => recuerdo.location === "garden")
+          .map((recuerdo) => recuerdo.placement?.slot)
+          .filter(
+            (slot) =>
+              Number.isInteger(slot) &&
+              slot >= 1 &&
+              slot <= VALID_CELLS.length,
+          )
+          .map((slot) => getCellKey(VALID_CELLS[slot - 1])),
+      );
+      const libres = VALID_CELLS.filter(
+        (celda) => !ocupadas.has(getCellKey(celda)),
+      );
+      const destino = celdaElegida
+        ? libres.find(
+            (celda) => getCellKey(celda) === getCellKey(celdaElegida),
+          )
+        : getRandomCell(libres);
+
+      if (!destino) {
         Alert.alert(
           "El jardín está lleno",
           "No quedan espacios libres para plantar otra flor.",
@@ -212,28 +263,36 @@ export default function JardinScreen() {
         return;
       }
 
-      const destino = celdaElegida
-        ? celdasLibres.find(
-            (celda) => getCellKey(celda) === getCellKey(celdaElegida),
-          )
-        : getRandomCell(celdasLibres);
-      if (!destino) {
-        Alert.alert(
-          "Ese puesto ya no está disponible",
-          "Elige otro puesto libre para plantar la flor.",
-        );
-        return;
-      }
-
-      const nuevasAsignaciones = {
-        ...actualizadas,
-        [idPlantaPendiente]: destino,
+      const slot = VALID_CELLS.findIndex(
+        (celda) => getCellKey(celda) === getCellKey(destino),
+      ) + 1;
+      const planted = await plantKeepsake(
+        session.token,
+        idPlantaPendiente,
+        slot,
+      );
+      const plantedKeepsake = {
+        ...keepsake,
+        ...planted,
+        location: "garden",
+        placement: planted.placement ?? { slot },
+        enHogar: false,
+        enJardin: true,
       };
-      await writeGardenAssignments(usuario.id, nuevasAsignaciones);
-      planta.enHogar = false;
-      planta.enJardin = true;
-      setFloresPlantadas(recuerdos.filter((recuerdo) => recuerdo.enJardin));
-      setAsignaciones(nuevasAsignaciones);
+      const updatedKeepsakes = recuerdosApi.map((recuerdo) =>
+        String(recuerdo.id) === idPlantaPendiente
+          ? plantedKeepsake
+          : recuerdo,
+      );
+
+      setRecuerdosApi(updatedKeepsakes);
+      setFloresPlantadas(
+        updatedKeepsakes.filter((recuerdo) => recuerdo.location === "garden"),
+      );
+      setAsignaciones((actuales) => ({
+        ...actuales,
+        [idPlantaPendiente]: destino,
+      }));
       setErrorAlmacenamiento("");
       cerrarDialogoPlantacion();
     } catch (error) {
@@ -242,7 +301,7 @@ export default function JardinScreen() {
           ? error.message
           : "Intenta volver a abrir la pestaña Jardín.";
       setErrorAlmacenamiento(mensaje);
-      Alert.alert("No se pudo guardar el jardín", mensaje);
+      Alert.alert("No se pudo sincronizar el jardín", mensaje);
     } finally {
       setPlantacionEnCurso(false);
     }

@@ -13,23 +13,60 @@ import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import AjustesIcon from "../../assets/iconos-svg/formularios/ajustes.svg";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
-import { getCurrentMockUser, logoutMockUser } from "../../data/mockData";
-import { clearAuthSession } from "../../data/sessionStorage";
+import { clearAuthSession, getAuthSession } from "../../data/sessionStorage";
+import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 import Button from "../../components/Button";
 
 
 export default function PerfilScreen() {
   const router = useRouter();
+  const { getKeepsakeStats } = useKeepsakeApi();
   const [logoutDialogVisible, setLogoutDialogVisible] = React.useState(false);
-  const [user, setUser] = React.useState(getCurrentMockUser());
+  const [user, setUser] = React.useState(null);
+  const [memoryCount, setMemoryCount] = React.useState(null);
+  const [gardenCount, setGardenCount] = React.useState(null);
   useFocusEffect(
     React.useCallback(() => {
-      const currentUser = getCurrentMockUser();
-      setUser(currentUser ? { ...currentUser } : null);
-    }, []),
+      let active = true;
+
+      const loadProfileStats = async () => {
+        setUser(null);
+        setMemoryCount(null);
+        setGardenCount(null);
+        try {
+          const session = await getAuthSession();
+          if (!session) {
+            throw new Error("Inicia sesión para consultar tu perfil.");
+          }
+
+          const stats = await getKeepsakeStats(session.token);
+          if (active) {
+            setUser(session.user);
+            setMemoryCount(stats.memoryCount);
+            setGardenCount(stats.gardenCount);
+          }
+        } catch (error) {
+          if (active) {
+            setUser(null);
+            setMemoryCount(null);
+            setGardenCount(null);
+            Alert.alert(
+              "No se pudo cargar el perfil",
+              error instanceof Error ? error.message : "Inténtalo nuevamente.",
+            );
+          }
+        }
+      };
+
+      void loadProfileStats();
+      return () => {
+        active = false;
+      };
+    }, [getKeepsakeStats]),
   );
-  const username = user?.username ?? "ANA";
-  const memoryCount = user?.memories.length ?? 0;
+  const username = user?.username ?? "—";
+  const memoryCountLabel = memoryCount === null ? "—" : String(memoryCount);
+  const gardenCountLabel = gardenCount === null ? "—" : String(gardenCount);
   const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
   const Avatar = avatars[(user?.avatarId ?? 1) - 1] ?? Avatar1;
   const totalXp = Number.isFinite(user?.progress?.xpTotal)
@@ -41,7 +78,6 @@ export default function PerfilScreen() {
 
   const confirmLogout = async () => {
     setLogoutDialogVisible(false);
-    logoutMockUser();
 
     try {
       await clearAuthSession();
@@ -74,7 +110,7 @@ export default function PerfilScreen() {
 
           <Text style={styles.name}>{username.toUpperCase()}</Text>
           <Text style={styles.description}>
-            {user?.profileDescription ?? "Cuidando cada recuerdo, una flor a la vez."}
+            {user?.profileDescription ?? "—"}
           </Text>
 
           <View style={styles.levelRow}>
@@ -104,11 +140,11 @@ export default function PerfilScreen() {
 
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{memoryCount}</Text>
+            <Text style={styles.statValue}>{memoryCountLabel}</Text>
             <Text style={styles.statLabel}>RECUERDOS</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>8</Text>
+            <Text style={styles.statValue}>{gardenCountLabel}</Text>
             <Text style={styles.statLabel}>EN JARDÍN</Text>
           </View>
         </View>

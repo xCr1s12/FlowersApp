@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Pressable,
@@ -23,9 +23,8 @@ import BackButton from "../../components/navigation/BackButton";
 import Button from "../../components/Button";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import { Colores, EstilosTexto } from "../../constants/tema";
-import { getCurrentMockUser, setAuthenticatedUser } from "../../data/mockData";
-import { getAuthSession, saveAuthSession } from "../../data/sessionStorage";
-import { updateProfileWithApi } from "../../services/authApi";
+import { getAuthSession, updateAuthSession } from "../../data/sessionStorage";
+import useAuthApi from "../../hooks/useAuthApi";
 
 const avatars = [
   { id: 1, Component: Avatar1 },
@@ -40,17 +39,48 @@ const MAX_DESCRIPTION_LENGTH = 160;
 
 export default function EditarPerfilScreen() {
   const router = useRouter();
-  const user = getCurrentMockUser();
-  const [name, setName] = useState(user?.username ?? "");
-  const [description, setDescription] = useState(
-    user?.profileDescription ?? "Cuidando cada recuerdo, una flor a la vez.",
-  );
-  const [avatarId, setAvatarId] = useState(user?.avatarId ?? 1);
+  const { updateProfile } = useAuthApi();
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [avatarId, setAvatarId] = useState(1);
+  const [loadingProfile, setLoadingProfile] = useState(true);
   const [saving, setSaving] = useState(false);
   const normalizedName = name.trim();
   const validName = /^[a-zA-Z0-9._-]{3,16}$/.test(normalizedName);
   const canSave =
-    validName && description.trim().length > 0 && !saving;
+    validName && description.trim().length > 0 && !loadingProfile && !saving;
+
+  useEffect(() => {
+    let active = true;
+
+    const loadProfile = async () => {
+      try {
+        const session = await getAuthSession();
+        if (!session) {
+          throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
+        }
+        if (!active) return;
+
+        setName(session.user.username ?? "");
+        setDescription(session.user.profileDescription ?? "");
+        setAvatarId(session.user.avatarId ?? 1);
+      } catch (error) {
+        if (active) {
+          Alert.alert(
+            "No se pudo cargar el perfil",
+            error instanceof Error ? error.message : "Inténtalo nuevamente.",
+          );
+        }
+      } finally {
+        if (active) setLoadingProfile(false);
+      }
+    };
+
+    void loadProfile();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const saveProfile = async () => {
     setSaving(true);
@@ -60,15 +90,14 @@ export default function EditarPerfilScreen() {
         throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
       }
 
-      const updatedUser = await updateProfileWithApi(session.token, {
+      const updatedUser = await updateProfile(session.token, {
         username: normalizedName,
         profileDescription: description.trim(),
         avatarId,
       });
-      setAuthenticatedUser(updatedUser);
 
       try {
-        await saveAuthSession({ ...session, user: updatedUser });
+        await updateAuthSession({ ...session, user: updatedUser });
       } catch (error) {
         Alert.alert(
           "Perfil actualizado",

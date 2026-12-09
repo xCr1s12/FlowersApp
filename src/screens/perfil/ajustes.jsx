@@ -12,9 +12,8 @@ import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { ToggleRow, LinkRow} from "../../components/ajustes";
 import { idiomas, useIdioma } from "../../context/IdiomaContext";
-import { getCurrentMockUser, setAuthenticatedUser } from "../../data/mockData";
-import { getAuthSession, saveAuthSession } from "../../data/sessionStorage";
-import { updatePreferencesWithApi } from "../../services/authApi";
+import { getAuthSession, updateAuthSession } from "../../data/sessionStorage";
+import useAuthApi from "../../hooks/useAuthApi";
 
 const defaultPreferences = {
   language: "es",
@@ -30,6 +29,7 @@ function getErrorMessage(error) {
 
 export default function AjustesScreen() {
   const router = useRouter();
+  const { updatePreferences } = useAuthApi();
   const { idioma, setIdioma } = useIdioma();
   const [preferences, setPreferences] = useState(defaultPreferences);
   const [loadingPreferences, setLoadingPreferences] = useState(true);
@@ -46,8 +46,8 @@ export default function AjustesScreen() {
         throw new Error("Inicia sesión para consultar tus ajustes.");
       }
 
-      const user = session.user ?? getCurrentMockUser();
-      if (!user) {
+      const user = session.user;
+      if (!user || typeof user !== "object") {
         throw new Error("No se encontró el usuario de la sesión.");
       }
 
@@ -96,10 +96,9 @@ export default function AjustesScreen() {
         throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
       }
 
-      const user = await updatePreferencesWithApi(session.token, {
+      const user = await updatePreferences(session.token, {
         [preference]: value,
       });
-      setAuthenticatedUser(user);
       const updatedPreferences = {
         ...defaultPreferences,
         ...user.preferences,
@@ -109,7 +108,7 @@ export default function AjustesScreen() {
       setNotice(null);
 
       try {
-        await saveAuthSession({ ...session, user });
+        await updateAuthSession({ ...session, user });
       } catch (error) {
         setNotice({
           message: `El cambio se guardó en tu cuenta, pero no se pudo actualizar la sesión local. ${getErrorMessage(error)}`,

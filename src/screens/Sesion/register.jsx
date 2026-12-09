@@ -27,9 +27,11 @@ import Button from "../../components/Button";
 import PasswordStrength from "../../components/PasswordStrength";
 import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto } from "../../constants/tema";
-import { setAuthenticatedUser } from "../../data/mockData";
-import { saveAuthSession } from "../../data/sessionStorage";
-import { registerWithApi } from "../../services/authApi";
+import {
+  saveAuthSession,
+  setTransientAuthSession,
+} from "../../data/sessionStorage";
+import useAuthApi from "../../hooks/useAuthApi";
 
 const destellosGrandes = [
   { top: "29%", left: "70%" },
@@ -69,6 +71,7 @@ function crearSugerenciasUsuario(nombre) {
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const { register } = useAuthApi();
   const [nombreUsuario, setNombreUsuario] = useState("");
   const [correo, setCorreo] = useState("");
   const [contrasena, setContrasena] = useState("");
@@ -111,16 +114,16 @@ export default function RegisterScreen() {
     setNombreUsuarioOcupado(false);
 
     try {
-      const session = await registerWithApi({
+      const session = await register({
         username: nombreUsuario,
         email: correoNormalizado,
         password: contrasena,
       });
-      setAuthenticatedUser(session.user);
 
       try {
         await saveAuthSession(session);
       } catch (error) {
+        setTransientAuthSession(session);
         Alert.alert(
           "Cuenta creada",
           `No se pudo guardar la sesión en este dispositivo. Inicia sesión manualmente la próxima vez. ${

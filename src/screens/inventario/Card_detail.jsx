@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -25,7 +26,8 @@ import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import EnElJardinIcon from "../../assets/iconos-svg/inventario-y-jardin/en-el-jardin.svg";
 import MedallaIcon from "../../assets/iconos-svg/inventario-y-jardin/medalla.svg";
-import { getCurrentMockMemories } from "../../data/mockData";
+import { getAuthSession } from "../../data/sessionStorage";
+import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -88,13 +90,19 @@ function obtenerImagenRemitente(imagen) {
   return null;
 }
 
-function BotonAccion({ label, destacado = false, onPress }) {
+function BotonAccion({ label, destacado = false, onPress, disabled = false }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       className="active:opacity-[0.85]"
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.actionButton, destacado && styles.primaryAction]}
+      style={[
+        styles.actionButton,
+        destacado && styles.primaryAction,
+        disabled && styles.disabledAction,
+      ]}
     >
       <Text style={[styles.actionLabel, destacado && styles.primaryActionLabel]}>
         {label}
@@ -105,39 +113,31 @@ function BotonAccion({ label, destacado = false, onPress }) {
 
 export default function CardDetailScreen() {
   const router = useRouter();
+  const { moveKeepsake, setKeepsakeFavorite } = useKeepsakeApi();
   const { card: cardParam } = useLocalSearchParams();
   const serializedCard = Array.isArray(cardParam) ? cardParam[0] : cardParam;
   const card = leerCard(serializedCard);
   const remitente = obtenerRemitente(card);
   const mensaje = obtenerMensaje(card);
   const imagenRemitente = obtenerImagenRemitente(card?.senderImage);
-  const [ubicacionesCard, setUbicacionesCard] = React.useState(() => {
-    const recuerdo = card?.id
-      ? getCurrentMockMemories().find((item) => item.id === card.id)
-      : null;
-    return {
-      id: card?.id,
-      enHogar: recuerdo?.enHogar === true,
-      enJardin: recuerdo?.enJardin === true,
-      favorito: recuerdo ? recuerdo.favorite === true : card?.favorite === true,
-    };
-  });
+  const [accionEnCurso, setAccionEnCurso] = React.useState(false);
+  const [ubicacionesCard, setUbicacionesCard] = React.useState(() => ({
+    id: card?.id,
+    enHogar: card?.location === "home",
+    enJardin: card?.location === "garden",
+    favorito: card?.favorite === true,
+  }));
 
   useFocusEffect(
     React.useCallback(() => {
       const focusedCard = leerCard(serializedCard);
       if (!focusedCard?.id) return;
 
-      const recuerdo = getCurrentMockMemories().find(
-        (item) => item.id === focusedCard.id,
-      );
       setUbicacionesCard({
         id: focusedCard.id,
-        enHogar: recuerdo?.enHogar === true,
-        enJardin: recuerdo?.enJardin === true,
-        favorito: recuerdo
-          ? recuerdo.favorite === true
-          : focusedCard.favorite === true,
+        enHogar: focusedCard.location === "home",
+        enJardin: focusedCard.location === "garden",
+        favorito: focusedCard.favorite === true,
       });
     }, [serializedCard]),
   );
@@ -147,31 +147,16 @@ export default function CardDetailScreen() {
       ? ubicacionesCard
       : {
           id: card?.id,
-          enHogar: card
-            ? getCurrentMockMemories().some(
-                (recuerdo) =>
-                  recuerdo.id === card.id && recuerdo.enHogar === true,
-              )
-            : false,
-          enJardin: card
-            ? getCurrentMockMemories().some(
-                (recuerdo) =>
-                  recuerdo.id === card.id && recuerdo.enJardin === true,
-              )
-            : false,
-          favorito: card
-            ? getCurrentMockMemories().some(
-                (recuerdo) =>
-                  recuerdo.id === card.id && recuerdo.favorite === true,
-              )
-            : false,
+          enHogar: card?.location === "home",
+          enJardin: card?.location === "garden",
+          favorito: card?.favorite === true,
         };
   const { enHogar, enJardin, favorito } = ubicacionesActuales;
   const giro = useSharedValue(0);
   const [estaGirado, setEstaGirado] = React.useState(false);
 
-  const cambiarUbicacion = (destino) => {
-    if (!card) return;
+  const cambiarUbicacion = async (destino) => {
+    if (!card || accionEnCurso) return;
 
     if (destino === "jardin" && !enJardin) {
       router.navigate({
@@ -181,58 +166,67 @@ export default function CardDetailScreen() {
       return;
     }
 
-    const recuerdos = getCurrentMockMemories();
-    const destinoEsHogar = destino === "hogar";
-    if (destinoEsHogar) {
-      let recuerdo = recuerdos.find((item) => item.id === card.id);
-      if (!recuerdo && !enHogar) {
-        recuerdo = { ...card, enHogar: true };
-        recuerdos.push(recuerdo);
+    const nuevaUbicacion =
+      destino === "hogar" && !enHogar ? "home" : "inventory";
+    setAccionEnCurso(true);
+    try {
+      const session = await getAuthSession();
+      if (!session) {
+        Alert.alert(
+          "Inicia sesión",
+          "Necesitas iniciar sesión para actualizar la ubicación.",
+        );
+        return;
       }
 
-      const ponerEnHogar = !enHogar;
-      if (recuerdo) {
-        recuerdo.enHogar = ponerEnHogar;
-        if (ponerEnHogar) recuerdo.enJardin = false;
-      }
+      await moveKeepsake(session.token, card.id, nuevaUbicacion);
       setUbicacionesCard({
         id: card.id,
-        enHogar: ponerEnHogar,
-        enJardin: ponerEnHogar ? false : enJardin,
+        enHogar: nuevaUbicacion === "home",
+        enJardin: false,
         favorito,
       });
-      return;
+    } catch (error) {
+      Alert.alert(
+        "No se pudo actualizar la ubicación",
+        error instanceof Error ? error.message : "Inténtalo nuevamente.",
+      );
+    } finally {
+      setAccionEnCurso(false);
     }
-
-    const recuerdo = recuerdos.find((item) => item.id === card.id);
-    if (!recuerdo) return;
-    recuerdo.enJardin = !recuerdo.enJardin;
-    setUbicacionesCard({
-      id: card.id,
-      enHogar,
-      enJardin: recuerdo.enJardin,
-      favorito,
-    });
   };
 
-  const cambiarFavorito = () => {
-    if (!card) return;
+  const cambiarFavorito = async () => {
+    if (!card || accionEnCurso) return;
 
-    const recuerdos = getCurrentMockMemories();
-    let recuerdo = recuerdos.find((item) => item.id === card.id);
-    if (!recuerdo) {
-      recuerdo = { ...card, favorite: !favorito };
-      recuerdos.push(recuerdo);
-    } else {
-      recuerdo.favorite = !favorito;
+    const nuevoFavorito = !favorito;
+    setAccionEnCurso(true);
+    try {
+      const session = await getAuthSession();
+      if (!session) {
+        Alert.alert(
+          "Inicia sesión",
+          "Necesitas iniciar sesión para actualizar tus favoritos.",
+        );
+        return;
+      }
+
+      await setKeepsakeFavorite(session.token, card.id, nuevoFavorito);
+
+      setUbicacionesCard({
+        id: card.id,
+        enHogar,
+        enJardin,
+        favorito: nuevoFavorito,
+      });
+    } catch (error) {
+      Alert.alert(
+        "No se pudo actualizar el favorito",
+        error instanceof Error ? error.message : "Inténtalo nuevamente.",
+      );
+    } finally {
+      setAccionEnCurso(false);
     }
-
-    setUbicacionesCard({
-      id: card.id,
-      enHogar,
-      enJardin,
-      favorito: !favorito,
-    });
   };
 
   const caraFrontal = useAnimatedStyle(() => ({
@@ -367,15 +361,18 @@ export default function CardDetailScreen() {
               <BotonAccion
                 label={enHogar ? "QUITAR DEL HOGAR" : "PONER EN EL HOGAR"}
                 destacado
+                disabled={accionEnCurso}
                 onPress={() => cambiarUbicacion("hogar")}
               />
               <BotonAccion
                 label={enJardin ? "QUITAR DEL JARDÍN" : "PLANTAR EN EL JARDÍN"}
-                onPress={() => cambiarUbicacion("jardin")}
+                disabled={accionEnCurso}
+                onPress={() => void cambiarUbicacion("jardin")}
               />
               <BotonAccion
                 label={favorito ? "QUITAR DE FAVORITOS" : "AÑADIR A FAVORITOS"}
-                onPress={cambiarFavorito}
+                disabled={accionEnCurso}
+                onPress={() => void cambiarFavorito()}
               />
             </View>
           </ScrollView>
@@ -574,7 +571,9 @@ const styles = StyleSheet.create({
   actionLabel: {
     ...EstilosTexto.boton,
     color: Colores.marronOscuro,
-    textAlign: "center",
+  },
+  disabledAction: {
+    opacity: 0.6,
   },
   primaryActionLabel: {
     color: Colores.superficie,

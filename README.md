@@ -34,6 +34,12 @@ Instala las dependencias:
 npm install
 ```
 
+Configura la URL base de la API copiando `.env.example` a `.env` y asignando
+`EXPO_PUBLIC_API_URL` a la dirección de tu backend. Esta variable se incorpora
+al bundle de la app; no guardes contraseñas, tokens ni otros secretos en ella.
+La autenticación y los datos de inventario, hogar, jardín y perfil requieren
+que el backend esté disponible; la app no incluye cuentas ni recuerdos demo.
+
 Inicia el servidor de desarrollo:
 
 ```bash

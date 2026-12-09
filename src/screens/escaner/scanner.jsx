@@ -7,8 +7,12 @@ import {
   View,
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
+import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+
+import { getAuthSession } from "../../data/sessionStorage";
+import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
 const COLORES = {
   fondo: "#241A14",
@@ -55,9 +59,76 @@ function ScanFrame() {
   );
 }
 
+function extractClaimToken(value) {
+  const scannedValue = value.trim();
+  if (!scannedValue) return null;
+
+  try {
+    const parsed = JSON.parse(scannedValue);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return typeof parsed.token === "string" && parsed.token.trim()
+        ? parsed.token.trim()
+        : null;
+    }
+  } catch {
+    // QR codes may contain a plain token instead of JSON.
+  }
+
+  try {
+    const url = new URL(scannedValue);
+    const token = url.searchParams.get("token") ?? url.searchParams.get("claimToken");
+    if (token?.trim()) return token.trim();
+    return null;
+  } catch {
+    // A non-URL value is treated as the raw claim token.
+  }
+
+  return scannedValue;
+}
+
 export default function ScannerScreen() {
+  const router = useRouter();
+  const { claimKeepsake } = useKeepsakeApi();
   const [permission, requestPermission] = useCameraPermissions();
   const [barcode, setBarcode] = useState(null);
+  const [claimState, setClaimState] = useState(null);
+  const [claimedKeepsake, setClaimedKeepsake] = useState(null);
+  const [claimError, setClaimError] = useState("");
+
+  const resetScanner = () => {
+    setBarcode(null);
+    setClaimState(null);
+    setClaimedKeepsake(null);
+    setClaimError("");
+  };
+
+  const handleBarcodeScanned = async (result) => {
+    setBarcode(result);
+    setClaimState("loading");
+
+    try {
+      const token = extractClaimToken(result.data);
+      if (!token) {
+        throw new Error("El código QR no contiene un token válido.");
+      }
+
+      const session = await getAuthSession();
+      if (!session) {
+        throw new Error("Inicia sesión nuevamente para reclamar el recuerdo.");
+      }
+
+      const keepsake = await claimKeepsake(session.token, token);
+      setClaimedKeepsake(keepsake);
+      setClaimState("success");
+    } catch (error) {
+      setClaimError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo reclamar el recuerdo. Inténtalo nuevamente.",
+      );
+      setClaimState("error");
+    }
+  };
 
   if (!permission || !permission.granted) {
     return (
@@ -80,7 +151,7 @@ export default function ScannerScreen() {
         barcodeScannerSettings={{
           barcodeTypes: ["qr", "ean13", "ean8", "code128"],
         }}
-        onBarcodeScanned={barcode ? undefined : setBarcode}
+        onBarcodeScanned={barcode ? undefined : handleBarcodeScanned}
       />
 
       <View pointerEvents="box-none" style={styles.overlay}>
@@ -96,7 +167,48 @@ export default function ScannerScreen() {
         </View>
 
         <View style={styles.bottomPanel}>
-          {barcode ? (
+          {claimState === "loading" ? (
+            <>
+              <ActivityIndicator size="large" color={COLORES.dorado} />
+              <Text style={styles.hint}>Reclamando tu recuerdo...</Text>
+            </>
+          ) : claimState === "success" ? (
+            <>
+              <Text style={styles.resultTitle}>¡Recuerdo agregado!</Text>
+              <Text style={styles.resultValue}>
+                {claimedKeepsake?.titleSnapshot ?? "Ya está en tu inventario"}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.navigate("/inventario")}
+                className="active:opacity-[0.85]"
+                style={styles.rescanButton}
+              >
+                <Text style={styles.rescanButtonText}>Ver inventario</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={resetScanner}
+                className="active:opacity-[0.85]"
+                style={styles.secondaryButton}
+              >
+                <Text style={styles.rescanButtonText}>Escanear otro</Text>
+              </Pressable>
+            </>
+          ) : claimState === "error" ? (
+            <>
+              <Text style={styles.resultTitle}>No se pudo reclamar</Text>
+              <Text style={styles.resultValue}>{claimError}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={resetScanner}
+                className="active:opacity-[0.85]"
+                style={styles.rescanButton}
+              >
+                <Text style={styles.rescanButtonText}>Intentar de nuevo</Text>
+              </Pressable>
+            </>
+          ) : barcode ? (
             <>
               <Text style={styles.resultTitle}>Código detectado</Text>
               <Text style={styles.resultValue} numberOfLines={2}>
@@ -104,7 +216,7 @@ export default function ScannerScreen() {
               </Text>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setBarcode(null)}
+                onPress={resetScanner}
                 className="active:opacity-[0.85]"
                 style={styles.rescanButton}
               >
@@ -265,6 +377,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
     borderRadius: 8,
     backgroundColor: COLORES.verde,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+  },
+  secondaryButton: {
     paddingHorizontal: 18,
     paddingVertical: 9,
   },

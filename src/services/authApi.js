@@ -46,6 +46,100 @@ async function request(path, { method, body, token } = {}) {
   return data;
 }
 
+export async function claimKeepsakeWithApi(token, claimToken) {
+  const keepsake = await request("/keepsakes/claim", {
+    method: "POST",
+    token,
+    body: { token: claimToken },
+  });
+  if (!keepsake || typeof keepsake !== "object" || Array.isArray(keepsake)) {
+    throw new Error("La API devolvió un recuerdo no válido.");
+  }
+  return keepsake;
+}
+
+export async function listKeepsakesWithApi(token, filters = {}) {
+  const query = new URLSearchParams();
+  if (filters.location) query.set("location", filters.location);
+  if (typeof filters.favorite === "boolean") {
+    query.set("favorite", String(filters.favorite));
+  }
+  const queryString = query.toString();
+  const keepsakes = await request(
+    `/keepsakes${queryString ? `?${queryString}` : ""}`,
+    { method: "GET", token },
+  );
+  if (!Array.isArray(keepsakes)) {
+    throw new Error("La API devolvió un inventario no válido.");
+  }
+  return keepsakes;
+}
+
+export async function getKeepsakeStatsWithApi(token) {
+  const keepsakes = await listKeepsakesWithApi(token);
+  return {
+    memoryCount: keepsakes.length,
+    gardenCount: keepsakes.filter((keepsake) => keepsake.location === "garden").length,
+  };
+}
+
+export async function listFlowersWithApi() {
+  const flowers = await request("/flowers", { method: "GET" });
+  if (!Array.isArray(flowers)) {
+    throw new Error("La API devolvió un catálogo de flores no válido.");
+  }
+  return flowers;
+}
+
+export async function plantKeepsakeWithApi(token, keepsakeId, slot) {
+  const keepsake = await request(
+    `/keepsakes/${encodeURIComponent(keepsakeId)}/plant`,
+    {
+      method: "POST",
+      token,
+      body: { slot },
+    },
+  );
+  if (!keepsake || typeof keepsake !== "object" || Array.isArray(keepsake)) {
+    throw new Error("La API devolvió un recuerdo plantado no válido.");
+  }
+  return keepsake;
+}
+
+export async function moveKeepsakeWithApi(token, keepsakeId, location) {
+  const keepsake = await request(
+    `/keepsakes/${encodeURIComponent(keepsakeId)}/location`,
+    {
+      method: "PATCH",
+      token,
+      body: { location },
+    },
+  );
+  if (!keepsake || typeof keepsake !== "object" || Array.isArray(keepsake)) {
+    throw new Error("La API devolvió un recuerdo no válido.");
+  }
+  return keepsake;
+}
+
+export async function setKeepsakeFavoriteWithApi(
+  token,
+  keepsakeId,
+  favorite,
+) {
+  const keepsake = await request(
+    `/keepsakes/${encodeURIComponent(keepsakeId)}/favorite`,
+    {
+      method: "PATCH",
+      token,
+      body: { favorite },
+    },
+  );
+  if (!keepsake || typeof keepsake !== "object" || Array.isArray(keepsake)) {
+    throw new Error("La API devolvió un recuerdo no válido.");
+  }
+  return keepsake;
+}
+
 async function post(path, body) {
   const data = await request(path, { method: "POST", body });
   if (

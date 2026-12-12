@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { SystemNotificationIcon } from "../../components/NotificationCard";
+import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 
 const defaultNotification = {
@@ -37,6 +38,7 @@ export default function SystemNotificationScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" />
       <View style={styles.screen}>
+        <FondoDestellos />
         <View style={styles.content}>
           <View style={styles.header}>
             <Pressable

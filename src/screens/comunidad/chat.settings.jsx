@@ -21,6 +21,7 @@ import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import Button from "../../components/Button";
 import BackButton from "../../components/navigation/BackButton";
+import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useConversations from "../../hooks/useConversations";
 import useSessionUser from "../../hooks/useSessionUser";
@@ -47,7 +48,7 @@ export default function ChatSettingsScreen() {
     setDeleting(true);
     try {
       await clearConversation();
-      router.back();
+      router.replace("/comunidad/messages");
     } catch (error) {
       Alert.alert(
         "No se pudo borrar el chat",
@@ -63,6 +64,7 @@ export default function ChatSettingsScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" />
       <View style={styles.screen}>
+        <FondoDestellos />
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <BackButton
             accessibilityLabel="Volver al chat"

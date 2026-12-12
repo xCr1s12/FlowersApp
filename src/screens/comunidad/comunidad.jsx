@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 
 import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
@@ -21,9 +21,12 @@ import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import BotonCampana from "../../assets/iconos-svg/boton-campana.svg";
 import BotonMensajes from "../../assets/iconos-svg/boton-mensajes.svg";
+import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useBusquedaUsuarios from "../../hooks/useBusquedaUsuarios";
 import useCommunityRanking from "../../hooks/useCommunityRanking";
+import useConversations from "../../hooks/useConversations";
+import useNotifications from "../../hooks/useNotifications";
 
 function TarjetaJardinera({ jardinera, posicion, onPress }) {
   const Avatar = jardinera.Avatar;
@@ -74,6 +77,34 @@ function TarjetaJardinera({ jardinera, posicion, onPress }) {
 export default function ComunidadScreen() {
   const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
+  const {
+    notifications,
+    error: notificationsError,
+    reload: reloadNotifications,
+  } = useNotifications({ loadOnMount: false });
+  const {
+    conversations,
+    error: conversationsError,
+    refresh: reloadConversations,
+  } = useConversations(undefined, { loadOnMount: false, limit: 100 });
+  useFocusEffect(
+    useCallback(() => {
+      void reloadNotifications().catch(() => {});
+      void reloadConversations().catch(() => {});
+    }, [reloadConversations, reloadNotifications]),
+  );
+  const unreadNotifications = notifications.filter(
+    (notification) => !notification.isRead,
+  ).length;
+  const unreadConversations = useMemo(
+    () =>
+      conversations.filter(
+        (conversation) =>
+          Number.isInteger(conversation.unreadCount) &&
+          conversation.unreadCount > 0,
+      ).length,
+    [conversations],
+  );
   const { usuario, buscando, error } = useBusquedaUsuarios(busqueda);
   const {
     ranking,
@@ -133,6 +164,7 @@ export default function ComunidadScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" />
       <View style={styles.screen}>
+        <FondoDestellos />
         <View style={styles.pageHeader}>
           <Text style={styles.heading}>COMUNIDAD</Text>
           <DivisorDecorativo width={196} height={12} />
@@ -217,23 +249,37 @@ export default function ComunidadScreen() {
         />
       <View pointerEvents="box-none" style={styles.floatingActions}>
   <Pressable
-    accessibilityLabel="Notificaciones"
+    accessibilityLabel={`Notificaciones${notificationsError ? `, error: ${notificationsError}` : `, ${unreadNotifications} sin leer`}`}
     accessibilityRole="button"
     className="active:opacity-[0.65]"
     onPress={() => router.push("/notificaciones")}
     style={[styles.floatingButton, styles.notificationsButton]}
   >
     <BotonCampana width={55} height={55} />
+    {unreadNotifications > 0 ? (
+      <View pointerEvents="none" style={styles.countBadge}>
+        <Text style={styles.countBadgeText}>
+          {unreadNotifications > 99 ? "99+" : unreadNotifications}
+        </Text>
+      </View>
+    ) : null}
   </Pressable>
 
   <Pressable
-    accessibilityLabel="Abrir chat"
+    accessibilityLabel={`Abrir chat${conversationsError ? `, error: ${conversationsError}` : `, ${unreadConversations} conversaciones sin leer`}`}
     accessibilityRole="button"
     className="active:opacity-[0.65]"
     onPress={() => router.push("/comunidad/messages")}
     style={[styles.floatingButton, styles.chatButton]}
   >
     <BotonMensajes width={55} height={55} />
+    {unreadConversations > 0 ? (
+      <View pointerEvents="none" style={styles.countBadge}>
+        <Text style={styles.countBadgeText}>
+          {unreadConversations > 99 ? "99+" : unreadConversations}
+        </Text>
+      </View>
+    ) : null}
   </Pressable>
 </View>
         
@@ -255,10 +301,31 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     zIndex: 2,
   },
-    floatingButton: {
+  floatingButton: {
     position: "absolute",
     width: 50,
     height: 50,
+  },
+  countBadge: {
+    position: "absolute",
+    top: -3,
+    right: -5,
+    minWidth: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+    borderWidth: 1,
+    borderColor: Colores.superficie,
+    borderRadius: 2,
+    backgroundColor: "#D92525",
+  },
+  countBadgeText: {
+    ...EstilosTexto.meta,
+    color: Colores.superficie,
+    fontSize: 9,
+    lineHeight: 12,
+    fontWeight: "700",
   },
   notificationsButton: {
     right: 27,
@@ -267,25 +334,6 @@ const styles = StyleSheet.create({
   chatButton: {
     right: 27,
     bottom: 15,
-  },
-  notificationBadge: {
-    position: "absolute",
-    top: -9,
-    right: -7,
-    width: 21,
-    height: 21,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: Colores.marronOscuro,
-    borderRadius: 11,
-    backgroundColor: Colores.aviso,
-  },
-  notificationCount: {
-    ...EstilosTexto.meta,
-    color: Colores.superficie,
-    fontSize: 9,
-    lineHeight: 12,
   },
   floatingButtonPressed: {
     opacity: 0.65,

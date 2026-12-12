@@ -13,6 +13,7 @@ import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decor
 import Aviso from "../../components/Aviso";
 import NotificationCard from "../../components/NotificationCard";
 import BackButton from "../../components/navigation/BackButton";
+import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useNotifications from "../../hooks/useNotifications";
 import useFriendships from "../../hooks/useFriendships";
@@ -141,6 +142,7 @@ export default function NotificationScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" />
       <View style={styles.screen}>
+        <FondoDestellos />
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}

@@ -20,6 +20,7 @@ import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
 import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import BackButton from "../../components/navigation/BackButton";
+import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useFriendships from "../../hooks/useFriendships";
 import useConversations from "../../hooks/useConversations";
@@ -72,30 +73,31 @@ export default function MessagesScreen() {
   );
   const conversationCards = useMemo(
     () =>
-      conversations.map((conversation) => {
-        const participantIds = Array.isArray(conversation.participantIds)
-          ? conversation.participantIds.map(String)
-          : [];
-        const participantId =
-          participantIds.find((participant) => participant !== userId) ?? "";
-        const friend = friendById.get(participantId);
-        const avatarId = friend?.avatarId ?? 1;
-        const lastMessage = conversation.lastMessage;
-        const preview = lastMessage?.text
-          ? `${String(lastMessage.senderId) === userId ? "Tú: " : ""}${lastMessage.text}`
-          : "Sin mensajes todavía";
-        return {
-          id: String(conversation._id ?? conversation.id),
-          conversationId: String(conversation._id ?? conversation.id),
-          participantId,
-          name: friend?.username?.toUpperCase() ?? "CONVERSACIÓN",
-          preview,
-          time: formatTime(lastMessage?.sentAt ?? conversation.updatedAt),
-          Avatar: avatars[avatarId - 1] ?? Avatar1,
-          avatarId,
-          createdAt: lastMessage?.sentAt ?? conversation.createdAt ?? "",
-        };
-      }),
+      conversations
+        .filter((conversation) => conversation.lastMessage?.text)
+        .map((conversation) => {
+          const participantIds = Array.isArray(conversation.participantIds)
+            ? conversation.participantIds.map(String)
+            : [];
+          const participantId =
+            participantIds.find((participant) => participant !== userId) ?? "";
+          const friend = friendById.get(participantId);
+          const avatarId = friend?.avatarId ?? 1;
+          const lastMessage = conversation.lastMessage;
+          const preview = `${String(lastMessage.senderId) === userId ? "Tú: " : ""}${lastMessage.text}`;
+          return {
+            id: String(conversation._id ?? conversation.id),
+            conversationId: String(conversation._id ?? conversation.id),
+            participantId,
+            name: friend?.username?.toUpperCase() ?? "CONVERSACIÓN",
+            preview,
+            time: formatTime(lastMessage.sentAt ?? conversation.updatedAt),
+            Avatar: avatars[avatarId - 1] ?? Avatar1,
+            avatarId,
+            unreadCount: conversation.unreadCount,
+            createdAt: lastMessage.sentAt ?? conversation.createdAt ?? "",
+          };
+        }),
     [conversations, friendById, userId],
   );
   const friendCards = useMemo(() => {
@@ -169,6 +171,7 @@ export default function MessagesScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" />
       <View style={styles.screen}>
+        <FondoDestellos />
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"

@@ -17,6 +17,7 @@ import Avatar2 from "../../assets/iconos-svg/sprites/avatar-2.svg";
 import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
 import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
+import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useConversations from "../../hooks/useConversations";
 import useSessionUser from "../../hooks/useSessionUser";
@@ -131,6 +132,7 @@ function ChatConversation({ conversation, conversationId, avatarId, createdAt })
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
       <View style={styles.screen}>
+        <FondoDestellos />
         <View style={styles.header}>
           <SquareButton
             label="Volver a mensajes"
@@ -144,7 +146,6 @@ function ChatConversation({ conversation, conversationId, avatarId, createdAt })
           </View>
           <View style={styles.contactInfo}>
             <Text style={styles.contactName}>{conversation.name}</Text>
-            <Text style={styles.contactStatus}>en línea</Text>
           </View>
           <SquareButton
             label="Más opciones"
@@ -250,6 +251,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    marginTop: 12,
   },
   squareButton: {
     width: 34,
@@ -290,12 +292,6 @@ const styles = StyleSheet.create({
     ...EstilosTexto.cardTitulo,
     color: Colores.marronOscuro,
     fontSize: 13,
-  },
-  contactStatus: {
-    ...EstilosTexto.meta,
-    color: Colores.verdeOscuro,
-    fontSize: 9,
-    lineHeight: 12,
   },
   menuButton: {
     marginLeft: "auto",

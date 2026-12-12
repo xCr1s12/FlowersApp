@@ -5,21 +5,6 @@ import { useSpriteAnimacion } from "../hooks/useSpriteAnimacion";
 
 const PIXELADO = Platform.OS === "web" ? { imageRendering: "pixelated" } : null;
 
-/**
- * Dibuja una animación a partir de una hoja de sprites.
- *
- * Posicionamiento:
- *  - Sin x/y: se comporta como un View normal (usa `style` para ubicarlo).
- *  - Con x/y: se coloca de forma absoluta dentro de su contenedor.
- *      ancla="arriba-izquierda" (por defecto): x,y es la esquina superior izquierda.
- *      ancla="abajo-centro": x,y es el punto donde "pisa" la flor (la base).
- *
- * Acepta los mismos props de `useSpriteAnimacion` (columnas, filas, fps, loop,
- * inicio, fin, escala, desfase, reproduciendo, onFin...).
- *
- * `onPress` (opcional) hace tocable solo el área de ese sprite.
- * `ref` expone: reproducir(), pausar(), reiniciar().
- */
 export default function SpriteAnimado({
   ref,
   x,
@@ -74,7 +59,6 @@ export default function SpriteAnimado({
 }
 
 const styles = StyleSheet.create({
-  // La "ventana" muestra un solo frame; el resto de la hoja queda recortado.
   ventana: { overflow: "hidden" },
   hoja: { position: "absolute", top: 0, left: 0 },
 });

@@ -26,7 +26,7 @@ export const EstilosTexto = {
   tituloPantalla: {
     fontFamily: fuentePixelBold,
     fontSize: 20,
-    textTransform: /** @type {"uppercase"} */ ("uppercase"),
+    textTransform: "uppercase",
   },
   subtitulo: {
     fontFamily: fuentePixelBold,
@@ -39,7 +39,7 @@ export const EstilosTexto = {
   boton: {
     fontFamily: fuentePixelBold,
     fontSize: 13,
-    textTransform: /** @type {"uppercase"} */ ("uppercase"),
+    textTransform: "uppercase",
   },
   cardTitulo: {
     fontFamily: fuentePixelBold,

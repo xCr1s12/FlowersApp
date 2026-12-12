@@ -6,8 +6,8 @@ import MedallaIcon from '../assets/iconos-svg/inventario-y-jardin/medalla.svg'
 import FlorEnLaMesaIcon from '../assets/iconos-svg/sprites/flor-en-la-mesa.svg'
 
 const REF_SIZE = 150
-const REF_COLOR = '#FFF7E8'   // fondo de la card
-const REF_ACCENT = '#F3E3B5'  // fondo de la imagen 
+const REF_COLOR = '#FFF7E8'
+const REF_ACCENT = '#F3E3B5'
 
 export default function Card({
   title,
@@ -32,7 +32,6 @@ export default function Card({
       onPress={onPress}
       style={[styles.card, { width: size, height: size + 15, backgroundColor: color }]}
     >
-      {/* Imagen con fondo de color */}
       <View
         className="flex-1 rounded-lg overflow-hidden"
         style={{ backgroundColor: accent }}
@@ -56,7 +55,6 @@ export default function Card({
         ) : null}
       </View>
 
-      {/* Título o nombre del remitente */}
       <Text
         className="text-center tracking-widest mt-2.5"
         style={styles.title}
@@ -65,7 +63,6 @@ export default function Card({
         {String(title).toUpperCase()}
       </Text>
 
-      {/* Fecha */}
       <Text
         className="text-center mt-2"
         style={styles.date}
@@ -74,7 +71,6 @@ export default function Card({
         {date}
       </Text>
 
-      {/* Texto */}
       <View
         className="mt-2 rounded-md px-2 py-1.5 items-center justify-center"
         style={{ backgroundColor: accent }}

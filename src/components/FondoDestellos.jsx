@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import DestellosAnimados from "./DestellosAnimados";
@@ -9,6 +9,7 @@ import {
 
 export default function FondoDestellos() {
   const [dimensions, setDimensions] = useState(null);
+  const [listo, setListo] = useState(false);
   const positions = useMemo(() => {
     if (!dimensions) {
       return [];
@@ -19,6 +20,11 @@ export default function FondoDestellos() {
       left: (Number.parseFloat(left) / 100) * dimensions.width,
     }));
   }, [dimensions]);
+
+  useEffect(() => {
+    const task = requestIdleCallback(() => setListo(true));
+    return () => cancelIdleCallback(task);
+  }, []);
 
   return (
     <View
@@ -33,10 +39,12 @@ export default function FondoDestellos() {
       pointerEvents="none"
       style={styles.overlay}
     >
-      <DestellosAnimados
-        positions={positions}
-        size={TAMANO_DESTELLO}
-      />
+      {listo ? (
+        <DestellosAnimados
+          positions={positions}
+          size={TAMANO_DESTELLO}
+        />
+      ) : null}
     </View>
   );
 }

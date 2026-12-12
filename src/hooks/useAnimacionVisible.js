@@ -16,7 +16,12 @@ export default function useAnimacionVisible() {
       return undefined;
     }
 
-    const actualizarFoco = () => setPantallaEnfocada(navigation.isFocused());
+    const actualizarFoco = () => {
+      const enfocada = navigation.isFocused();
+      setPantallaEnfocada((actual) =>
+        actual === enfocada ? actual : enfocada,
+      );
+    };
     const unsubscribeFocus = navigation.addListener("focus", actualizarFoco);
     const unsubscribeBlur = navigation.addListener("blur", actualizarFoco);
     actualizarFoco();
@@ -29,7 +34,8 @@ export default function useAnimacionVisible() {
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (estado) => {
-      setAppActiva(estado === "active");
+      const activa = estado === "active";
+      setAppActiva((actual) => (actual === activa ? actual : activa));
     });
 
     return () => subscription.remove();

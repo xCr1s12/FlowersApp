@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { StyleSheet } from "react-native";
 import Animated, {
   Easing,
@@ -15,47 +15,75 @@ import DestelloInventario from "../assets/iconos-svg/inventario-y-jardin/destell
 import useAnimacionVisible from "../hooks/useAnimacionVisible";
 
 const DURACION_CICLO_DESTELLO = 1200;
+const OPACIDAD_MINIMA_DESTELLO = 0.25;
 const SEMILLA_ALEATORIA = Math.floor(Math.random() * 2 ** 32);
 
-function DestelloIntermitente({ position, index, cantidad, reloj, size }) {
+function DestelloIntermitente({
+  position,
+  index,
+  cantidad,
+  reloj,
+  size,
+  activo,
+}) {
   const translateY = useSharedValue(0);
+  const parametrosAnimacion = useRef(null);
+  const animacionIniciada = useRef(false);
 
   useEffect(() => {
-    const amplitud = 3 + Math.random() * 2;
-    const duracion = 2600 + Math.random() * 1000;
-    const retraso = Math.random() * duracion;
+    if (!activo) {
+      cancelAnimation(translateY);
+      return undefined;
+    }
 
-    translateY.value = -amplitud;
-    translateY.value = withDelay(
-      retraso,
-      withRepeat(
-        withTiming(amplitud * 2, {
-          duration: duracion,
-          easing: Easing.inOut(Easing.sin),
-          reduceMotion: ReduceMotion.System,
-        }),
-        -1,
-        true,
-        undefined,
-        ReduceMotion.System,
-      ),
+    if (!parametrosAnimacion.current) {
+      const duracion = 2600 + Math.random() * 1000;
+      parametrosAnimacion.current = {
+        amplitud: 3 + Math.random() * 2,
+        duracion,
+        retraso: Math.random() * duracion,
+      };
+    }
+
+    const { amplitud, duracion, retraso } = parametrosAnimacion.current;
+    const animacion = withRepeat(
+      withTiming(amplitud * 2, {
+        duration: duracion,
+        easing: Easing.inOut(Easing.sin),
+        reduceMotion: ReduceMotion.System,
+      }),
+      -1,
+      true,
+      undefined,
+      ReduceMotion.System,
     );
+
+    if (animacionIniciada.current) {
+      translateY.value = animacion;
+    } else {
+      translateY.value = -amplitud;
+      translateY.value = withDelay(retraso, animacion);
+      animacionIniciada.current = true;
+    }
 
     return () => {
       cancelAnimation(translateY);
     };
-  }, [translateY]);
+  }, [activo, translateY]);
 
   const estiloAnimado = useAnimatedStyle(() => {
     const fase =
       (((reloj.value * cantidad - index) % cantidad) + cantidad) % cantidad;
 
-    const opacity =
+    const intensidad =
       fase >= 1
         ? 1
         : fase < 0.5
           ? 1 - fase * 2
           : (fase - 0.5) * 2;
+    const opacity =
+      OPACIDAD_MINIMA_DESTELLO +
+      intensidad * (1 - OPACIDAD_MINIMA_DESTELLO);
 
     return {
       opacity,
@@ -112,6 +140,7 @@ export default function DestellosAnimados({
 
   useEffect(() => {
     if (!animacionVisible || positions.length === 0) {
+      cancelAnimation(reloj);
       return undefined;
     }
 
@@ -127,10 +156,6 @@ export default function DestellosAnimados({
     return () => cancelAnimation(reloj);
   }, [animacionVisible, positions.length, reloj]);
 
-  if (!animacionVisible) {
-    return null;
-  }
-
   return (
     <>
       {positions.map((position, index) => (
@@ -141,6 +166,7 @@ export default function DestellosAnimados({
           cantidad={positions.length}
           reloj={reloj}
           size={size}
+          activo={animacionVisible}
         />
       ))}
     </>

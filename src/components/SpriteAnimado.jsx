@@ -2,6 +2,7 @@ import { useImperativeHandle } from "react";
 import { Platform, Pressable, StyleSheet } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSpriteAnimacion } from "../hooks/useSpriteAnimacion";
+import useAnimacionVisible from "../hooks/useAnimacionVisible";
 
 const PIXELADO = Platform.OS === "web" ? { imageRendering: "pixelated" } : null;
 
@@ -15,7 +16,11 @@ export default function SpriteAnimado({
   onPress,
   ...config
 }) {
-  const sprite = useSpriteAnimacion(config);
+  const animacionVisible = useAnimacionVisible();
+  const sprite = useSpriteAnimacion({
+    ...config,
+    reproduciendo: config.reproduciendo !== false && animacionVisible,
+  });
   const { anchoFrame, altoFrame, anchoHojaPx, altoHojaPx } = sprite;
 
   useImperativeHandle(

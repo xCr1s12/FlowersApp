@@ -12,6 +12,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import DestelloInventario from "../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
+import useAnimacionVisible from "../hooks/useAnimacionVisible";
 
 const DURACION_CICLO_DESTELLO = 1200;
 const SEMILLA_ALEATORIA = Math.floor(Math.random() * 2 ** 32);
@@ -80,6 +81,7 @@ export default function DestellosAnimados({
   positions,
   size = 10,
 }) {
+  const animacionVisible = useAnimacionVisible();
   const reloj = useSharedValue(0);
 
   const ordenAleatorio = useMemo(() => {
@@ -109,7 +111,7 @@ export default function DestellosAnimados({
   }, [positions]);
 
   useEffect(() => {
-    if (positions.length === 0) {
+    if (!animacionVisible || positions.length === 0) {
       return undefined;
     }
 
@@ -123,7 +125,11 @@ export default function DestellosAnimados({
     );
 
     return () => cancelAnimation(reloj);
-  }, [positions.length, reloj]);
+  }, [animacionVisible, positions.length, reloj]);
+
+  if (!animacionVisible) {
+    return null;
+  }
 
   return (
     <>

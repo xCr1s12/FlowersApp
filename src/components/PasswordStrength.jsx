@@ -2,26 +2,22 @@ import { StyleSheet, Text, View } from "react-native";
 
 import Check from "../assets/iconos-svg/formularios/check-blanco.svg";
 import { Colores, EstilosTexto } from "../constants/tema";
+import { getPasswordRequirements } from "../utils/passwordValidation";
 
 export default function PasswordStrength({ password }) {
   if (!password) {
     return null;
   }
 
-  const checks = [
-    { label: "8 O MÁS CARACTERES", valid: password.length >= 8 },
-    { label: "UNA LETRA MAYÚSCULA", valid: /[A-Z]/.test(password) },
-    { label: "UN NÚMERO", valid: /\d/.test(password) },
-    {
-      label: "UN SÍMBOLO (@ $ % & ! ? ^ ~)",
-      valid: /[@$%&!?^~]/.test(password),
-    },
-  ];
-  const passedChecks = checks.filter((check) => check.valid).length;
+  const checks = getPasswordRequirements(password);
+  const [lengthRequirement, ...otherRequirements] = checks;
+  const passedOtherRequirements = otherRequirements.filter(
+    (requirement) => requirement.valid,
+  ).length;
   const strength =
-    passedChecks === checks.length
+    lengthRequirement.valid && passedOtherRequirements === otherRequirements.length
       ? { label: "FUERTE", bars: 4, color: Colores.verde }
-      : passedChecks >= 2
+      : lengthRequirement.valid && passedOtherRequirements >= 2
         ? { label: "MEDIA", bars: 2, color: Colores.dorado }
         : { label: "DÉBIL", bars: 1, color: Colores.aviso };
 

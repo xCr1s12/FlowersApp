@@ -24,6 +24,7 @@ import Ojo from "../../assets/iconos-svg/formularios/ojo.svg";
 import OjoCerrado from "../../assets/iconos-svg/formularios/ojo-cerrado.svg";
 import Button from "../../components/Button";
 import PasswordStrength from "../../components/PasswordStrength";
+import { isPasswordValid } from "../../utils/passwordValidation";
 import BackButton from "../../components/navigation/BackButton";
 import DestellosAnimados from "../../components/DestellosAnimados";
 import { Colores, EstilosTexto } from "../../constants/tema";
@@ -97,12 +98,7 @@ export default function RegisterScreen() {
   const mostrarEstadoConfirmacion = confirmarContrasena.length > 0;
   const contrasenasCoinciden =
     mostrarEstadoConfirmacion && confirmarContrasena === contrasena;
-  const contrasenaValida =
-    contrasena.length >= 8 &&
-    contrasena.length <= 72 &&
-    /[A-Z]/.test(contrasena) &&
-    /\d/.test(contrasena) &&
-    /[@$%&!?^~]/.test(contrasena);
+  const contrasenaValida = isPasswordValid(contrasena);
   const puedeCrearCuenta =
     formatoUsuarioValido &&
     formatoCorreoValido &&

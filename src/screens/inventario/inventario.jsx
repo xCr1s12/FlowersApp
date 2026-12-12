@@ -7,6 +7,7 @@ import Animated, { SlideInUp } from "react-native-reanimated";
 
 import DestelloInventario from "../../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
+import ScanIcon from "../../assets/iconos-svg/navegacion/escaner.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import Aviso from "../../components/Aviso";
 import InvList from "../../components/invList";
@@ -152,6 +153,15 @@ export default function InventarioScreen() {
             }
           />
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Abrir escáner"
+          onPress={() => router.push("/inventario/escaner")}
+          className="active:opacity-[0.85]"
+          style={styles.scannerButton}
+        >
+          <ScanIcon width={32} height={32} />
+        </Pressable>
         {error && errorDescartado !== error ? (
           <Animated.View
             entering={entradaAvisoError}
@@ -194,6 +204,21 @@ const styles = StyleSheet.create({
     flex: 1,
     zIndex: 1,
     elevation: 1,
+  },
+  scannerButton: {
+    position: "absolute",
+    right: 18,
+    bottom: 20,
+    zIndex: 3,
+    elevation: 5,
+    width: 60,
+    height: 60,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: Colores.verdeOscuro,
+    borderRadius: 30,
+    backgroundColor: Colores.verde,
   },
   errorNoticeContainer: {
     position: "absolute",

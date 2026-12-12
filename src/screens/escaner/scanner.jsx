@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
 import { getAuthSession } from "../../data/sessionStorage";
+import useAppData from "../../context/AppDataContext";
 import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
 const COLORES = {
@@ -71,7 +72,6 @@ function extractClaimToken(value) {
         : null;
     }
   } catch {
-    // QR codes may contain a plain token instead of JSON.
   }
 
   try {
@@ -80,7 +80,6 @@ function extractClaimToken(value) {
     if (token?.trim()) return token.trim();
     return null;
   } catch {
-    // A non-URL value is treated as the raw claim token.
   }
 
   return scannedValue;
@@ -88,6 +87,8 @@ function extractClaimToken(value) {
 
 export default function ScannerScreen() {
   const router = useRouter();
+  const volverAlInventario = () => router.navigate("/inventario");
+  const { actualizarRecuerdo } = useAppData();
   const { claimKeepsake } = useKeepsakeApi();
   const [permission, requestPermission] = useCameraPermissions();
   const [barcode, setBarcode] = useState(null);
@@ -118,6 +119,7 @@ export default function ScannerScreen() {
       }
 
       const keepsake = await claimKeepsake(session.token, token);
+      actualizarRecuerdo(keepsake);
       setClaimedKeepsake(keepsake);
       setClaimState("success");
     } catch (error) {
@@ -134,6 +136,15 @@ export default function ScannerScreen() {
     return (
       <SafeAreaView style={styles.permissionScreen} edges={["top"]}>
         <StatusBar style="light" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Volver al inventario"
+          onPress={volverAlInventario}
+          className="active:opacity-[0.85]"
+          style={[styles.backButton, styles.permissionBackButton]}
+        >
+          <Text style={styles.backButtonText}>‹ Volver al inventario</Text>
+        </Pressable>
         <PermissionMessage
           loading={!permission}
           onRequest={requestPermission}
@@ -155,11 +166,22 @@ export default function ScannerScreen() {
       />
 
       <View pointerEvents="box-none" style={styles.overlay}>
-        <View style={styles.heading}>
-          <Text style={styles.title}>Escanea una planta</Text>
-          <Text style={styles.subtitle}>
-            Encuadra su código QR o de barras
-          </Text>
+        <View style={styles.topContent}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Volver al inventario"
+            onPress={volverAlInventario}
+            className="active:opacity-[0.85]"
+            style={styles.backButton}
+          >
+            <Text style={styles.backButtonText}>‹ Volver al inventario</Text>
+          </Pressable>
+          <View style={styles.heading}>
+            <Text style={styles.title}>Escanea una planta</Text>
+            <Text style={styles.subtitle}>
+              Encuadra su código QR o de barras
+            </Text>
+          </View>
         </View>
 
         <View style={styles.viewfinderArea}>
@@ -241,6 +263,26 @@ const styles = StyleSheet.create({
     backgroundColor: COLORES.fondo,
     paddingHorizontal: 32,
   },
+  backButton: {
+    alignSelf: "flex-start",
+    borderWidth: 1,
+    borderColor: "rgba(255, 243, 214, 0.45)",
+    borderRadius: 8,
+    backgroundColor: COLORES.panel,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  permissionBackButton: {
+    position: "absolute",
+    top: 12,
+    left: 16,
+    zIndex: 1,
+  },
+  backButtonText: {
+    color: COLORES.crema,
+    fontSize: 14,
+    fontWeight: "700",
+  },
   permissionContent: {
     alignItems: "center",
     gap: 14,
@@ -282,6 +324,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 28,
     paddingBottom: 24,
+  },
+  topContent: {
+    width: "100%",
+    alignItems: "center",
+    gap: 12,
   },
   heading: {
     alignItems: "center",

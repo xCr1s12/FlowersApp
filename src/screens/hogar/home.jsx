@@ -173,7 +173,7 @@ export default function HomeScreen() {
                 botones={[
                   {
                     label: "Escanear una flor",
-                    onPress: () => router.push("/escaner"),
+                    onPress: () => router.push("/inventario/escaner"),
                   },
                   {
                     label: "Elegir del inventario",

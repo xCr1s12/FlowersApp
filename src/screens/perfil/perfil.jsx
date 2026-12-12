@@ -13,9 +13,12 @@ import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import AjustesIcon from "../../assets/iconos-svg/formularios/ajustes.svg";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
-import { clearAuthSession, getAuthSession } from "../../data/sessionStorage";
+import { clearAuthSession } from "../../data/sessionStorage";
 import useAppData from "../../context/AppDataContext";
 import Button from "../../components/Button";
+import useSessionUser from "../../hooks/useSessionUser";
+import useRankingPosition from "../../hooks/useRankingPosition";
+import useFriendships from "../../hooks/useFriendships";
 
 
 export default function PerfilScreen() {
@@ -27,38 +30,33 @@ export default function PerfilScreen() {
     likesRecibidos,
     errorLikes,
   } = useAppData();
+  const { user: usuario, reload: reloadUser } = useSessionUser();
+  const { position: rankingPosition } = useRankingPosition(
+    usuario?.id ?? usuario?._id,
+  );
+  const { count: friendsCount } = useFriendships(undefined, {
+    loadFriends: false,
+    loadPendingRequests: false,
+  });
   const [logoutDialogVisible, setLogoutDialogVisible] = React.useState(false);
-  const [usuario, setUsuario] = React.useState(null);
   useFocusEffect(
     React.useCallback(() => {
       let active = true;
-
-      const loadProfile = async () => {
-        let session;
-        try {
-          session = await getAuthSession();
-        } catch (sessionError) {
-          if (active) {
-            Alert.alert(
-              "No se pudo cargar el perfil",
-              sessionError instanceof Error
-                ? sessionError.message
-                : "Inténtalo nuevamente.",
-            );
-          }
-          return;
+      void reloadUser().catch((sessionError) => {
+        if (active) {
+          Alert.alert(
+            "No se pudo cargar el perfil",
+            sessionError instanceof Error
+              ? sessionError.message
+              : "Inténtalo nuevamente.",
+          );
         }
-
-        if (!active) return;
-        setUsuario(session?.user ?? null);
-      };
-
-      void loadProfile();
+      });
 
       return () => {
         active = false;
       };
-    }, []),
+    }, [reloadUser]),
   );
   const memoryCountLabel = inicializado && !error ? String(recuerdos.length) : "";
   const gardenCountLabel = inicializado && !error
@@ -70,11 +68,13 @@ export default function PerfilScreen() {
       ? "—"
       : String(likesRecibidos);
   const rankingValue =
+    rankingPosition?.position ??
     usuario?.ranking ?? usuario?.rank ?? usuario?.posicion ?? usuario?.position;
   const rankingCountLabel = Number.isFinite(Number(rankingValue)) && Number(rankingValue) > 0
     ? `#${Number(rankingValue)}`
     : "#-";
   const amigosValue =
+    friendsCount ??
     usuario?.friendsCount ??
     usuario?.friendCount ??
     usuario?.amigos ??

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
+  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -22,14 +23,9 @@ import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decor
 import BackButton from "../../components/navigation/BackButton";
 import Button from "../../components/Button";
 import { Colores, EstilosTexto } from "../../constants/tema";
+import useFriendships from "../../hooks/useFriendships";
 
-const amigos = [
-  { id: "rosa", nombre: "ROSA", estado: "En línea", nivel: 5, Avatar: Avatar5, enLinea: true },
-  { id: "lucas", nombre: "LUCAS", estado: "En línea", nivel: 4, Avatar: Avatar2, enLinea: true },
-  { id: "marta", nombre: "MARTA", estado: "Hace 6 h", nivel: 1, Avatar: Avatar1, enLinea: false },
-  { id: "pablo", nombre: "PABLO", estado: "Hace 1 día", nivel: 8, Avatar: Avatar3, enLinea: false },
-  { id: "sofia", nombre: "SOFÍA", estado: "Hace 3 días", nivel: 6, Avatar: Avatar4, enLinea: false },
-];
+const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5];
 
 function SearchIcon() {
   return (
@@ -63,7 +59,7 @@ function FriendRow({ amigo, onRemove }) {
             ]}
           />
           <Text style={styles.friendStatus} numberOfLines={1}>
-            {amigo.estado} · Nivel {amigo.nivel}
+            {amigo.estado}
           </Text>
         </View>
       </View>
@@ -83,8 +79,28 @@ function FriendRow({ amigo, onRemove }) {
 export default function FriendsListScreen() {
   const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
-  const [listaAmigos, setListaAmigos] = useState(amigos);
   const [amigoPorEliminar, setAmigoPorEliminar] = useState(null);
+  const {
+    friends,
+    loading,
+    error,
+    removeFriend,
+  } = useFriendships(undefined, {
+    loadCount: false,
+    loadPendingRequests: false,
+  });
+  const listaAmigos = useMemo(
+    () =>
+      friends.map((friend) => ({
+        ...friend,
+        id: friend.userId,
+        nombre: friend.username?.toUpperCase() ?? "",
+        estado: "Amigo",
+        enLinea: false,
+        Avatar: avatars[(friend.avatarId ?? 1) - 1] ?? Avatar1,
+      })),
+    [friends],
+  );
   const amigosFiltrados = useMemo(() => {
     const termino = busqueda.trim().toLocaleLowerCase();
     return listaAmigos.filter((amigo) =>
@@ -92,13 +108,19 @@ export default function FriendsListScreen() {
     );
   }, [busqueda, listaAmigos]);
 
-  const confirmarEliminacion = () => {
+  const confirmarEliminacion = async () => {
     if (!amigoPorEliminar) return;
-
-    setListaAmigos((actuales) =>
-      actuales.filter((amigo) => amigo.id !== amigoPorEliminar.id),
-    );
-    setAmigoPorEliminar(null);
+    try {
+      await removeFriend(amigoPorEliminar);
+      setAmigoPorEliminar(null);
+    } catch (removeError) {
+      Alert.alert(
+        "No se pudo eliminar la amistad",
+        removeError instanceof Error
+          ? removeError.message
+          : "Inténtalo nuevamente.",
+      );
+    }
   };
 
   return (
@@ -170,9 +192,19 @@ export default function FriendsListScreen() {
             ))}
           </View>
 
-          {amigosFiltrados.length === 0 ? (
+          {loading ? (
+            <Text style={styles.emptyState}>Cargando amigos...</Text>
+          ) : null}
+          {error ? (
+            <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
+              {error}
+            </Text>
+          ) : null}
+          {!loading && !error && amigosFiltrados.length === 0 ? (
             <Text style={styles.emptyState}>
-              No se encontraron amigos.
+              {busqueda
+                ? "No se encontraron amigos."
+                : "Aún no tienes amigos."}
             </Text>
           ) : null}
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -32,8 +33,10 @@ import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decor
 import Aviso from "../../components/Aviso";
 import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto } from "../../constants/tema";
-import { getAuthSession } from "../../data/sessionStorage";
 import useLikeUsuario from "../../hooks/useLikeUsuario";
+import useSessionUser from "../../hooks/useSessionUser";
+import useFriendships from "../../hooks/useFriendships";
+import useRankingPosition from "../../hooks/useRankingPosition";
 
 const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
 
@@ -108,12 +111,21 @@ export default function PerfilPublicoScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const [solicitudEnviada, setSolicitudEnviada] = useState(false);
+  const [solicitudId, setSolicitudId] = useState(null);
   const [estadoAvisoSolicitud, setEstadoAvisoSolicitud] = useState(null);
-  const [identidad, setIdentidad] = useState({
-    loading: true,
-    userId: null,
-    username: "",
-    error: null,
+  const {
+    user: ownUser,
+    loading: identityLoading,
+    error: identityError,
+  } = useSessionUser();
+  const {
+    count: friendCount,
+    error: friendshipError,
+    sendRequest,
+    cancelRequest,
+  } = useFriendships(getStringParam(params.id), {
+    loadFriends: false,
+    loadPendingRequests: false,
   });
   const userId = getStringParam(params.id);
   const nombre = getStringParam(params.nombre);
@@ -135,54 +147,15 @@ export default function PerfilPublicoScreen() {
           ? Colores.terracota
           : Colores.superficie;
   const Avatar = avatars[avatarId - 1] ?? Avatar1;
+  const { position: rankingData } = useRankingPosition(userId);
   const perfilValido = Boolean(userId && nombre);
   const esPerfilPropio =
-    identidad.userId === userId ||
-    (Boolean(identidad.username) &&
-      identidad.username === normalizeUsername(nombre));
+    (ownUser?.id ?? ownUser?._id) === userId ||
+    (Boolean(ownUser?.username) &&
+      normalizeUsername(ownUser.username) === normalizeUsername(nombre));
   const accionesDeshabilitadas =
-    identidad.loading || Boolean(identidad.error) || esPerfilPropio;
-
-  useEffect(() => {
-    let active = true;
-
-    const cargarIdentidad = async () => {
-      try {
-        const session = await getAuthSession();
-        if (active) {
-          setIdentidad({
-            loading: false,
-            userId: [
-              session?.user?.id,
-              session?.user?._id,
-              session?.user?.authUid,
-              session?.user?.uid,
-            ].find((id) => typeof id === "string") ?? null,
-            username: normalizeUsername(session?.user?.username),
-            error: null,
-          });
-        }
-      } catch (error) {
-        if (active) {
-          setIdentidad({
-            loading: false,
-            userId: null,
-            username: "",
-            error:
-              error instanceof Error
-                ? error.message
-                : "No se pudo verificar la identidad del perfil.",
-          });
-        }
-      }
-    };
-
-    void cargarIdentidad();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+    identityLoading || Boolean(identityError) || esPerfilPropio;
+  const friendsCountLabel = friendCount === null ? amigos : String(friendCount);
 
   useEffect(() => {
     if (
@@ -196,14 +169,44 @@ export default function PerfilPublicoScreen() {
     return () => clearTimeout(timeout);
   }, [estadoAvisoSolicitud]);
 
-  const enviarSolicitud = () => {
-    setSolicitudEnviada(true);
-    setEstadoAvisoSolicitud("enviada");
+  const enviarSolicitud = async () => {
+    try {
+      const request = await sendRequest(userId);
+      setSolicitudId(request._id ?? request.id ?? null);
+      setSolicitudEnviada(true);
+      setEstadoAvisoSolicitud("enviada");
+    } catch (requestError) {
+      setEstadoAvisoSolicitud(null);
+      Alert.alert(
+        "No se pudo enviar la solicitud",
+        requestError instanceof Error
+          ? requestError.message
+          : "Inténtalo nuevamente.",
+      );
+    }
   };
 
-  const cancelarSolicitud = () => {
-    setSolicitudEnviada(false);
-    setEstadoAvisoSolicitud("cancelada");
+  const cancelarSolicitud = async () => {
+    if (!solicitudId) {
+      Alert.alert(
+        "No se pudo cancelar la solicitud",
+        "No se recibió el identificador de la solicitud desde el backend.",
+      );
+      return;
+    }
+    try {
+      await cancelRequest(solicitudId);
+      setSolicitudEnviada(false);
+      setSolicitudId(null);
+      setEstadoAvisoSolicitud("cancelada");
+    } catch (requestError) {
+      Alert.alert(
+        "No se pudo cancelar la solicitud",
+        requestError instanceof Error
+          ? requestError.message
+          : "Inténtalo nuevamente.",
+      );
+    }
   };
 
   const {
@@ -268,8 +271,9 @@ export default function PerfilPublicoScreen() {
                 <StatCard
                   Icon={TrofeoIcon}
                   value={
-                    Number.isFinite(posicion) && posicion > 0
-                      ? `#${posicion}`
+                    Number.isFinite(rankingData?.position ?? posicion) &&
+                    (rankingData?.position ?? posicion) > 0
+                      ? `#${rankingData?.position ?? posicion}`
                       : "#—"
                   }
                   label="RANKING"
@@ -287,7 +291,7 @@ export default function PerfilPublicoScreen() {
                 />
                 <StatCard
                   Icon={AmigosIcon}
-                  value={amigos}
+                  value={friendsCountLabel}
                   label="AMIGOS"
                 />
               </View>
@@ -345,7 +349,7 @@ export default function PerfilPublicoScreen() {
                   accessibilityState={{ disabled: accionesDeshabilitadas }}
                   onPress={() => {
                     if (solicitudEnviada) {
-                      cancelarSolicitud();
+                      void cancelarSolicitud();
                     } else {
                       setEstadoAvisoSolicitud("confirmacion");
                     }
@@ -374,9 +378,14 @@ export default function PerfilPublicoScreen() {
                   {likesError}
                 </Text>
               ) : null}
-              {identidad.error ? (
+              {identityError ? (
                 <Text accessibilityLiveRegion="polite" style={styles.likeError}>
-                  {identidad.error}
+                  {identityError}
+                </Text>
+              ) : null}
+              {friendshipError ? (
+                <Text accessibilityLiveRegion="polite" style={styles.likeError}>
+                  {friendshipError}
                 </Text>
               ) : null}
 

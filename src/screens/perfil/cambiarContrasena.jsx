@@ -22,6 +22,7 @@ import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decor
 import Ojo from "../../assets/iconos-svg/formularios/ojo.svg";
 import OjoCerrado from "../../assets/iconos-svg/formularios/ojo-cerrado.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
+import useAuthApi from "../../hooks/useAuthApi";
 
 function PasswordField({
   label,
@@ -64,11 +65,14 @@ function PasswordField({
 
 export default function CambiarContrasenaScreen() {
   const router = useRouter();
+  const { changePassword } = useAuthApi();
   const [contrasenaActual, setContrasenaActual] = useState("");
   const [contrasenaNueva, setContrasenaNueva] = useState("");
   const [confirmacion, setConfirmacion] = useState("");
   const [visibilidad, setVisibilidad] = useState([false, false, false]);
   const [aviso, setAviso] = useState(null);
+  const [avisoMensaje, setAvisoMensaje] = useState("");
+  const [guardando, setGuardando] = useState(false);
 
   const contrasenaValida =
     contrasenaNueva.length >= 8 &&
@@ -86,6 +90,30 @@ export default function CambiarContrasenaScreen() {
         currentIndex === index ? !visible : visible,
       ),
     );
+  };
+
+  const guardarContrasena = async () => {
+    setGuardando(true);
+    setAvisoMensaje("");
+    try {
+      await changePassword({
+        currentPassword: contrasenaActual,
+        newPassword: contrasenaNueva,
+      });
+      setContrasenaActual("");
+      setContrasenaNueva("");
+      setConfirmacion("");
+      setAviso("success");
+    } catch (error) {
+      setAvisoMensaje(
+        error instanceof Error
+          ? error.message
+          : "No se pudo cambiar la contraseña.",
+      );
+      setAviso("error");
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
@@ -147,7 +175,7 @@ export default function CambiarContrasenaScreen() {
             <View style={styles.actions}>
               <Button
                 label="CAMBIAR CONTRASEÑA"
-                disabled={!formularioValido}
+                disabled={!formularioValido || guardando}
                 onPress={() => setAviso("confirm")}
               />
               <Button
@@ -172,20 +200,25 @@ export default function CambiarContrasenaScreen() {
               <Text style={styles.dialogTitle}>
                 {aviso === "confirm"
                   ? "¿CAMBIAR CONTRASEÑA?"
-                  : "CAMBIO NO DISPONIBLE"}
+                  : aviso === "success"
+                    ? "CONTRASEÑA ACTUALIZADA"
+                    : "NO SE PUDO CAMBIAR"}
               </Text>
               <Text style={styles.dialogBody}>
                 {aviso === "confirm"
                   ? "Estás a punto de cambiar la contraseña de tu cuenta. ¿Quieres continuar?"
-                  : "La API todavía no permite guardar el cambio. Tu contraseña no se modificó."}
+                  : aviso === "success"
+                    ? "La contraseña de tu cuenta se actualizó correctamente."
+                    : avisoMensaje}
               </Text>
               <View style={styles.dialogButtons}>
                 {aviso === "confirm" ? (
                   <>
                     <Button
                       label="CONFIRMAR"
-                      onPress={() => setAviso("unavailable")}
+                      onPress={() => void guardarContrasena()}
                       size="compact"
+                      disabled={guardando}
                     />
                     <Button
                       label="CANCELAR"

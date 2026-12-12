@@ -11,8 +11,8 @@ import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { ToggleRow, LinkRow} from "../../components/ajustes";
 import { idiomas, useIdioma } from "../../context/IdiomaContext";
-import { getAuthSession, updateAuthSession } from "../../data/sessionStorage";
 import useAuthApi from "../../hooks/useAuthApi";
+import useSessionUser from "../../hooks/useSessionUser";
 
 const defaultPreferences = {
   language: "es",
@@ -27,6 +27,7 @@ function getErrorMessage(error) {
 export default function AjustesScreen() {
   const router = useRouter();
   const { updatePreferences } = useAuthApi();
+  const { reload: reloadUser } = useSessionUser();
   const { idioma, setIdioma } = useIdioma();
   const [preferences, setPreferences] = useState(defaultPreferences);
   const [loadingPreferences, setLoadingPreferences] = useState(true);
@@ -38,13 +39,8 @@ export default function AjustesScreen() {
     setNotice(null);
     setLoadingPreferences(true);
     try {
-      const session = await getAuthSession();
-      if (!session) {
-        throw new Error("Inicia sesión para consultar tus ajustes.");
-      }
-
-      const user = session.user;
-      if (!user || typeof user !== "object") {
+      const currentUser = await reloadUser();
+      if (!currentUser || typeof currentUser !== "object") {
         throw new Error("No se encontró el usuario de la sesión.");
       }
 
@@ -52,12 +48,13 @@ export default function AjustesScreen() {
 
       const loadedPreferences = {
         ...defaultPreferences,
-        ...user.preferences,
+        ...currentUser.preferences,
       };
       savedPreferences.current = loadedPreferences;
       setPreferences(loadedPreferences);
       const selectedLanguage = idiomas.find(
-        (option) => option.codigo === (user.preferences?.language ?? "es"),
+        (option) =>
+          option.codigo === (currentUser.preferences?.language ?? "es"),
       );
       if (selectedLanguage) {
         setIdioma(selectedLanguage);
@@ -69,7 +66,7 @@ export default function AjustesScreen() {
     } finally {
       if (isActive()) setLoadingPreferences(false);
     }
-  }, [setIdioma]);
+  }, [reloadUser, setIdioma]);
 
   useFocusEffect(
     useCallback(() => {
@@ -88,12 +85,7 @@ export default function AjustesScreen() {
     setSavingPreference(true);
     setNotice(null);
     try {
-      const session = await getAuthSession();
-      if (!session) {
-        throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
-      }
-
-      const user = await updatePreferences(session.token, {
+      const user = await updatePreferences({
         [preference]: value,
       });
       const updatedPreferences = {
@@ -104,15 +96,6 @@ export default function AjustesScreen() {
       setPreferences(updatedPreferences);
       setNotice(null);
 
-      try {
-        await updateAuthSession({ ...session, user });
-      } catch (error) {
-        setNotice({
-          message: `El cambio se guardó en tu cuenta, pero no se pudo actualizar la sesión local. ${getErrorMessage(error)}`,
-          preference,
-          value,
-        });
-      }
     } catch (error) {
       setPreferences(savedPreferences.current);
       setNotice({ message: getErrorMessage(error), preference, value });

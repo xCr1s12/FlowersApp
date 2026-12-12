@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Alert,
   Pressable,
@@ -23,8 +23,8 @@ import BackButton from "../../components/navigation/BackButton";
 import Button from "../../components/Button";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import { Colores, EstilosTexto } from "../../constants/tema";
-import { getAuthSession, updateAuthSession } from "../../data/sessionStorage";
 import useAuthApi from "../../hooks/useAuthApi";
+import useSessionUser from "../../hooks/useSessionUser";
 
 const avatars = [
   { id: 1, Component: Avatar1 },
@@ -38,75 +38,55 @@ const MAX_NAME_LENGTH = 16;
 const MAX_DESCRIPTION_LENGTH = 160;
 
 export default function EditarPerfilScreen() {
+  const { user, loading, error } = useSessionUser();
+
+  if (loading) {
+    return (
+      <View style={styles.screen}>
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
+          <Text style={styles.heading}>CARGANDO PERFIL...</Text>
+        </SafeAreaView>
+      </View>
+    );
+  }
+
+  if (!user) {
+    return (
+      <View style={styles.screen}>
+        <SafeAreaView style={styles.safeArea} edges={["top"]}>
+          <Text accessibilityLiveRegion="polite" style={styles.heading}>
+            {error ?? "No se encontró el perfil."}
+          </Text>
+        </SafeAreaView>
+      </View>
+    );
+  }
+
+  return <EditarPerfilForm user={user} />;
+}
+
+function EditarPerfilForm({ user }) {
   const router = useRouter();
   const { updateProfile } = useAuthApi();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [avatarId, setAvatarId] = useState(1);
-  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [name, setName] = useState(user.username ?? "");
+  const [description, setDescription] = useState(
+    user.profileDescription ?? "",
+  );
+  const [avatarId, setAvatarId] = useState(user.avatarId ?? 1);
   const [saving, setSaving] = useState(false);
   const normalizedName = name.trim();
   const validName = /^[a-zA-Z0-9._-]{3,16}$/.test(normalizedName);
   const canSave =
-    validName && description.trim().length > 0 && !loadingProfile && !saving;
-
-  useEffect(() => {
-    let active = true;
-
-    const loadProfile = async () => {
-      try {
-        const session = await getAuthSession();
-        if (!session) {
-          throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
-        }
-        if (!active) return;
-
-        setName(session.user.username ?? "");
-        setDescription(session.user.profileDescription ?? "");
-        setAvatarId(session.user.avatarId ?? 1);
-      } catch (error) {
-        if (active) {
-          Alert.alert(
-            "No se pudo cargar el perfil",
-            error instanceof Error ? error.message : "Inténtalo nuevamente.",
-          );
-        }
-      } finally {
-        if (active) setLoadingProfile(false);
-      }
-    };
-
-    void loadProfile();
-    return () => {
-      active = false;
-    };
-  }, []);
+    validName && description.trim().length > 0 && !saving;
 
   const saveProfile = async () => {
     setSaving(true);
     try {
-      const session = await getAuthSession();
-      if (!session) {
-        throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
-      }
-
-      const updatedUser = await updateProfile(session.token, {
+      await updateProfile({
         username: normalizedName,
         profileDescription: description.trim(),
         avatarId,
       });
-
-      try {
-        await updateAuthSession({ ...session, user: updatedUser });
-      } catch (error) {
-        Alert.alert(
-          "Perfil actualizado",
-          `Los cambios se guardaron en tu cuenta, pero no se pudo actualizar la sesión local. ${
-            error instanceof Error ? error.message : ""
-          }`,
-        );
-      }
-
       router.back();
     } catch (error) {
       Alert.alert(

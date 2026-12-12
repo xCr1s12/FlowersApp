@@ -16,7 +16,6 @@ import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import { idiomas, useIdioma } from "../../context/IdiomaContext";
-import { getAuthSession, updateAuthSession } from "../../data/sessionStorage";
 import useAuthApi from "../../hooks/useAuthApi";
 
 function Bandera({ codigo }) {
@@ -97,32 +96,11 @@ export default function IdiomaScreen() {
     setAviso(null);
 
     try {
-      const session = await getAuthSession();
-      if (!session) {
-        throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
-      }
-
-      const user = await updatePreferences(session.token, {
+      await updatePreferences({
         language: idiomaElegido.codigo,
       });
       setIdioma(idiomaElegido);
-
-      let sesionGuardada = true;
-      try {
-        await updateAuthSession({ ...session, user });
-      } catch (error) {
-        sesionGuardada = false;
-        setAviso({
-          codigo: codigoIdioma,
-          mensaje: `El cambio se guardó en tu cuenta, pero no se pudo actualizar la sesión local. ${
-            error instanceof Error ? error.message : "Inténtalo nuevamente."
-          }`,
-        });
-      }
-
-      if (sesionGuardada) {
-        router.back();
-      }
+      router.back();
     } catch (error) {
       setIdiomaSeleccionado(idioma.codigo);
       setAviso({

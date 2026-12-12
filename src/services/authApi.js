@@ -5,10 +5,10 @@ async function request(path, { method, body, token } = {}) {
     throw new Error("Falta configurar EXPO_PUBLIC_API_URL.");
   }
 
-  const headers = {
-    Accept: "application/json",
-    "Content-Type": "application/json",
-  };
+  const headers = { Accept: "application/json" };
+  if (body) {
+    headers["Content-Type"] = "application/json";
+  }
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
@@ -24,6 +24,10 @@ async function request(path, { method, body, token } = {}) {
     throw new Error(
       "No se pudo conectar con FlowersApp. Verifica tu conexión e inténtalo nuevamente.",
     );
+  }
+
+  if (response.status === 204) {
+    return null;
   }
 
   let data;
@@ -81,6 +85,70 @@ export async function getKeepsakeStatsWithApi(token) {
     memoryCount: keepsakes.length,
     gardenCount: keepsakes.filter((keepsake) => keepsake.location === "garden").length,
   };
+}
+
+export async function getReceivedLikeCountWithApi(token) {
+  const data = await request("/likes/me/received/count", {
+    method: "GET",
+    token,
+  });
+  if (!Number.isInteger(data?.count) || data.count < 0) {
+    throw new Error("La API devolvió un contador de me gusta no válido.");
+  }
+  return data.count;
+}
+
+export async function getUserLikeStatusWithApi(token, userId) {
+  const status = await request(
+    `/likes/users/${encodeURIComponent(userId)}`,
+    { method: "GET", token },
+  );
+  if (
+    !Number.isInteger(status?.count) ||
+    status.count < 0 ||
+    !(status.likeId === null || typeof status.likeId === "string")
+  ) {
+    throw new Error("La API devolvió el estado de me gusta no válido.");
+  }
+  return status;
+}
+
+export async function createUserLikeWithApi(token, userId) {
+  const like = await request("/likes", {
+    method: "POST",
+    token,
+    body: { targetType: "user", targetId: userId },
+  });
+  const likeId = like?._id ?? like?.id;
+  if (typeof likeId !== "string" || !/^[0-9a-fA-F]{24}$/.test(likeId)) {
+    throw new Error("La API devolvió un me gusta no válido.");
+  }
+  return { ...like, id: likeId };
+}
+
+export async function deleteUserLikeWithApi(token, userId) {
+  await request(`/likes/users/${encodeURIComponent(userId)}`, {
+    method: "DELETE",
+    token,
+  });
+}
+
+export async function getUserByUsernameWithApi(token, username) {
+  const user = await request(
+    `/users/by-username/${encodeURIComponent(username.trim())}`,
+    { method: "GET", token },
+  );
+  if (
+    !user ||
+    typeof user !== "object" ||
+    Array.isArray(user) ||
+    typeof user.username !== "string" ||
+    typeof user.id !== "string" ||
+    !/^[0-9a-fA-F]{24}$/.test(user.id)
+  ) {
+    throw new Error("La API devolvió un perfil no válido.");
+  }
+  return user;
 }
 
 export async function listFlowersWithApi() {

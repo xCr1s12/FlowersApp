@@ -8,7 +8,7 @@ import HomeIcon from "../../assets/iconos-svg/navegacion/hogar.svg";
 import UserIcon from "../../assets/iconos-svg/navegacion/perfil.svg";
 import ChestIcon from "../../assets/iconos-svg/navegacion/inventario.svg";
 import SproutIcon from "../../assets/iconos-svg/navegacion/jardin.svg";
-import ScanIcon from "../../assets/iconos-svg/navegacion/escaner.svg";
+import CommunityIcon from "../../assets/iconos-svg/navegacion/comunidad.svg";
 
 const COLORS = {
   barBg: "#4A2F21",
@@ -24,20 +24,22 @@ const iconos = {
   inventario: ChestIcon,
   jardin: SproutIcon,
   index: HomeIcon,
+  comunidad: CommunityIcon,
   perfil: UserIcon,
-  escaner: ScanIcon,
 };
 
 const etiquetas = {
   inventario: "Colección",
   jardin: "Jardín",
   index: "Hogar",
+  comunidad: "Comunidad",
   perfil: "Perfil",
-  escaner: "Escáner",
 };
 
 function PixelTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
+  const activeRoute = state.routes[state.index];
+  const focusedRouteKey = activeRoute?.key;
 
   return (
     <View style={styles.barContainer}>
@@ -47,42 +49,42 @@ function PixelTabBar({ state, descriptors, navigation }) {
       <View
         style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}
       >
-        {state.routes.map((route, index) => {
-          const focused = state.index === index;
-          const routeNavigation = descriptors[route.key].navigation;
-          const Icon = iconos[route.name];
-          const color = focused ? COLORS.activeText : COLORS.inactive;
-          const onPress = () => {
-            const event = routeNavigation?.emit?.({
-              type: "tabPress",
-              target: route.key,
-              canPreventDefault: true,
-            });
+        {state.routes.map((route) => {
+            const focused = focusedRouteKey === route.key;
+            const routeNavigation = descriptors[route.key].navigation;
+            const Icon = iconos[route.name];
+            const color = focused ? COLORS.activeText : COLORS.inactive;
+            const onPress = () => {
+              const event = routeNavigation?.emit?.({
+                type: "tabPress",
+                target: route.key,
+                canPreventDefault: true,
+              });
 
-            if (!focused && !event?.defaultPrevented) {
-              routeNavigation.navigate(route.name);
-            }
-          };
+              if (!focused && !event?.defaultPrevented) {
+                routeNavigation.navigate(route.name);
+              }
+            };
 
-          return (
-            <Pressable
-              key={route.key}
-              onPress={onPress}
-              accessibilityRole="button"
-              accessibilityState={focused ? { selected: true } : {}}
-              accessibilityLabel={etiquetas[route.name]}
-              className="active:opacity-[0.85]"
-              style={styles.tabWrapper}
-            >
-              <View style={[styles.tab, focused && styles.tabActive]}>
-                <Icon width={32} height={32} opacity={focused ? 1 : 0.8} />
-                <Text style={[styles.label, { color }]} numberOfLines={1}>
-                  {etiquetas[route.name]}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
+            return (
+              <Pressable
+                key={route.key}
+                onPress={onPress}
+                accessibilityRole="button"
+                accessibilityState={focused ? { selected: true } : {}}
+                accessibilityLabel={etiquetas[route.name]}
+                className="active:opacity-[0.85]"
+                style={styles.tabWrapper}
+              >
+                <View style={[styles.tab, focused && styles.tabActive]}>
+                  <Icon width={32} height={32} opacity={focused ? 1 : 0.8} />
+                  <Text style={[styles.label, { color }]} numberOfLines={1}>
+                    {etiquetas[route.name]}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
       </View>
     </View>
   );
@@ -97,8 +99,8 @@ export default function CustomTabsLayout() {
       <Tabs.Screen name="inventario" options={{ title: "Inventario" }} />
       <Tabs.Screen name="jardin" options={{ title: "Jardín" }} />
       <Tabs.Screen name="index" options={{ title: "Hogar" }} />
+      <Tabs.Screen name="comunidad" options={{ title: "Comunidad" }} />
       <Tabs.Screen name="perfil" options={{ title: "Perfil" }} />
-      <Tabs.Screen name="escaner" options={{ title: "Escáner" }} />
     </Tabs>
   );
 }

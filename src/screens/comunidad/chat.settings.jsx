@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -12,26 +13,51 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
+import Avatar2 from "../../assets/iconos-svg/sprites/avatar-2.svg";
+import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
+import Avatar4 from "../../assets/iconos-svg/sprites/avatar-4.svg";
 import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
+import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import Button from "../../components/Button";
 import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto } from "../../constants/tema";
+import useConversations from "../../hooks/useConversations";
+import useSessionUser from "../../hooks/useSessionUser";
 
-const contactos = {
-  rosa: { nombre: "ROSA", Avatar: Avatar5 },
-  pedro: { nombre: "PEDRO", Avatar: Avatar1 },
-  lucia: { nombre: "LUCÍA", Avatar: Avatar1 },
-  martin: { nombre: "MARTÍN", Avatar: Avatar1 },
-};
+const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
 
 export default function ChatSettingsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const id = typeof params.id === "string" ? params.id : "rosa";
-  const contacto = contactos[id] ?? contactos.rosa;
-  const ContactAvatar = contacto.Avatar;
+  const id = typeof params.id === "string" ? params.id : "";
+  const name = typeof params.name === "string" ? params.name : "Participante";
+  const avatarId = Number(
+    typeof params.avatarId === "string" ? params.avatarId : 1,
+  );
+  const createdAt = typeof params.createdAt === "string" ? params.createdAt : "";
+  const ContactAvatar = avatars[avatarId - 1] ?? Avatar1;
+  const { user } = useSessionUser();
+  const OwnAvatar = avatars[(user?.avatarId ?? 1) - 1] ?? Avatar1;
+  const { clearConversation } = useConversations(id);
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmarEliminacion = async () => {
+    setDeleting(true);
+    try {
+      await clearConversation();
+      router.back();
+    } catch (error) {
+      Alert.alert(
+        "No se pudo borrar el chat",
+        error instanceof Error ? error.message : "Inténtalo nuevamente.",
+      );
+    } finally {
+      setDeleting(false);
+      setDeleteDialogVisible(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -53,7 +79,11 @@ export default function ChatSettingsScreen() {
             <Text style={styles.sectionLabel}>INFORMACIÓN</Text>
             <View style={styles.infoCard}>
               <Text style={styles.infoLabel}>FECHA DE CREACIÓN</Text>
-              <Text style={styles.infoDate}>9 NOV 2026</Text>
+              <Text style={styles.infoDate}>
+                {createdAt
+                  ? new Date(createdAt).toLocaleDateString("es-CL")
+                  : "No disponible"}
+              </Text>
             </View>
           </View>
 
@@ -62,14 +92,13 @@ export default function ChatSettingsScreen() {
             <View style={styles.participantsCard}>
               <View style={styles.participantRow}>
                 <View style={styles.avatarFrame}>
-                  <Avatar1 width={42} height={42} />
+                  <OwnAvatar width={42} height={42} />
                 </View>
                 <View style={styles.participantInfo}>
-                  <Text style={styles.participantName}>ANA</Text>
-                  <Text style={styles.participantLevel}>Nivel 3 · Jardinero</Text>
-                </View>
-                <View style={styles.levelBadge}>
-                  <Text style={styles.levelText}>10</Text>
+                  <Text style={styles.participantName}>
+                    {user?.username?.toUpperCase() ?? "TÚ"}
+                  </Text>
+                  <Text style={styles.participantLevel}>Tu cuenta</Text>
                 </View>
               </View>
 
@@ -80,8 +109,8 @@ export default function ChatSettingsScreen() {
                   <ContactAvatar width={42} height={42} />
                 </View>
                 <View style={styles.participantInfo}>
-                  <Text style={styles.participantName}>{contacto.nombre}</Text>
-                  <Text style={styles.participantLevel}>Nivel 5 · Jardinero</Text>
+                  <Text style={styles.participantName}>{name}</Text>
+                  <Text style={styles.participantLevel}>Participante</Text>
                 </View>
               </View>
             </View>
@@ -115,8 +144,9 @@ export default function ChatSettingsScreen() {
             </Text>
             <View style={styles.dialogButtons}>
               <Button
-                label="SÍ, ELIMINAR"
-                onPress={() => setDeleteDialogVisible(false)}
+                label={deleting ? "ELIMINANDO..." : "SÍ, ELIMINAR"}
+                onPress={() => void confirmarEliminacion()}
+                disabled={deleting}
                 size="compact"
                 variant="danger"
               />

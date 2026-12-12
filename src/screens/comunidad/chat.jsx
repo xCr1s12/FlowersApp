@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -18,68 +18,10 @@ import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
 import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
+import useConversations from "../../hooks/useConversations";
+import useSessionUser from "../../hooks/useSessionUser";
 
-const conversaciones = {
-  rosa: {
-    name: "ROSA",
-    Avatar: Avatar5,
-    messages: [
-      { id: "1", text: "¡Hola! Vi tu jardín, está precioso.", time: "10:24" },
-      {
-        id: "2",
-        text: "¡Gracias! Tu lirio amarillo también.",
-        time: "10:25",
-        sent: true,
-      },
-      { id: "3", text: "¿Me cuentas cómo lo cuidas?", time: "10:26" },
-      {
-        id: "4",
-        text: "Mucha paciencia y agua cada mañana.",
-        time: "10:27",
-        sent: true,
-      },
-    ],
-  },
-  pedro: {
-    name: "PEDRO",
-    Avatar: Avatar1,
-    messages: [
-      { id: "1", text: "¿Cómo cuidas tu lirio?", time: "09:08" },
-      {
-        id: "2",
-        text: "Lo riego cada mañana y recibe mucho sol.",
-        time: "09:10",
-        sent: true,
-      },
-    ],
-  },
-  lucia: {
-    name: "LUCÍA",
-    Avatar: Avatar2,
-    messages: [
-      { id: "1", text: "Mañana te paso unas semillas.", time: "Ayer" },
-      {
-        id: "2",
-        text: "¡Muchas gracias! Me encantaría plantarlas.",
-        time: "Ayer",
-        sent: true,
-      },
-    ],
-  },
-  martin: {
-    name: "MARTÍN",
-    Avatar: Avatar3,
-    messages: [
-      { id: "1", text: "Qué lindo tu jardín.", time: "Lun" },
-      {
-        id: "2",
-        text: "¡Gracias! Estoy cuidando mis lirios.",
-        time: "Lun",
-        sent: true,
-      },
-    ],
-  },
-};
+const avatars = [Avatar1, Avatar2, Avatar3, Avatar5];
 
 function SquareButton({ label, onPress, children, style }) {
   return (
@@ -126,39 +68,63 @@ function MessageBubble({ message }) {
 export default function ChatScreen() {
   const params = useLocalSearchParams();
   const id = typeof params.id === "string" ? params.id : "";
-  const conversation = conversaciones[id] ?? conversaciones.rosa;
+  const name = typeof params.name === "string" ? params.name : "Conversación";
+  const avatarId = Number(
+    typeof params.avatarId === "string" ? params.avatarId : 1,
+  );
+  const conversation = {
+    name,
+    Avatar: avatars[avatarId - 1] ?? Avatar1,
+  };
   return (
     <ChatConversation
-      key={id || "rosa"}
+      key={id}
       conversation={conversation}
-      conversationId={id || "rosa"}
+      conversationId={id}
+      avatarId={avatarId}
+      createdAt={typeof params.createdAt === "string" ? params.createdAt : ""}
     />
   );
 }
 
-function ChatConversation({ conversation, conversationId }) {
+function ChatConversation({ conversation, conversationId, avatarId, createdAt }) {
   const router = useRouter();
   const Avatar = conversation.Avatar;
-  const [messages, setMessages] = useState(conversation.messages);
+  const { user } = useSessionUser();
+  const {
+    messages: apiMessages,
+    loading,
+    sending,
+    error,
+    sendMessage: sendMessageWithApi,
+  } = useConversations(conversationId);
   const [draft, setDraft] = useState("");
+  const ownUserId = user?.id ?? user?._id;
+  const messages = useMemo(
+    () =>
+      apiMessages.map((message) => ({
+        id: String(message._id ?? message.id),
+        text: message.text,
+        time: message.sentAt
+          ? new Date(message.sentAt).toLocaleTimeString("es-CL", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "",
+        sent: String(message.senderId) === String(ownUserId),
+      })),
+    [apiMessages, ownUserId],
+  );
 
-  const sendMessage = () => {
+  const sendMessage = async () => {
     const text = draft.trim();
-    if (!text) return;
-
-    setMessages((current) => [
-      ...current,
-      {
-        id: `${Date.now()}`,
-        text,
-        time: new Date().toLocaleTimeString("es-CL", {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        sent: true,
-      },
-    ]);
-    setDraft("");
+    if (!text || sending) return;
+    try {
+      await sendMessageWithApi(text);
+      setDraft("");
+    } catch {
+      return;
+    }
   };
 
   return (
@@ -185,7 +151,12 @@ function ChatConversation({ conversation, conversationId }) {
             onPress={() =>
               router.push({
                 pathname: "/comunidad/chat-settings",
-                params: { id: conversationId },
+                params: {
+                  id: conversationId,
+                  name: conversation.name,
+                  avatarId: String(avatarId),
+                  createdAt,
+                },
               })
             }
             style={styles.menuButton}
@@ -202,21 +173,28 @@ function ChatConversation({ conversation, conversationId }) {
           <DivisorDecorativo width={214} height={13} />
         </View>
 
-        <Text style={styles.dayLabel}>HOY 10:24</Text>
+        {createdAt ? (
+          <Text style={styles.dayLabel}>
+            {new Date(createdAt).toLocaleDateString("es-CL")}
+          </Text>
+        ) : null}
 
         <ScrollView
           contentContainerStyle={styles.messageList}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {messages.map((message) => (
+          {loading ? (
+            <Text style={styles.messageStatus}>Cargando mensajes...</Text>
+          ) : null}
+          {!loading && messages.map((message) => (
             <MessageBubble key={message.id} message={message} />
           ))}
-          <View style={styles.typingBubble}>
-            <View style={styles.typingDot} />
-            <View style={styles.typingDot} />
-            <View style={styles.typingDot} />
-          </View>
+          {error ? (
+            <Text accessibilityLiveRegion="polite" style={styles.messageStatus}>
+              {error}
+            </Text>
+          ) : null}
         </ScrollView>
 
         <View style={styles.composer}>
@@ -226,7 +204,7 @@ function ChatConversation({ conversation, conversationId }) {
           <TextInput
             accessibilityLabel="Escribe un mensaje"
             onChangeText={setDraft}
-            onSubmitEditing={sendMessage}
+            onSubmitEditing={() => void sendMessage()}
             placeholder="Escribe un mensaje..."
             placeholderTextColor={Colores.placeholder}
             returnKeyType="send"
@@ -236,10 +214,12 @@ function ChatConversation({ conversation, conversationId }) {
           <Pressable
             accessibilityLabel="Enviar mensaje"
             accessibilityRole="button"
-            accessibilityState={{ disabled: draft.trim().length === 0 }}
+            accessibilityState={{
+              disabled: draft.trim().length === 0 || sending,
+            }}
             className="active:opacity-[0.8]"
-            disabled={draft.trim().length === 0}
-            onPress={sendMessage}
+            disabled={draft.trim().length === 0 || sending}
+            onPress={() => void sendMessage()}
             style={styles.sendButton}
           >
             <Svg width={21} height={21} viewBox="0 0 24 24">
@@ -340,6 +320,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 9,
     marginBottom: 9,
+  },
+  messageStatus: {
+    ...EstilosTexto.meta,
+    color: Colores.marronTexto,
+    alignSelf: "center",
+    paddingVertical: 10,
+    textAlign: "center",
   },
   messageList: {
     flexGrow: 1,

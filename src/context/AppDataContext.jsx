@@ -9,8 +9,8 @@ import React, {
 } from "react";
 
 import { getAuthSession } from "../data/sessionStorage";
-import { getReceivedLikeCountWithApi } from "../services/authApi";
 import useKeepsakeApi from "../hooks/useKeepsakeApi";
+import useLikeApi from "../hooks/useLikeApi";
 
 const AppDataContext = createContext(null);
 
@@ -22,6 +22,7 @@ function getErrorMessage(error) {
 
 export function AppDataProvider({ children }) {
   const { listFlowers, listKeepsakes } = useKeepsakeApi();
+  const { getReceivedCount } = useLikeApi();
   const [recuerdos, setRecuerdos] = useState([]);
   const [flores, setFlores] = useState([]);
   const [likesRecibidos, setLikesRecibidos] = useState(null);
@@ -38,9 +39,9 @@ export function AppDataProvider({ children }) {
     }
 
     const [keepsakesResult, flowersResult, likesResult] = await Promise.allSettled([
-      listKeepsakes(session.token),
+      listKeepsakes(),
       listFlowers(),
-      getReceivedLikeCountWithApi(session.token),
+      getReceivedCount(),
     ]);
 
     if (keepsakesResult.status === "rejected") {
@@ -60,7 +61,7 @@ export function AppDataProvider({ children }) {
       setErrorLikes(getErrorMessage(likesResult.reason));
     }
     setError(null);
-  }, [listFlowers, listKeepsakes]);
+  }, [getReceivedCount, listFlowers, listKeepsakes]);
 
   const cargarDatosCompartidos = useCallback(() => {
     if (requestRef.current) return requestRef.current;

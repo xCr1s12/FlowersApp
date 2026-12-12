@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -9,119 +9,99 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
-import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
-import Avatar2 from "../../assets/iconos-svg/sprites/avatar-2.svg";
-import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
-import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import Aviso from "../../components/Aviso";
 import NotificationCard from "../../components/NotificationCard";
 import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto } from "../../constants/tema";
+import useNotifications from "../../hooks/useNotifications";
+import useFriendships from "../../hooks/useFriendships";
 
-const notificacionesIniciales = [
-  {
-    id: "lucia",
-    variant: "friendship",
-    section: "new",
-    name: "LUCÍA",
-    description: "quiere ser tu amiga",
-    time: "Ahora",
-    Avatar: Avatar2,
-    isNew: true,
-  },
-  {
-    id: "festival-primavera",
-    variant: "system",
-    section: "new",
-    name: "NUEVO EVENTO",
-    description: "Festival de primavera: flores caras",
-    detail:
-      "¡El Festival de Primavera ya comenzó! Visita el jardín para descubrir las flores y actividades especiales de esta temporada.",
-    time: "1 h",
-    isNew: true,
-  },
-  {
-    id: "pedro",
-    variant: "like",
-    section: "new",
-    name: "PEDRO",
-    description: "le dio me gusta a tu jardín",
-    time: "8 min",
-    Avatar: Avatar1,
-    isNew: true,
-    hasLike: true,
-    viewed: false,
-  },
-  {
-    id: "martin",
-    variant: "like",
-    section: "viewed",
-    name: "MARTÍN",
-    description: "le dio me gusta a tu jardín",
-    time: "3 h",
-    Avatar: Avatar3,
-    hasLike: true,
-    viewed: true,
-  },
-  {
-    id: "camila",
-    variant: "system",
-    section: "viewed",
-    name: "CAMILA",
-    description: "visitó tu jardín",
-    time: "ayer",
-    Avatar: Avatar1,
-  },
-  {
-    id: "rosa",
-    variant: "like",
-    section: "viewed",
-    name: "ROSA",
-    description: "le dio me gusta a tu jardín",
-    time: "ayer",
-    Avatar: Avatar5,
-    hasLike: true,
-    viewed: true,
-  },
-];
+function formatTime(createdAt) {
+  if (!createdAt) return "";
+  const timestamp = new Date(createdAt).getTime();
+  if (!Number.isFinite(timestamp)) return "";
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+  if (minutes < 1) return "Ahora";
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h`;
+  return new Date(createdAt).toLocaleDateString("es-CL");
+}
 
 export default function NotificationScreen() {
   const router = useRouter();
-  const [notifications, setNotifications] = useState(notificacionesIniciales);
+  const {
+    notifications: apiNotifications,
+    loading,
+    error,
+    reload,
+    markRead,
+  } = useNotifications();
+  const {
+    acceptRequest,
+    rejectRequest,
+    error: friendshipError,
+  } = useFriendships(undefined, { loadOnMount: false });
   const [solicitudPorAceptar, setSolicitudPorAceptar] = useState(null);
+  const notifications = useMemo(
+    () =>
+      apiNotifications.map((notification) => {
+        const type = notification.type;
+        const variant =
+          type === "friend_request"
+            ? "friendship"
+            : type === "new_like"
+              ? "like"
+              : "system";
+        return {
+          ...notification,
+          id: String(notification._id ?? notification.id),
+          source: notification,
+          variant,
+          section: notification.isRead ? "viewed" : "new",
+          name: notification.title,
+          description: notification.body,
+          detail: notification.metadata?.detail ?? notification.body,
+          time: formatTime(notification.createdAt),
+          hasLike: type === "new_like",
+          isNew: !notification.isRead,
+        };
+      }),
+    [apiNotifications],
+  );
 
-  const removeNotification = (notification) => {
-    setNotifications((current) =>
-      current.filter((item) => item.id !== notification.id),
-    );
+  const confirmarSolicitud = async () => {
+    if (!solicitudPorAceptar) return;
+    const friendshipId =
+      solicitudPorAceptar.source?.metadata?.friendshipId;
+    try {
+      if (!friendshipId) {
+        throw new Error("La solicitud no incluye su identificador.");
+      }
+      await acceptRequest(friendshipId);
+      setSolicitudPorAceptar(null);
+      await reload();
+    } catch {
+      setSolicitudPorAceptar(null);
+    }
   };
 
-  const confirmarSolicitud = () => {
-    if (!solicitudPorAceptar) return;
-
-    removeNotification(solicitudPorAceptar);
-    setSolicitudPorAceptar(null);
+  const removeNotification = async (notification) => {
+    try {
+      const friendshipId = notification.source?.metadata?.friendshipId;
+      if (!friendshipId) {
+        throw new Error("La solicitud no incluye su identificador.");
+      }
+      await rejectRequest(friendshipId);
+      await reload();
+    } catch {
+      return;
+    }
   };
 
   const markNotificationViewed = (notification) => {
-    setNotifications((current) => {
-      const selectedNotification = current.find(
-        (item) => item.id === notification.id,
-      );
-
-      if (!selectedNotification) return current;
-
-      return [
-        ...current.filter((item) => item.id !== notification.id),
-        {
-          ...selectedNotification,
-          section: "viewed",
-          isNew: false,
-          viewed: true,
-        },
-      ];
-    });
+    void markRead(notification.id).catch(() => {});
   };
 
   const openSystemNotification = (notification) => {
@@ -144,11 +124,9 @@ export default function NotificationScreen() {
       onAccept={setSolicitudPorAceptar}
       onReject={removeNotification}
       onMarkViewed={markNotificationViewed}
-      onPress={
-        notification.id === "festival-primavera"
-          ? openSystemNotification
-          : undefined
-      }
+      onPress={notification.source?.type === "system_announcement"
+        ? openSystemNotification
+        : undefined}
     />
   );
 
@@ -184,11 +162,32 @@ export default function NotificationScreen() {
 
           <Text style={styles.sectionTitle}>NUEVAS</Text>
           {newNotifications.map(renderNotification)}
+          {!loading &&
+          notifications.length > 0 &&
+          newNotifications.length === 0 ? (
+            <Text style={styles.emptyState}>No tienes notificaciones nuevas.</Text>
+          ) : null}
 
           <Text style={[styles.sectionTitle, styles.viewedHeading]}>
             VISTAS
           </Text>
           {viewedNotifications.map(renderNotification)}
+          {loading ? (
+            <Text style={styles.emptyState}>Cargando notificaciones...</Text>
+          ) : null}
+          {error ? (
+            <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
+              {error}
+            </Text>
+          ) : null}
+          {friendshipError ? (
+            <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
+              {friendshipError}
+            </Text>
+          ) : null}
+          {!loading && notifications.length === 0 && !error ? (
+            <Text style={styles.emptyState}>Aún no tienes notificaciones.</Text>
+          ) : null}
         </ScrollView>
         {solicitudPorAceptar ? (
           <View style={styles.noticeContainer}>
@@ -250,6 +249,12 @@ const styles = StyleSheet.create({
     ...EstilosTexto.cardTitulo,
     color: Colores.marronOscuro,
     marginBottom: 11,
+  },
+  emptyState: {
+    ...EstilosTexto.cuerpo,
+    color: Colores.marronTexto,
+    paddingVertical: 12,
+    textAlign: "center",
   },
   viewedHeading: {
     marginTop: 1,

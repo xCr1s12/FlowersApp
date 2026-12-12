@@ -23,6 +23,7 @@ import BotonCampana from "../../assets/iconos-svg/boton-campana.svg";
 import BotonMensajes from "../../assets/iconos-svg/boton-mensajes.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useBusquedaUsuarios from "../../hooks/useBusquedaUsuarios";
+import useCommunityRanking from "../../hooks/useCommunityRanking";
 
 function TarjetaJardinera({ jardinera, posicion, onPress }) {
   const Avatar = jardinera.Avatar;
@@ -74,6 +75,12 @@ export default function ComunidadScreen() {
   const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
   const { usuario, buscando, error } = useBusquedaUsuarios(busqueda);
+  const {
+    ranking,
+    loading: rankingLoading,
+    error: rankingError,
+  } = useCommunityRanking();
+  const termino = busqueda.trim();
   const avatarPorId = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
   const resultado = usuario
     ? {
@@ -85,10 +92,24 @@ export default function ComunidadScreen() {
         Avatar: avatarPorId[(usuario.avatarId ?? 1) - 1] ?? Avatar1,
       }
     : null;
-  const termino = busqueda.trim();
+  const rankingResults = ranking.map((entry, index) => ({
+    id: entry.userId,
+    nombre: entry.username,
+    descripcion: "",
+    avatarId: 1,
+    amigos: 0,
+    meGusta: entry.count,
+    posicion: index + 1,
+    Avatar: Avatar1,
+  }));
+  const listData = termino ? (resultado ? [resultado] : []) : rankingResults;
   const terminoValido = termino.length >= 3;
   const emptyTitle = !termino
-    ? "Aún no hay usuarios rankeados"
+    ? rankingLoading
+      ? "Cargando ranking..."
+      : rankingError
+        ? "No se pudo cargar el ranking"
+        : "Aún no hay usuarios rankeados"
     : !terminoValido
       ? "Escribe al menos 3 caracteres"
     : buscando
@@ -97,7 +118,9 @@ export default function ComunidadScreen() {
         ? "No se pudo completar la búsqueda"
         : "No encontramos resultados";
   const emptyText = !termino
-    ? "El ranking estará disponible cuando haya datos de me gusta."
+    ? rankingError
+      ? rankingError
+      : "El ranking estará disponible cuando haya datos de me gusta."
     : !terminoValido
       ? "La búsqueda comienza desde el tercer carácter."
     : buscando
@@ -155,7 +178,7 @@ export default function ComunidadScreen() {
         </View>
 
         <FlatList
-          data={resultado ? [resultado] : []}
+          data={listData}
           keyExtractor={(jardinera) => jardinera.id}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
@@ -174,7 +197,7 @@ export default function ComunidadScreen() {
           renderItem={({ item }) => (
             <TarjetaJardinera
               jardinera={item}
-              posicion={null}
+              posicion={item.posicion}
               onPress={() =>
                 router.push({
                   pathname: "/perfil-publico/[id]",
@@ -184,6 +207,7 @@ export default function ComunidadScreen() {
                     descripcion: item.descripcion,
                     avatarId: String(item.avatarId ?? 1),
                     amigos: String(item.amigos ?? 0),
+                    posicion: String(item.posicion ?? ""),
                   },
                 })
               }

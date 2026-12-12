@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,7 +10,7 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 
 import MessageCard from "../../components/MessageCard";
@@ -20,61 +21,149 @@ import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto } from "../../constants/tema";
+import useFriendships from "../../hooks/useFriendships";
+import useConversations from "../../hooks/useConversations";
+import useSessionUser from "../../hooks/useSessionUser";
 
-const conversaciones = [
-  {
-    id: "rosa",
-    name: "ROSA",
-    preview: "¡Gracias por el me gusta!",
-    time: "10:24",
-    unreadCount: 8,
-    Avatar: Avatar5,
-    section: "new",
-  },
-  {
-    id: "pedro",
-    name: "PEDRO",
-    preview: "¿Cómo cuidas tu lirio?",
-    time: "9:08",
-    unreadCount: 3,
-    Avatar: Avatar1,
-    section: "new",
-  },
-  {
-    id: "lucia",
-    name: "LUCÍA",
-    preview: "Mañana te paso unas semillas",
-    time: "ayer",
-    Avatar: Avatar2,
-    section: "previous",
-  },
-  {
-    id: "martin",
-    name: "MARTÍN",
-    preview: "Qué lindo tu jardín",
-    time: "lun",
-    Avatar: Avatar3,
-    section: "previous",
-  },
-];
+const avatars = [Avatar1, Avatar2, Avatar3, Avatar5];
+
+function formatTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  return date.toLocaleTimeString("es-CL", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export default function MessagesScreen() {
   const router = useRouter();
   const [search, setSearch] = useState("");
+  const { user } = useSessionUser();
+  const {
+    friends,
+    loading: friendsLoading,
+    error: friendsError,
+  } = useFriendships(undefined, {
+    loadCount: false,
+    loadPendingRequests: false,
+  });
+  const {
+    conversations,
+    loading,
+    loadingMore,
+    hasMore,
+    error,
+    refresh,
+    loadMoreConversations,
+    createConversation,
+  } = useConversations(undefined, { loadOnMount: false });
+  useFocusEffect(
+    useCallback(() => {
+      void refresh().catch(() => {});
+    }, [refresh]),
+  );
+  const userId = String(user?.id ?? user?._id ?? "");
+  const friendById = useMemo(
+    () =>
+      new Map(friends.map((friend) => [String(friend.userId), friend])),
+    [friends],
+  );
+  const conversationCards = useMemo(
+    () =>
+      conversations.map((conversation) => {
+        const participantIds = Array.isArray(conversation.participantIds)
+          ? conversation.participantIds.map(String)
+          : [];
+        const participantId =
+          participantIds.find((participant) => participant !== userId) ?? "";
+        const friend = friendById.get(participantId);
+        const avatarId = friend?.avatarId ?? 1;
+        const lastMessage = conversation.lastMessage;
+        const preview = lastMessage?.text
+          ? `${String(lastMessage.senderId) === userId ? "Tú: " : ""}${lastMessage.text}`
+          : "Sin mensajes todavía";
+        return {
+          id: String(conversation._id ?? conversation.id),
+          conversationId: String(conversation._id ?? conversation.id),
+          participantId,
+          name: friend?.username?.toUpperCase() ?? "CONVERSACIÓN",
+          preview,
+          time: formatTime(lastMessage?.sentAt ?? conversation.updatedAt),
+          Avatar: avatars[avatarId - 1] ?? Avatar1,
+          avatarId,
+          createdAt: lastMessage?.sentAt ?? conversation.createdAt ?? "",
+        };
+      }),
+    [conversations, friendById, userId],
+  );
+  const friendCards = useMemo(() => {
+    const activeParticipantIds = new Set(
+      conversationCards.map((conversation) => conversation.participantId),
+    );
+    return friends
+      .filter((friend) => !activeParticipantIds.has(String(friend.userId)))
+      .map((friend) => ({
+        id: String(friend.userId),
+        participantId: String(friend.userId),
+        name: friend.username?.toUpperCase() ?? "",
+        preview: "Iniciar conversación",
+        time: "",
+        Avatar: avatars[(friend.avatarId ?? 1) - 1] ?? Avatar1,
+        avatarId: friend.avatarId ?? 1,
+      }));
+  }, [conversationCards, friends]);
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    return conversaciones.filter(
+    return conversationCards.filter(
       ({ name, preview }) =>
         name.toLocaleLowerCase().includes(query) ||
         preview.toLocaleLowerCase().includes(query),
     );
-  }, [search]);
-  const newConversations = filteredConversations.filter(
-    (conversation) => conversation.section === "new",
-  );
-  const previousConversations = filteredConversations.filter(
-    (conversation) => conversation.section === "previous",
-  );
+  }, [conversationCards, search]);
+  const filteredFriends = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return friendCards.filter(({ name }) => name.toLocaleLowerCase().includes(query));
+  }, [friendCards, search]);
+
+  const abrirConversacion = (conversation) => {
+    router.push({
+      pathname: "/comunidad/[id]",
+      params: {
+        id: conversation.conversationId,
+        name: conversation.name,
+        avatarId: String(conversation.avatarId),
+        createdAt: conversation.createdAt,
+      },
+    });
+  };
+
+  const iniciarConversacion = async (contacto) => {
+    try {
+      const conversation = await createConversation(contacto.participantId);
+      const conversationId = conversation._id ?? conversation.id;
+      if (typeof conversationId !== "string") {
+        throw new Error("La API no devolvió el identificador de la conversación.");
+      }
+      router.push({
+        pathname: "/comunidad/[id]",
+        params: {
+          id: conversationId,
+          name: contacto.name,
+          avatarId: String(contacto.avatarId),
+          createdAt: conversation.lastMessage?.sentAt ?? conversation.createdAt ?? "",
+        },
+      });
+    } catch (openError) {
+      Alert.alert(
+        "No se pudo abrir la conversación",
+        openError instanceof Error
+          ? openError.message
+          : "Inténtalo nuevamente.",
+      );
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -138,44 +227,65 @@ export default function MessagesScreen() {
             ) : null}
           </View>
 
-          {newConversations.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>CONVERSACIONES</Text>
+            {filteredConversations.map((conversation) => (
+              <MessageCard
+                key={conversation.id}
+                conversation={conversation}
+                onPress={() => abrirConversacion(conversation)}
+              />
+            ))}
+          </View>
+
+          {loading ? (
+            <Text style={styles.emptyState}>Cargando conversaciones...</Text>
+          ) : null}
+          {error ? (
+            <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
+              {error}
+            </Text>
+          ) : null}
+          {!loading && !error && filteredConversations.length === 0 ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>NUEVOS</Text>
-              {newConversations.map((conversation) => (
+              <Text style={styles.emptyState}>
+                {search
+                  ? "No se encontraron conversaciones."
+                  : "Aún no tienes conversaciones."}
+              </Text>
+            </View>
+          ) : null}
+          {hasMore ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={loadingMore}
+              onPress={() => void loadMoreConversations().catch(() => {})}
+              style={styles.loadMoreButton}
+            >
+              <Text style={styles.loadMoreText}>
+                {loadingMore ? "Cargando..." : "Cargar más conversaciones"}
+              </Text>
+            </Pressable>
+          ) : null}
+          {filteredFriends.length > 0 ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>INICIAR CONVERSACIÓN</Text>
+              {filteredFriends.map((contacto) => (
                 <MessageCard
-                  key={conversation.id}
-                  conversation={conversation}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/comunidad/[id]",
-                      params: { id: conversation.id },
-                    })
-                  }
+                  key={contacto.id}
+                  conversation={contacto}
+                  onPress={() => void iniciarConversacion(contacto)}
                 />
               ))}
             </View>
           ) : null}
-
-          {previousConversations.length > 0 ? (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>ANTERIORES</Text>
-              {previousConversations.map((conversation) => (
-                <MessageCard
-                  key={conversation.id}
-                  conversation={conversation}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/comunidad/[id]",
-                      params: { id: conversation.id },
-                    })
-                  }
-                />
-              ))}
-            </View>
+          {friendsLoading ? (
+            <Text style={styles.emptyState}>Cargando amigos...</Text>
           ) : null}
-
-          {filteredConversations.length === 0 ? (
-            <Text style={styles.emptyState}>No se encontraron mensajes.</Text>
+          {friendsError ? (
+            <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
+              {friendsError}
+            </Text>
           ) : null}
         </ScrollView>
       </View>
@@ -258,5 +368,13 @@ const styles = StyleSheet.create({
     color: Colores.marronTexto,
     paddingVertical: 18,
     textAlign: "center",
+  },
+  loadMoreButton: {
+    alignItems: "center",
+    paddingVertical: 12,
+  },
+  loadMoreText: {
+    ...EstilosTexto.cardTitulo,
+    color: Colores.marronOscuro,
   },
 });

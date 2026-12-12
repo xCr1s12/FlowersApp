@@ -11,12 +11,16 @@
       "supportsTablet": true
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F8E7C4",
         "foregroundImage": "./src/assets/icon.png",
         "monochromeImage": "./src/assets/monochrome-icon.png"
       },
-      "package": "com.anonymous.FlowersApp"
+      "package": "com.xCr1s12.FlowersApp",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -55,7 +59,22 @@
           }
         }
       ],
-      "expo-secure-store"
-    ]
+      "expo-secure-store",
+      "expo-notifications"
+    ],
+    "extra": {
+      "expo-navigation-bar": {
+        "enforceContrast": false,
+        "style": "light"
+      },
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "21d4fe4f-ec82-4fb6-aa18-3011b2599b3a"
+      }
+    }
   }
 }

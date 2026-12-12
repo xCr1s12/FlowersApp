@@ -108,7 +108,7 @@ FlowersApp/
 └── README.md
 ```
 
-Las pantallas consumen los hooks para cargar datos y ejecutar cambios en el backend. Los servicios encapsulan las rutas de la API; las vistas existentes conservan la navegación y presentación. El hook `useConversations` carga las conversaciones desde `GET /conversations` con paginación y gestiona los mensajes de cada conversación.
+Las pantallas consumen los hooks para cargar datos y ejecutar cambios en el backend. Los servicios encapsulan las rutas de la API; las vistas existentes conservan la navegación y presentación. `useConversations` carga la bandeja desde `GET /conversations` con paginación, y `usePublicUserStats` obtiene las estadísticas públicas del perfil mediante `GET /users/by-username/:username/stats`.
 
 ## Comandos útiles
 

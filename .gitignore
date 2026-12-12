@@ -50,3 +50,6 @@ yarn-error.*
 /estructura-nosql.md
 
 .env
+
+/google-services.json
+/flowers-server-firebase-adminsdk-fbsvc-a0af4e84ff.json

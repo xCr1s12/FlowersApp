@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -87,10 +87,26 @@ export default function ComunidadScreen() {
     error: conversationsError,
     refresh: reloadConversations,
   } = useConversations(undefined, { loadOnMount: false, limit: 100 });
+  const ultimaCargaRef = useRef(0);
   useFocusEffect(
     useCallback(() => {
-      void reloadNotifications().catch(() => {});
-      void reloadConversations().catch(() => {});
+      const task = requestIdleCallback(() => {
+        const ahora = Date.now();
+        if (
+          ultimaCargaRef.current !== 0 &&
+          ahora - ultimaCargaRef.current < 30_000
+        ) {
+          return;
+        }
+
+        void Promise.all([reloadNotifications(), reloadConversations()])
+          .then(() => {
+            ultimaCargaRef.current = Date.now();
+          })
+          .catch(() => {});
+      });
+
+      return () => cancelIdleCallback(task);
     }, [reloadConversations, reloadNotifications]),
   );
   const unreadNotifications = notifications.filter(

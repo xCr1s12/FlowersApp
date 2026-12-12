@@ -60,9 +60,26 @@ export default function MessagesScreen() {
     loadMoreConversations,
     createConversation,
   } = useConversations(undefined, { loadOnMount: false });
+  const ultimaCargaRef = React.useRef(0);
   useFocusEffect(
     useCallback(() => {
-      void refresh().catch(() => {});
+      const task = requestIdleCallback(() => {
+        const ahora = Date.now();
+        if (
+          ultimaCargaRef.current !== 0 &&
+          ahora - ultimaCargaRef.current < 30_000
+        ) {
+          return;
+        }
+
+        void refresh()
+          .then(() => {
+            ultimaCargaRef.current = Date.now();
+          })
+          .catch(() => {});
+      });
+
+      return () => cancelIdleCallback(task);
     }, [refresh]),
   );
   const userId = String(user?.id ?? user?._id ?? "");

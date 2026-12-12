@@ -22,6 +22,7 @@ import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decor
 import Button from "../../components/Button";
 import BackButton from "../../components/navigation/BackButton";
 import FondoDestellos from "../../components/FondoDestellos";
+import LogoDialogo from "../../components/LogoDialogo";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useConversations from "../../hooks/useConversations";
 import useSessionUser from "../../hooks/useSessionUser";
@@ -139,6 +140,7 @@ export default function ChatSettingsScreen() {
       >
         <View style={styles.dialogBackdrop}>
           <View accessibilityViewIsModal style={styles.deleteDialog}>
+            <LogoDialogo />
             <Text style={styles.dialogTitle}>¿ELIMINAR ESTE CHAT?</Text>
             <Text style={styles.dialogBody}>
               Se borrarán todos los mensajes de este chat. Esta acción no se

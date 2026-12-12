@@ -23,6 +23,7 @@ import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decor
 import BackButton from "../../components/navigation/BackButton";
 import Button from "../../components/Button";
 import FondoDestellos from "../../components/FondoDestellos";
+import LogoDialogo from "../../components/LogoDialogo";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useFriendships from "../../hooks/useFriendships";
 
@@ -232,7 +233,7 @@ export default function FriendsListScreen() {
       >
         <View style={styles.dialogBackdrop}>
           <View accessibilityViewIsModal style={styles.removeFriendDialog}>
-            <View style={styles.dialogIcon} />
+            <LogoDialogo />
             <Text style={styles.dialogTitle}>¿ELIMINAR AMISTAD?</Text>
             <Text style={styles.dialogBody}>
               Se eliminará tu amistad con {amigoPorEliminar?.nombre}.
@@ -417,15 +418,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     backgroundColor: Colores.superficie,
     padding: 14,
-  },
-  dialogIcon: {
-    width: 48,
-    height: 48,
-    marginBottom: 10,
-    borderColor: Colores.marronOscuro,
-    borderRadius: 3,
-    borderWidth: 2,
-    backgroundColor: Colores.crema,
   },
   dialogTitle: {
     ...EstilosTexto.subtitulo,

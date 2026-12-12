@@ -16,6 +16,7 @@ import { useRouter } from "expo-router";
 
 import BackButton from "../../components/navigation/BackButton";
 import Button from "../../components/Button";
+import LogoDialogo from "../../components/LogoDialogo";
 import PasswordStrength from "../../components/PasswordStrength";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
@@ -198,7 +199,7 @@ export default function CambiarContrasenaScreen() {
         >
           <View style={styles.dialogBackdrop}>
             <View accessibilityViewIsModal style={styles.dialog}>
-              <View style={styles.dialogIcon} />
+              <LogoDialogo />
               <Text style={styles.dialogTitle}>
                 {aviso === "confirm"
                   ? "¿CAMBIAR CONTRASEÑA?"
@@ -343,15 +344,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     backgroundColor: Colores.superficie,
     padding: 14,
-  },
-  dialogIcon: {
-    width: 48,
-    height: 48,
-    marginBottom: 10,
-    borderColor: Colores.marronOscuro,
-    borderRadius: 3,
-    borderWidth: 2,
-    backgroundColor: Colores.crema,
   },
   dialogTitle: {
     ...EstilosTexto.subtitulo,

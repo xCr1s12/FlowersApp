@@ -16,6 +16,7 @@ import BackButton from "../../components/navigation/BackButton";
 import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useNotifications from "../../hooks/useNotifications";
+import useNotificationPermissions from "../../hooks/useNotificationPermissions";
 import useFriendships from "../../hooks/useFriendships";
 
 function formatTime(createdAt) {
@@ -32,6 +33,7 @@ function formatTime(createdAt) {
 
 export default function NotificationScreen() {
   const router = useRouter();
+  const { error: permissionError } = useNotificationPermissions();
   const {
     notifications: apiNotifications,
     loading,
@@ -180,6 +182,11 @@ export default function NotificationScreen() {
           {error ? (
             <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
               {error}
+            </Text>
+          ) : null}
+          {permissionError ? (
+            <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
+              {permissionError}
             </Text>
           ) : null}
           {friendshipError ? (

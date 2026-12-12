@@ -35,6 +35,7 @@ export default function AjustesScreen() {
   const [savingPreference, setSavingPreference] = useState(false);
   const [notice, setNotice] = useState(null);
   const savedPreferences = useRef(defaultPreferences);
+  const ultimaCargaRef = useRef(0);
 
   const loadPreferences = useCallback(async (isActive = () => true) => {
     setNotice(null);
@@ -60,10 +61,12 @@ export default function AjustesScreen() {
       if (selectedLanguage) {
         setIdioma(selectedLanguage);
       }
+      return true;
     } catch (error) {
       if (isActive()) {
         setNotice({ message: getErrorMessage(error), action: "load" });
       }
+      return false;
     } finally {
       if (isActive()) setLoadingPreferences(false);
     }
@@ -72,9 +75,25 @@ export default function AjustesScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void loadPreferences(() => active);
+      const task = requestIdleCallback(() => {
+        const ahora = Date.now();
+        if (
+          ultimaCargaRef.current !== 0 &&
+          ahora - ultimaCargaRef.current < 30_000
+        ) {
+          return;
+        }
+
+        void loadPreferences(() => active).then((exito) => {
+          if (exito && active) {
+            ultimaCargaRef.current = Date.now();
+          }
+        });
+      });
+
       return () => {
         active = false;
+        cancelIdleCallback(task);
         setNotice(null);
         setPreferences(savedPreferences.current);
       };

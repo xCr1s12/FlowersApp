@@ -16,6 +16,7 @@ import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { clearAuthSession } from "../../data/sessionStorage";
 import useAppData from "../../context/AppDataContext";
 import Button from "../../components/Button";
+import LogoDialogo from "../../components/LogoDialogo";
 import FondoDestellos from "../../components/FondoDestellos";
 import useSessionUser from "../../hooks/useSessionUser";
 import useRankingPosition from "../../hooks/useRankingPosition";
@@ -39,23 +40,39 @@ export default function PerfilScreen() {
     loadFriends: false,
     loadPendingRequests: false,
   });
+  const ultimaCargaRef = React.useRef(0);
   const [logoutDialogVisible, setLogoutDialogVisible] = React.useState(false);
   useFocusEffect(
     React.useCallback(() => {
       let active = true;
-      void reloadUser().catch((sessionError) => {
-        if (active) {
-          Alert.alert(
-            "No se pudo cargar el perfil",
-            sessionError instanceof Error
-              ? sessionError.message
-              : "Inténtalo nuevamente.",
-          );
+      const task = requestIdleCallback(() => {
+        const ahora = Date.now();
+        if (
+          ultimaCargaRef.current !== 0 &&
+          ahora - ultimaCargaRef.current < 30_000
+        ) {
+          return;
         }
+
+        void reloadUser()
+          .then(() => {
+            ultimaCargaRef.current = Date.now();
+          })
+          .catch((sessionError) => {
+            if (active) {
+              Alert.alert(
+                "No se pudo cargar el perfil",
+                sessionError instanceof Error
+                  ? sessionError.message
+                  : "Inténtalo nuevamente.",
+              );
+            }
+          });
       });
 
       return () => {
         active = false;
+        cancelIdleCallback(task);
       };
     }, [reloadUser]),
   );
@@ -228,7 +245,7 @@ export default function PerfilScreen() {
             accessibilityViewIsModal
             style={styles.logoutDialog}
           >
-            <View style={styles.dialogIcon} />
+            <LogoDialogo />
             <Text style={styles.dialogTitle}>¿CERRAR SESIÓN?</Text>
             <Text style={styles.dialogBody}>
               Tu jardín seguirá aquí cuando vuelvas. Podrás volver cuando
@@ -463,15 +480,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     backgroundColor: Colores.superficie,
     padding: 14,
-  },
-  dialogIcon: {
-    width: 48,
-    height: 48,
-    marginBottom: 10,
-    borderColor: Colores.marronOscuro,
-    borderRadius: 3,
-    borderWidth: 2,
-    backgroundColor: Colores.crema,
   },
   dialogTitle: {
     ...EstilosTexto.subtitulo,

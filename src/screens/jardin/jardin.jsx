@@ -16,9 +16,12 @@ import Svg, { Rect, Text as SvgText } from "react-native-svg";
 
 import Aviso from "../../components/Aviso";
 import Button from "../../components/Button";
+import LogoDialogo from "../../components/LogoDialogo";
+import ParticulasFlor from "../../components/ParticulasFlor";
 import SpriteAnimado from "../../components/SpriteAnimado";
 import PuestoLibre from "../../assets/iconos-svg/inventario-y-jardin/puesto-libre.svg";
 import PuestoOcupado from "../../assets/iconos-svg/inventario-y-jardin/puesto-ocupado.svg";
+import { getGrowthFrameIndex } from "../../constants/crecimiento";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import {
   COLS,
@@ -90,6 +93,10 @@ function mapApiKeepsake(keepsake, flowersById) {
     spriteSheet: flower?.spriteUrl
       ? { uri: flower.spriteUrl, width: 1024, height: 512 }
       : undefined,
+    growthSpriteSheet: flower?.growthSpriteUrl
+      ? { uri: flower.growthSpriteUrl, width: 1024, height: 512 }
+      : undefined,
+    growthStage: keepsake.growthStage,
     imageResizeMode: flower?.imageResizeMode ?? "contain",
     accent: flower?.accentColor,
   };
@@ -145,6 +152,8 @@ export default function JardinScreen() {
     [floresPlantadas],
   );
   const [errorAlmacenamiento, setErrorAlmacenamiento] = React.useState("");
+  const [rafagasParticulas, setRafagasParticulas] = React.useState([]);
+  const siguienteRafagaId = React.useRef(0);
   const sincronizandoJardin = !inicializado;
   const [plantacionEnCurso, setPlantacionEnCurso] = React.useState(false);
   const [tamanoDisponible, setTamanoDisponible] = React.useState({
@@ -165,6 +174,17 @@ export default function JardinScreen() {
   const cerrarDialogoPlantacion = () => {
     router.setParams({ plantId: undefined, plantTitle: undefined });
   };
+
+  const desplegarParticulas = React.useCallback((plantId) => {
+    const id = siguienteRafagaId.current;
+    siguienteRafagaId.current += 1;
+    setRafagasParticulas((rafagas) => [...rafagas, { id, plantId }]);
+  }, []);
+  const retirarRafaga = React.useCallback((id) => {
+    setRafagasParticulas((rafagas) =>
+      rafagas.filter((rafaga) => rafaga.id !== id),
+    );
+  }, []);
 
   const plantarEnCelda = async (celdaElegida = null) => {
     if (!idPlantaPendiente || sincronizandoJardin || plantacionEnCurso) return;
@@ -347,7 +367,10 @@ export default function JardinScreen() {
             {plantasVisibles.map((flor, index) => {
               const id = getPlantId(flor, index);
               const celda = asignaciones[id];
-              const source = flor.spriteSheet ?? flor.image;
+              const spriteSheet = flor.growthSpriteSheet ?? flor.spriteSheet;
+              const muestraFaseCrecimiento = Boolean(flor.growthSpriteSheet);
+              const indiceFase = getGrowthFrameIndex(flor.growthStage);
+              const source = spriteSheet ?? flor.image;
               if (!celda || !source) return null;
 
               const { x, y } = cellToPercent(celda);
@@ -364,10 +387,10 @@ export default function JardinScreen() {
               let anchoMarcoFlor;
               let anchoFrameFlor;
 
-              if (flor.spriteSheet) {
-                const spriteSheet = resolveImageSource(flor.spriteSheet);
-                anchoFrameFlor = (spriteSheet?.width ?? 1024) / 4;
-                const altoFrame = (spriteSheet?.height ?? 512) / 2;
+              if (spriteSheet) {
+                const spriteSheetInfo = resolveImageSource(spriteSheet);
+                anchoFrameFlor = (spriteSheetInfo?.width ?? 1024) / 4;
+                const altoFrame = (spriteSheetInfo?.height ?? 512) / 2;
 
                 anchoMarcoFlor =
                   anchoFlorVisible / FLOWER_VISIBLE_WIDTH_RATIO;
@@ -386,21 +409,26 @@ export default function JardinScreen() {
               const altoPlanta =
                 altoFlor + altoMacetaVisible - solapamiento;
 
-              if (flor.spriteSheet) {
+              if (spriteSheet) {
                 vistaFlor = (
                   <SpriteAnimado
-                    source={flor.spriteSheet}
+                    source={spriteSheet}
                     columnas={4}
                     filas={2}
                     totalFrames={8}
-                    inicio={0}
-                    fin={7}
+                    inicio={muestraFaseCrecimiento ? indiceFase : 0}
+                    fin={muestraFaseCrecimiento ? indiceFase : 7}
                     fps={8}
-                    loop
-                    pausaEntre={[5000, 12000]}
-                    retraso={[1800, 6500]}
-                    frameAntes={7}
-                    frameDespues={7}
+                    loop={!muestraFaseCrecimiento}
+                    pausaEntre={
+                      muestraFaseCrecimiento ? undefined : [5000, 12000]
+                    }
+                    retraso={
+                      muestraFaseCrecimiento ? undefined : [1800, 6500]
+                    }
+                    frameAntes={muestraFaseCrecimiento ? indiceFase : 7}
+                    frameDespues={muestraFaseCrecimiento ? indiceFase : 7}
+                    reproduciendo={!muestraFaseCrecimiento}
                     escala={anchoMarcoFlor / anchoFrameFlor}
                     accessibilityLabel={`${flor.title ?? "Flor"} plantada`}
                     style={[
@@ -439,8 +467,11 @@ export default function JardinScreen() {
               }
 
               return (
-                <View
+                <Pressable
                   key={id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Tocar ${flor.title ?? "flor"} para desplegar partículas`}
+                  onPress={() => desplegarParticulas(id)}
                   style={[
                     styles.plant,
                     {
@@ -472,7 +503,20 @@ export default function JardinScreen() {
                     ]}
                   />
                   {vistaFlor}
-                </View>
+                  {rafagasParticulas
+                    .filter((rafaga) => rafaga.plantId === id)
+                    .map((rafaga) => (
+                      <ParticulasFlor
+                        key={rafaga.id}
+                        accent={flor.accent || "#F5C842"}
+                        onComplete={() => retirarRafaga(rafaga.id)}
+                        style={{
+                          left: anchoPlanta / 2,
+                          top: altoFlor * 0.32,
+                        }}
+                      />
+                    ))}
+                </Pressable>
               );
             })}
             {DEBUG_GRID ? (
@@ -554,6 +598,7 @@ export default function JardinScreen() {
         {dialogoPlantacionVisible ? (
           <View pointerEvents="box-none" style={styles.plantDialogLayer}>
             <View accessibilityViewIsModal style={styles.plantDialog}>
+              <LogoDialogo />
               <Text style={styles.plantDialogTitle}>
                 PLANTAR {(tituloPlantaPendiente ?? "FLOR").toUpperCase()}
               </Text>

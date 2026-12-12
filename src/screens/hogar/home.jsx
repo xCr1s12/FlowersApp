@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 import Aviso from "../../components/Aviso";
 import useAppData from "../../context/AppDataContext";
 import SpriteAnimado from "../../components/SpriteAnimado";
+import { getGrowthFrameIndex } from "../../constants/crecimiento";
 
 const MACETA = require("../../assets/maceta/maceta_32x32.png");
 const PIXELATED_STYLE =
@@ -41,6 +42,10 @@ export default function HomeScreen() {
             title: keepsake.titleSnapshot,
             location: keepsake.location,
             favorite: keepsake.favorite === true,
+            growthStage: keepsake.growthStage,
+            growthSpriteSheet: flower?.growthSpriteUrl
+              ? { uri: flower.growthSpriteUrl, width: 1024, height: 512 }
+              : undefined,
             image: flower?.imageUrl ? { uri: flower.imageUrl } : undefined,
             imageResizeMode: flower?.imageResizeMode ?? "contain",
             accent: flower?.accentColor,
@@ -70,6 +75,7 @@ export default function HomeScreen() {
         {anchoEscena > 0
           ? recuerdosHogar.map((recuerdo, index) => {
               const cantidad = recuerdosHogar.length;
+              const indiceFase = getGrowthFrameIndex(recuerdo.growthStage);
               const anchoPlanta = Math.min(
                 anchoEscena * 0.13,
                 (anchoEscena * 0.58) / cantidad,
@@ -92,20 +98,19 @@ export default function HomeScreen() {
                     },
                   ]}
                 >
-                  {recuerdo.spriteSheet ? (
+                  {recuerdo.growthSpriteSheet ? (
                     <SpriteAnimado
-                      source={recuerdo.spriteSheet}
+                      source={recuerdo.growthSpriteSheet}
                       columnas={4}
                       filas={2}
                       totalFrames={8}
-                      inicio={0}
-                      fin={7}
+                      inicio={indiceFase}
+                      fin={indiceFase}
                       fps={8}
-                      loop
-                      pausaEntre={[5000, 12000]}
-                      retraso={[1800, 6500]}
-                      frameAntes={7}
-                      frameDespues={7}
+                      loop={false}
+                      frameAntes={indiceFase}
+                      frameDespues={indiceFase}
+                      reproduciendo={false}
                       escala={anchoPlanta / 256}
                       accessibilityLabel={`${recuerdo.title ?? "Flor"} en el hogar`}
                       style={styles.flower}

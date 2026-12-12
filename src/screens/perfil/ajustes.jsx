@@ -192,6 +192,10 @@ export default function AjustesScreen() {
                 onPress={() => router.push("/perfil/idioma")}
               />
               <LinkRow
+                label="CAMBIAR CONTRASEÑA"
+                onPress={() => router.push("/perfil/cambiar-contrasena")}
+              />
+              <LinkRow
                 label="TÉRMINOS Y PRIVACIDAD"
                 onPress={() => router.push("/perfil/terminosYprivacidad")}
               />

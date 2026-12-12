@@ -9,6 +9,7 @@ export const Colores = {
   verdeDeshabilitado: "#92B96F",
   verdeOscuro: "#4E7A33",
   dorado: "#F2B441",
+  plata: "#C0C0C0",
   navInactivo: "#E9CFA0",
   aviso: "#C8452D",
   terracota: "#C07A45",

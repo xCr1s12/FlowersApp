@@ -69,6 +69,19 @@ export default function PerfilScreen() {
     : likesRecibidos === null
       ? "—"
       : String(likesRecibidos);
+  const rankingValue =
+    usuario?.ranking ?? usuario?.rank ?? usuario?.posicion ?? usuario?.position;
+  const rankingCountLabel = Number.isFinite(Number(rankingValue)) && Number(rankingValue) > 0
+    ? `#${Number(rankingValue)}`
+    : "#-";
+  const amigosValue =
+    usuario?.friendsCount ??
+    usuario?.friendCount ??
+    usuario?.amigos ??
+    (Array.isArray(usuario?.friends) ? usuario.friends.length : 0);
+  const amigosCountLabel = Number.isFinite(Number(amigosValue))
+    ? String(Number(amigosValue))
+    : "—";
   const username = usuario?.username ?? "";
   const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
   const Avatar = avatars[(usuario?.avatarId ?? 1) - 1] ?? Avatar1;
@@ -141,18 +154,34 @@ export default function PerfilScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
+        <View style={styles.statsContainer}>
+          <View style={[styles.statCard, styles.statCardLarge]}>
             <Text style={styles.statValue}>{memoryCountLabel}</Text>
             <Text style={styles.statLabel}>RECUERDOS</Text>
           </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{gardenCountLabel}</Text>
-            <Text style={styles.statLabel}>EN JARDÍN</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{likesCountLabel}</Text>
-            <Text style={styles.statLabel}>ME GUSTAS</Text>
+          <View style={styles.statsRow}>
+            <View style={styles.statCard}>
+              <Text style={styles.statValue}>{gardenCountLabel}</Text>
+              <Text style={styles.statLabel}>EN JARDÍN</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={styles.statValue}>{likesCountLabel}</Text>
+              <Text style={styles.statLabel}>ME GUSTAS</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={styles.statValue}>{rankingCountLabel}</Text>
+              <Text style={styles.statLabel}>RANKING</Text>
+            </View>
+            <Pressable
+              accessibilityLabel={`${amigosCountLabel} amigos`}
+              accessibilityRole="button"
+              className="active:opacity-[0.85]"
+              onPress={() => router.push("/perfil/friendsList")}
+              style={styles.statCard}
+            >
+              <Text style={styles.statValue}>{amigosCountLabel}</Text>
+              <Text style={styles.statLabel}>AMIGOS</Text>
+            </Pressable>
           </View>
         </View>
         {errorLikes ? (
@@ -329,11 +358,15 @@ const styles = StyleSheet.create({
     ...EstilosTexto.boton,
     color: Colores.marronOscuro,
   },
+  statsContainer: {
+    alignSelf: "stretch",
+    gap: 6,
+    marginTop: 12,
+  },
   statsRow: {
     alignSelf: "stretch",
     flexDirection: "row",
     gap: 6,
-    marginTop: 12,
   },
   statCard: {
     alignItems: "center",
@@ -344,6 +377,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     minHeight: 54,
+  },
+  statCardLarge: {
+    minHeight: 68,
   },
   statValue: {
     ...EstilosTexto.subtitulo,

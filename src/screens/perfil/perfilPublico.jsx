@@ -1,0 +1,709 @@
+import React, { useEffect, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLocalSearchParams, useRouter } from "expo-router";
+
+import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
+import Avatar2 from "../../assets/iconos-svg/sprites/avatar-2.svg";
+import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
+import Avatar4 from "../../assets/iconos-svg/sprites/avatar-4.svg";
+import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
+import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
+import ComunidadIcon from "../../assets/iconos-svg/navegacion/comunidad.svg";
+import HogarIcon from "../../assets/iconos-svg/navegacion/hogar.svg";
+import InventarioIcon from "../../assets/iconos-svg/navegacion/inventario.svg";
+import JardinIcon from "../../assets/iconos-svg/navegacion/jardin.svg";
+import PerfilIcon from "../../assets/iconos-svg/navegacion/perfil.svg";
+import AmigoIcon from "../../assets/iconos-svg/decorativos/Amigo.svg";
+import AmigosIcon from "../../assets/iconos-svg/amigos.svg";
+import CorazonIcon from "../../assets/iconos-svg/decorativos/Corazon.svg";
+import NivelIcon from "../../assets/iconos-svg/decorativos/Nivel.svg";
+import RecuerdosIcon from "../../assets/iconos-svg/decorativos/Recuerdos.svg";
+import TrofeoIcon from "../../assets/iconos-svg/decorativos/Trofeo.svg";
+import XIcon from "../../assets/iconos-svg/formularios/x.svg";
+import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
+import Aviso from "../../components/Aviso";
+import BackButton from "../../components/navigation/BackButton";
+import { Colores, EstilosTexto } from "../../constants/tema";
+import { getAuthSession } from "../../data/sessionStorage";
+import useLikeUsuario from "../../hooks/useLikeUsuario";
+
+const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
+
+const tabs = [
+  { label: "Inventario", route: "/(tabs)/inventario", Icon: InventarioIcon },
+  { label: "Jardín", route: "/(tabs)/jardin", Icon: JardinIcon },
+  { label: "Hogar", route: "/(tabs)", Icon: HogarIcon },
+  { label: "Perfil", route: "/(tabs)/perfil", Icon: PerfilIcon },
+  { label: "Comunidad", route: "/(tabs)/comunidad", Icon: ComunidadIcon },
+];
+
+const getStringParam = (param) => (typeof param === "string" ? param : "");
+const normalizeUsername = (username) =>
+  typeof username === "string" ? username.trim().toLocaleLowerCase() : "";
+
+function ProfileTabs({ router }) {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View style={styles.tabsContainer}>
+      <View style={styles.tabsTopBorder} />
+      <View style={styles.tabsHighlight} />
+      <View
+        style={[
+          styles.tabs,
+          { paddingBottom: Math.max(insets.bottom, 8) },
+        ]}
+      >
+        {tabs.map(({ label, route, Icon }, index) => {
+          const active = index === tabs.length - 1;
+          return (
+            <Pressable
+              key={route}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityState={active ? { selected: true } : {}}
+              onPress={() => router.navigate(route)}
+              className="active:opacity-[0.85]"
+              style={styles.tabWrapper}
+            >
+              <View style={[styles.tab, active && styles.activeTab]}>
+                <Icon width={32} height={32} opacity={active ? 1 : 0.8} />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.tabLabel,
+                    { color: active ? "#FFF3D6" : "#E8D0A0" },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function StatCard({ Icon, value, label, backgroundColor }) {
+  return (
+    <View style={[styles.statCard, backgroundColor && { backgroundColor }]}>
+      <Icon width={23} height={23} />
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+export default function PerfilPublicoScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams();
+  const [solicitudEnviada, setSolicitudEnviada] = useState(false);
+  const [estadoAvisoSolicitud, setEstadoAvisoSolicitud] = useState(null);
+  const [identidad, setIdentidad] = useState({
+    loading: true,
+    userId: null,
+    username: "",
+    error: null,
+  });
+  const userId = getStringParam(params.id);
+  const nombre = getStringParam(params.nombre);
+  const descripcion = getStringParam(params.descripcion);
+  const posicion = Number(getStringParam(params.posicion));
+  const avatarId = Number(getStringParam(params.avatarId));
+  const recuerdos = getStringParam(params.recuerdos);
+  const nivel = getStringParam(params.nivel);
+  const amigosParam = Number(getStringParam(params.amigos));
+  const amigos = Number.isFinite(amigosParam) && amigosParam >= 0
+    ? String(amigosParam)
+    : "0";
+  const rankingBackgroundColor =
+    posicion === 1
+      ? Colores.dorado
+      : posicion === 2
+        ? Colores.plata
+        : posicion === 3
+          ? Colores.terracota
+          : Colores.superficie;
+  const Avatar = avatars[avatarId - 1] ?? Avatar1;
+  const perfilValido = Boolean(userId && nombre);
+  const esPerfilPropio =
+    identidad.userId === userId ||
+    (Boolean(identidad.username) &&
+      identidad.username === normalizeUsername(nombre));
+  const accionesDeshabilitadas =
+    identidad.loading || Boolean(identidad.error) || esPerfilPropio;
+
+  useEffect(() => {
+    let active = true;
+
+    const cargarIdentidad = async () => {
+      try {
+        const session = await getAuthSession();
+        if (active) {
+          setIdentidad({
+            loading: false,
+            userId: [
+              session?.user?.id,
+              session?.user?._id,
+              session?.user?.authUid,
+              session?.user?.uid,
+            ].find((id) => typeof id === "string") ?? null,
+            username: normalizeUsername(session?.user?.username),
+            error: null,
+          });
+        }
+      } catch (error) {
+        if (active) {
+          setIdentidad({
+            loading: false,
+            userId: null,
+            username: "",
+            error:
+              error instanceof Error
+                ? error.message
+                : "No se pudo verificar la identidad del perfil.",
+          });
+        }
+      }
+    };
+
+    void cargarIdentidad();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (
+      estadoAvisoSolicitud !== "enviada" &&
+      estadoAvisoSolicitud !== "cancelada"
+    ) {
+      return undefined;
+    }
+
+    const timeout = setTimeout(() => setEstadoAvisoSolicitud(null), 3500);
+    return () => clearTimeout(timeout);
+  }, [estadoAvisoSolicitud]);
+
+  const enviarSolicitud = () => {
+    setSolicitudEnviada(true);
+    setEstadoAvisoSolicitud("enviada");
+  };
+
+  const cancelarSolicitud = () => {
+    setSolicitudEnviada(false);
+    setEstadoAvisoSolicitud("cancelada");
+  };
+
+  const {
+    count: meGustaCount,
+    liked,
+    loading: likesLoading,
+    saving: likeSaving,
+    error: likesError,
+    ready: likesReady,
+    refresh: refreshLikes,
+    toggleLike,
+  } = useLikeUsuario(perfilValido ? userId : "");
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
+      <View style={styles.screen}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <BackButton
+            accessibilityLabel="Volver a la comunidad"
+            label="VOLVER A LA COMUNIDAD"
+            onPress={() => router.replace("/(tabs)/comunidad")}
+          />
+          <View style={styles.pageHeader}>
+            <Text style={styles.heading}>PERFIL</Text>
+            <DivisorDecorativo
+              width={218}
+              height={13}
+              style={styles.divider}
+            />
+          </View>
+
+          {perfilValido ? (
+            <>
+              <View style={styles.profileCard}>
+                <View style={styles.avatarFrame}>
+                  <Avatar width={64} height={64} />
+                </View>
+                <View style={styles.profileInfo}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {nombre.toUpperCase()}
+                  </Text>
+                  <Text style={styles.description} numberOfLines={1}>
+                    {descripcion || "Jardinera"}
+                  </Text>
+                  <View style={styles.likeCount}>
+                    <CorazonIcon width={21} height={21} />
+                    <Text style={styles.likeCountValue}>
+                      {meGustaCount === null
+                        ? "—"
+                        : meGustaCount.toLocaleString("es-CL")}
+                    </Text>
+                  </View>
+                  <Text style={styles.receivedLabel}>ME GUSTA RECIBIDOS</Text>
+                </View>
+              </View>
+
+              <View style={styles.statsRow}>
+                <StatCard
+                  Icon={TrofeoIcon}
+                  value={
+                    Number.isFinite(posicion) && posicion > 0
+                      ? `#${posicion}`
+                      : "#—"
+                  }
+                  label="RANKING"
+                  backgroundColor={rankingBackgroundColor}
+                />
+                <StatCard
+                  Icon={RecuerdosIcon}
+                  value={recuerdos || "—"}
+                  label="RECUERDOS"
+                />
+                <StatCard
+                  Icon={NivelIcon}
+                  value={nivel || "—"}
+                  label="NIVEL"
+                />
+                <StatCard
+                  Icon={AmigosIcon}
+                  value={amigos}
+                  label="AMIGOS"
+                />
+              </View>
+
+              <View style={styles.actions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    likesLoading || likeSaving
+                      ? "Cargando"
+                      : !likesReady && likesError
+                        ? "Reintentar"
+                        : liked
+                          ? "Te gusta"
+                          : "Me gusta"
+                  }
+                  accessibilityState={{
+                    disabled:
+                      accionesDeshabilitadas ||
+                      likesLoading ||
+                      likeSaving ||
+                      (!likesReady && !likesError),
+                  }}
+                  onPress={likesReady ? toggleLike : refreshLikes}
+                  disabled={
+                    accionesDeshabilitadas ||
+                    likesLoading ||
+                    likeSaving ||
+                    (!likesReady && !likesError)
+                  }
+                  className="active:opacity-[0.85]"
+                  style={[
+                    styles.likeButton,
+                    accionesDeshabilitadas && styles.disabledAction,
+                  ]}
+                >
+                  <CorazonIcon width={20} height={20} />
+                  <Text style={styles.likeButtonText}>
+                    {likesLoading || likeSaving
+                      ? "CARGANDO..."
+                      : !likesReady && likesError
+                        ? "REINTENTAR"
+                        : liked
+                          ? "TE GUSTA"
+                          : "ME GUSTA"}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    solicitudEnviada
+                      ? "Cancelar solicitud de amistad"
+                      : "Enviar solicitud de amistad"
+                  }
+                  accessibilityState={{ disabled: accionesDeshabilitadas }}
+                  onPress={() => {
+                    if (solicitudEnviada) {
+                      cancelarSolicitud();
+                    } else {
+                      setEstadoAvisoSolicitud("confirmacion");
+                    }
+                  }}
+                  disabled={accionesDeshabilitadas}
+                  className="active:opacity-[0.85]"
+                  style={[
+                    styles.friendButton,
+                    accionesDeshabilitadas && styles.disabledAction,
+                  ]}
+                >
+                  {solicitudEnviada ? (
+                    <XIcon width={16} height={16} />
+                  ) : (
+                    <AmigoIcon width={20} height={20} />
+                  )}
+                  <Text style={styles.friendButtonText}>
+                    {solicitudEnviada
+                      ? "CANCELAR SOLICITUD"
+                      : "SOLICITAR"}
+                  </Text>
+                </Pressable>
+              </View>
+              {likesError ? (
+                <Text accessibilityLiveRegion="polite" style={styles.likeError}>
+                  {likesError}
+                </Text>
+              ) : null}
+              {identidad.error ? (
+                <Text accessibilityLiveRegion="polite" style={styles.likeError}>
+                  {identidad.error}
+                </Text>
+              ) : null}
+
+              <Text style={styles.gardenHeading}>
+                JARDÍN DE {nombre.toUpperCase()}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Ver jardín de ${nombre}`}
+                onPress={() => router.navigate("/(tabs)/jardin")}
+                className="active:opacity-[0.85]"
+                style={styles.gardenButton}
+              >
+                <JardinIcon width={20} height={20} />
+                <Text style={styles.gardenButtonText}>VER JARDÍN</Text>
+              </Pressable>
+            </>
+          ) : (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyText}>No encontramos este perfil.</Text>
+            </View>
+          )}
+        </ScrollView>
+        {estadoAvisoSolicitud ? (
+          <View
+            key={estadoAvisoSolicitud}
+            style={styles.noticeContainer}
+          >
+            <View style={styles.noticeCard}>
+              <Aviso
+                titulo={
+                  estadoAvisoSolicitud === "enviada"
+                    ? "Solicitud enviada"
+                    : estadoAvisoSolicitud === "cancelada"
+                      ? "Solicitud cancelada"
+                      : "Enviar solicitud"
+                }
+                cuerpo={
+                  estadoAvisoSolicitud === "enviada"
+                    ? `Se ha enviado una solicitud de amistad a ${nombre}.`
+                    : estadoAvisoSolicitud === "cancelada"
+                      ? `Se canceló la solicitud de amistad a ${nombre}.`
+                      : `¿Quieres enviar una solicitud de amistad a ${nombre}?`
+                }
+                botones={
+                  estadoAvisoSolicitud === "confirmacion"
+                    ? [
+                        {
+                          label: "ACEPTAR",
+                          onPress: enviarSolicitud,
+                        },
+                        {
+                          label: "CANCELAR",
+                          onPress: () => setEstadoAvisoSolicitud(null),
+                          variant: "neutral",
+                        },
+                      ]
+                    : []
+                }
+                persist={estadoAvisoSolicitud === "confirmacion"}
+              />
+            </View>
+          </View>
+        ) : null}
+        <ProfileTabs router={router} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: Colores.marronOscuro,
+  },
+  screen: {
+    flex: 1,
+    backgroundColor: Colores.fondo,
+  },
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: 28,
+    paddingTop: 12,
+    paddingBottom: 20,
+  },
+  pageHeader: {
+    alignItems: "center",
+    marginTop: 10,
+  },
+  heading: {
+    ...EstilosTexto.tituloPantalla,
+    color: Colores.marronOscuro,
+    fontSize: 17,
+    letterSpacing: 0.5,
+    textAlign: "center",
+  },
+  divider: {
+    alignSelf: "center",
+    marginTop: 6,
+  },
+  profileCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "stretch",
+    gap: 12,
+    backgroundColor: Colores.crema,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 4,
+    borderWidth: 2,
+    marginTop: 12,
+    padding: 14,
+  },
+  avatarFrame: {
+    width: 130,
+    height: 74,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colores.superficie,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 4,
+    borderWidth: 2,
+  },
+  profileInfo: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: "center",
+  },
+  name: {
+    ...EstilosTexto.subtitulo,
+    color: Colores.marronOscuro,
+    fontSize: 15,
+  },
+  description: {
+    ...EstilosTexto.meta,
+    color: Colores.marronTexto,
+    marginTop: 1,
+  },
+  likeCount: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  likeCountValue: {
+    ...EstilosTexto.subtitulo,
+    color: Colores.marronOscuro,
+    fontSize: 20,
+  },
+  receivedLabel: {
+    ...EstilosTexto.meta,
+    color: Colores.marronTexto,
+    fontSize: 9,
+  },
+  statsRow: {
+    flexDirection: "row",
+    alignSelf: "stretch",
+    gap: 7,
+    marginTop: 11,
+  },
+  statCard: {
+    flex: 1,
+    minWidth: 0,
+    height: 93,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colores.superficie,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 4,
+    borderWidth: 2,
+  },
+  statValue: {
+    ...EstilosTexto.subtitulo,
+    color: Colores.marronOscuro,
+    fontSize: 19,
+    marginTop: 1,
+  },
+  statLabel: {
+    ...EstilosTexto.meta,
+    color: Colores.marronTexto,
+    fontSize: 9,
+    marginTop: 1,
+  },
+  actions: {
+    flexDirection: "row",
+    alignSelf: "stretch",
+    gap: 9,
+    marginTop: 11,
+  },
+  likeButton: {
+    flex: 1,
+    minWidth: 0,
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    backgroundColor: Colores.crema,
+    borderWidth: 2,
+    borderColor: Colores.aviso,
+    borderRadius: 5,
+    paddingHorizontal: 6,
+  },
+  likeButtonText: {
+    ...EstilosTexto.boton,
+    color: Colores.aviso,
+    fontSize: 11,
+  },
+  friendButton: {
+    flex: 1,
+    minWidth: 0,
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#EBD0A1",
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 5,
+    paddingHorizontal: 6,
+  },
+  friendButtonText: {
+    ...EstilosTexto.boton,
+    color: Colores.marronTexto,
+    fontSize: 10,
+  },
+  disabledAction: {
+    opacity: 0.45,
+  },
+  likeError: {
+    ...EstilosTexto.meta,
+    color: Colores.aviso,
+    textAlign: "center",
+    marginTop: 6,
+  },
+  noticeContainer: {
+    position: "absolute",
+    top: 16,
+    left: 24,
+    right: 24,
+    zIndex: 11,
+    alignItems: "center",
+  },
+  noticeCard: {
+    width: "100%",
+    maxWidth: 340,
+  },
+  gardenHeading: {
+    ...EstilosTexto.cardTitulo,
+    color: Colores.marronTexto,
+    fontSize: 11,
+    marginTop: 18,
+  },
+  gardenButton: {
+    alignSelf: "stretch",
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: Colores.verde,
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 5,
+    marginTop: 7,
+  },
+  gardenButtonText: {
+    ...EstilosTexto.boton,
+    color: Colores.marronOscuro,
+    fontSize: 11,
+  },
+  emptyState: {
+    alignItems: "center",
+    alignSelf: "stretch",
+    backgroundColor: Colores.superficie,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 4,
+    borderWidth: 2,
+    marginTop: 14,
+    padding: 16,
+  },
+  emptyText: {
+    ...EstilosTexto.cuerpo,
+    color: Colores.marronOscuro,
+    textAlign: "center",
+  },
+  tabsContainer: {
+    backgroundColor: Colores.marronOscuro,
+  },
+  tabsTopBorder: {
+    height: 3,
+    backgroundColor: "#8F5F40",
+  },
+  tabsHighlight: {
+    height: 2,
+    backgroundColor: "#6E4631",
+  },
+  tabs: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
+    backgroundColor: Colores.marronOscuro,
+    paddingTop: 6,
+    paddingHorizontal: 6,
+  },
+  tabWrapper: {
+    flex: 1,
+    alignItems: "center",
+  },
+  tab: {
+    minWidth: 58,
+    paddingVertical: 5,
+    paddingHorizontal: 4,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    borderColor: "transparent",
+    borderRadius: 5,
+    borderWidth: 2,
+  },
+  activeTab: {
+    backgroundColor: "#5DA84B",
+    borderColor: "#2F6B2A",
+  },
+  tabLabel: {
+    ...EstilosTexto.meta,
+    fontSize: 10,
+    letterSpacing: 0.1,
+  },
+});

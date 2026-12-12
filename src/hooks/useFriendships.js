@@ -160,15 +160,16 @@ export default function useFriendships(
     [mutate, withSession],
   );
   const removeFriend = useCallback(
-    async (friend) => {
-      const friendshipId =
-        friend?.friendshipId ?? friend?.relationshipId ?? friend?._id;
+    async (friendshipId) => {
       setSaving(true);
       setError(null);
       try {
-        if (!friendshipId) {
+        if (
+          typeof friendshipId !== "string" ||
+          !/^[0-9a-fA-F]{24}$/.test(friendshipId)
+        ) {
           throw new Error(
-            "El backend no incluye el identificador de amistad necesario para eliminarla.",
+            "El identificador de amistad no es válido.",
           );
         }
         await withSession((token) =>

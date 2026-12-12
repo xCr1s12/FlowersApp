@@ -12,7 +12,7 @@ import {
 
 export default function useConversations(
   conversationId,
-  { loadOnMount = true } = {},
+  { loadOnMount = true, limit = 20 } = {},
 ) {
   const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -37,7 +37,7 @@ export default function useConversations(
     setError(null);
     try {
       const result = await withSession((session) =>
-        listConversationsWithApi(session.token),
+        listConversationsWithApi(session.token, { limit }),
       );
       setConversations(result.conversations);
       setPage(result.page);
@@ -53,7 +53,7 @@ export default function useConversations(
     } finally {
       setLoading(false);
     }
-  }, [conversationId, withSession]);
+  }, [conversationId, limit, withSession]);
 
   const loadMoreConversations = useCallback(async () => {
     if (conversationId || !hasMore || loadingMore) return [];
@@ -62,7 +62,7 @@ export default function useConversations(
     try {
       const nextPage = page + 1;
       const result = await withSession((session) =>
-        listConversationsWithApi(session.token, { page: nextPage }),
+        listConversationsWithApi(session.token, { page: nextPage, limit }),
       );
       setConversations((current) => [...current, ...result.conversations]);
       setPage(result.page);
@@ -78,7 +78,7 @@ export default function useConversations(
     } finally {
       setLoadingMore(false);
     }
-  }, [conversationId, hasMore, loadingMore, page, withSession]);
+  }, [conversationId, hasMore, limit, loadingMore, page, withSession]);
 
   const loadMessages = useCallback(async () => {
     if (!conversationId) {

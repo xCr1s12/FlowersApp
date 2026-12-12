@@ -9,7 +9,7 @@ import {
   registerPushTokenWithApi,
 } from "../services/communityApi";
 
-export default function useNotifications() {
+export default function useNotifications({ loadOnMount = true } = {}) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -45,6 +45,7 @@ export default function useNotifications() {
   }, [withSession]);
 
   useEffect(() => {
+    if (!loadOnMount) return undefined;
     let active = true;
     const loadNotifications = async () => {
       try {
@@ -57,7 +58,7 @@ export default function useNotifications() {
     return () => {
       active = false;
     };
-  }, [load]);
+  }, [load, loadOnMount]);
 
   const markRead = useCallback(
     async (notificationId) => {

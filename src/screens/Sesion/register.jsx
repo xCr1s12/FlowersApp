@@ -18,7 +18,6 @@ import { useRouter } from "expo-router";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import Check from "../../assets/iconos-svg/formularios/check.svg";
 import CheckBlanco from "../../assets/iconos-svg/formularios/check-blanco.svg";
-import DestelloInventario from "../../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import NoDisponible from "../../assets/iconos-svg/formularios/no-disponible.svg";
 import Ojo from "../../assets/iconos-svg/formularios/ojo.svg";
@@ -26,6 +25,7 @@ import OjoCerrado from "../../assets/iconos-svg/formularios/ojo-cerrado.svg";
 import Button from "../../components/Button";
 import PasswordStrength from "../../components/PasswordStrength";
 import BackButton from "../../components/navigation/BackButton";
+import DestellosAnimados from "../../components/DestellosAnimados";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import {
   saveAuthSession,
@@ -159,14 +159,7 @@ export default function RegisterScreen() {
             behavior={Platform.OS === "ios" ? "padding" : undefined}
           >
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              {destellosGrandes.map((position, index) => (
-                <DestelloInventario
-                  key={`large-${index}`}
-                  width={10}
-                  height={10}
-                  style={{ ...position, position: "absolute" }}
-                />
-              ))}
+              <DestellosAnimados positions={destellosGrandes} />
             </View>
             <ScrollView
               className="flex-1 w-full"

@@ -5,16 +5,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import Animated, { SlideInUp } from "react-native-reanimated";
 
-import DestelloInventario from "../../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import ScanIcon from "../../assets/iconos-svg/navegacion/escaner.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import Aviso from "../../components/Aviso";
+import DestellosAnimados from "../../components/DestellosAnimados";
 import InvList from "../../components/invList";
 import useInventario from "../../hooks/useInventario";
 
 const filtros = ["Todas", "Recientes", "Favoritos"];
 const entradaAvisoError = SlideInUp.duration(650);
+const TAMANO_DESTELLO = 7;
 
 const destellosGrandes = [
   { top: "29%", left: "48%" },
@@ -128,17 +129,15 @@ export default function InventarioScreen() {
       <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
 
       <View style={styles.screen}>
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {destellosGrandes.map((position, index) => (
-            <DestelloInventario
-              key={`large-${index}`}
-              width={10}
-              height={10}
-              style={{ ...position, position: "absolute" }}
-            />
-          ))}
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, styles.sparkleOverlay]}
+        >
+          <DestellosAnimados
+            positions={destellosGrandes}
+            size={TAMANO_DESTELLO}
+          />
         </View>
-
         <View style={styles.listLayer}>
           <InvList
             data={cardsVisibles}
@@ -199,6 +198,9 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: "hidden",
     backgroundColor: Colores.fondo,
+  },
+  sparkleOverlay: {
+    zIndex: 0,
   },
   listLayer: {
     flex: 1,

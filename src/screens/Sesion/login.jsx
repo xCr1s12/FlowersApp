@@ -17,10 +17,11 @@ import { useRouter } from "expo-router";
 
 import StatusBarBackground from "../../components/StatusBarBackground";
 import Ojo from "../../assets/iconos-svg/formularios/ojo.svg";
+import OjoCerrado from "../../assets/iconos-svg/formularios/ojo-cerrado.svg";
 import CheckBlanco from "../../assets/iconos-svg/formularios/check-blanco.svg";
-import DestelloInventario from "../../assets/iconos-svg/inventario-y-jardin/destello-inventario-1.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
+import DestellosAnimados from "../../components/DestellosAnimados";
 import {
   clearAuthSession,
   getAuthSession,
@@ -154,14 +155,7 @@ export default function LoginScreen() {
             behavior={Platform.OS === "ios" ? "padding" : undefined}
           >
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              {destellosLogin.map((position, index) => (
-                <DestelloInventario
-                  key={`login-sparkle-${index}`}
-                  width={10}
-                  height={10}
-                  style={{ ...position, position: "absolute" }}
-                />
-              ))}
+              <DestellosAnimados positions={destellosLogin} />
             </View>
             <ScrollView
               contentContainerStyle={styles.content}
@@ -238,7 +232,11 @@ export default function LoginScreen() {
                 onPress={() => setMostrarContrasena((visible) => !visible)}
                 className="h-full w-10 items-center justify-center active:opacity-[0.85]"
               >
-                <Ojo width={18} height={18} />
+                {mostrarContrasena ? (
+                  <Ojo width={24} height={24} />
+                ) : (
+                  <OjoCerrado width={24} height={24} />
+                )}
               </Pressable>
             </View>
 

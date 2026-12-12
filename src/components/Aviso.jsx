@@ -1,7 +1,13 @@
+import { useEffect, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
+import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
 
 import Button from "./Button";
 import { Colores, EstilosTexto } from "../constants/tema";
+
+const DURACION_AVISO = 5000;
+const entradaAviso = SlideInUp.duration(650);
+const salidaAviso = SlideOutUp.duration(300);
 
 export default function Aviso({
   titulo,
@@ -9,9 +15,30 @@ export default function Aviso({
   imagen,
   botones = [],
   accessibilityLabelImagen,
+  persist = false,
 }) {
+  const [avisoDescartado, setAvisoDescartado] = useState(null);
+  const claveAviso = JSON.stringify([titulo, cuerpo]);
+  const visible = persist || avisoDescartado !== claveAviso;
+
+  useEffect(() => {
+    if (persist) return undefined;
+
+    const timeout = setTimeout(
+      () => setAvisoDescartado(claveAviso),
+      DURACION_AVISO,
+    );
+    return () => clearTimeout(timeout);
+  }, [claveAviso, persist]);
+
+  if (!visible) return null;
+
   return (
-    <View style={styles.container}>
+    <Animated.View
+      entering={entradaAviso}
+      exiting={salidaAviso}
+      style={styles.container}
+    >
       {imagen ? (
         <Image
           accessibilityLabel={accessibilityLabelImagen}
@@ -37,7 +64,7 @@ export default function Aviso({
           ))}
         </View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 

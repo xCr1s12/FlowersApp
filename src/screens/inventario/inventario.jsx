@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import Animated, { SlideInUp } from "react-native-reanimated";
 
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import ScanIcon from "../../assets/iconos-svg/navegacion/escaner.svg";
@@ -14,7 +13,6 @@ import InvList from "../../components/invList";
 import useInventario from "../../hooks/useInventario";
 
 const filtros = ["Todas", "Recientes", "Favoritos"];
-const entradaAvisoError = SlideInUp.duration(650);
 const TAMANO_DESTELLO = 7;
 
 const destellosGrandes = [
@@ -162,10 +160,7 @@ export default function InventarioScreen() {
           <ScanIcon width={32} height={32} />
         </Pressable>
         {error && errorDescartado !== error ? (
-          <Animated.View
-            entering={entradaAvisoError}
-            style={styles.errorNoticeContainer}
-          >
+          <View style={styles.errorNoticeContainer}>
             <Aviso
               titulo="No se pudo cargar el inventario"
               cuerpo={error}
@@ -183,7 +178,7 @@ export default function InventarioScreen() {
                 },
               ]}
             />
-          </Animated.View>
+          </View>
         ) : null}
       </View>
     </SafeAreaView>

@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useFocusEffect, useRouter } from "expo-router";
-import Animated, { SlideInUp } from "react-native-reanimated";
 
 import Aviso from "../../components/Aviso";
 import StatusBarBackground from "../../components/StatusBarBackground";
@@ -21,8 +20,6 @@ const defaultPreferences = {
   soundsEnabled: true,
   ambienceEnabled: false,
 };
-const entradaAviso = SlideInUp.duration(650);
-
 function getErrorMessage(error) {
   return error instanceof Error ? error.message : "Inténtalo nuevamente.";
 }
@@ -209,10 +206,7 @@ export default function AjustesScreen() {
           <Text style={styles.version}>VERSIÓN 1.0.0</Text>
         </View>
       {notice ? (
-        <Animated.View
-          entering={entradaAviso}
-          style={styles.noticeContainer}
-        >
+        <View style={styles.noticeContainer}>
           <View style={styles.noticeCard}>
             <Aviso
               titulo={
@@ -238,7 +232,7 @@ export default function AjustesScreen() {
               ]}
             />
           </View>
-        </Animated.View>
+        </View>
       ) : null}
       </SafeAreaView>
       <StatusBarBackground />

@@ -12,7 +12,6 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import Animated, { SlideInUp } from "react-native-reanimated";
 import Svg, { Rect, Text as SvgText } from "react-native-svg";
 
 import Aviso from "../../components/Aviso";
@@ -42,8 +41,6 @@ import { getAuthSession } from "../../data/sessionStorage";
 import useAppData from "../../context/AppDataContext";
 import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
-let avisoJardinAnimado = false;
-const entradaAvisoJardin = SlideInUp.duration(650);
 const BACKGROUND_IMAGE = require("../../assets/fondo/Jardin.jpeg");
 const POT_IMAGE = require("../../assets/maceta/maceta_32x32.png");
 const SCENE_ASPECT = SCENE_WIDTH / SCENE_HEIGHT;
@@ -155,10 +152,6 @@ export default function JardinScreen() {
     width: 0,
     height: 0,
   });
-  const [animarAviso] = React.useState(
-    () => jardinVacio && !avisoJardinAnimado,
-  );
-
   const registrarTamanoDisponible = React.useCallback(
     ({ nativeEvent: { layout } }) => {
       setTamanoDisponible((actuales) =>
@@ -257,10 +250,6 @@ export default function JardinScreen() {
   };
 
   const plantarAleatoriamente = () => plantarEnCelda();
-
-  React.useEffect(() => {
-    if (animarAviso) avisoJardinAnimado = true;
-  }, [animarAviso]);
 
   const anchoEscena =
     tamanoDisponible.width > 0 && tamanoDisponible.height > 0
@@ -553,14 +542,12 @@ export default function JardinScreen() {
           </ImageBackground>
         ) : null}
         {jardinVacio && !dialogoPlantacionVisible ? (
-          <Animated.View
-            entering={animarAviso ? entradaAvisoJardin : undefined}
-            style={styles.noticeContainer}
-          >
+          <View style={styles.noticeContainer}>
             <View style={styles.noticeCard}>
               <Aviso
                 titulo="Tu jardín está vacío"
                 cuerpo="Planta flores desde tu inventario para verlas crecer aquí."
+                persist
                 botones={[
                   {
                     label: "Ir al inventario",
@@ -569,7 +556,7 @@ export default function JardinScreen() {
                 ]}
               />
             </View>
-          </Animated.View>
+          </View>
         ) : null}
         {dialogoPlantacionVisible ? (
           <View pointerEvents="box-none" style={styles.plantDialogLayer}>

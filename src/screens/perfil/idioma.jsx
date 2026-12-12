@@ -9,7 +9,6 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useFocusEffect, useRouter } from "expo-router";
-import Animated, { SlideInUp } from "react-native-reanimated";
 
 import Aviso from "../../components/Aviso";
 import BackButton from "../../components/navigation/BackButton";
@@ -19,8 +18,6 @@ import { Colores, EstilosTexto } from "../../constants/tema";
 import { idiomas, useIdioma } from "../../context/IdiomaContext";
 import { getAuthSession, updateAuthSession } from "../../data/sessionStorage";
 import useAuthApi from "../../hooks/useAuthApi";
-
-const entradaAviso = SlideInUp.duration(650);
 
 function Bandera({ codigo }) {
   return (
@@ -217,10 +214,7 @@ export default function IdiomaScreen() {
           </Pressable>
         </ScrollView>
       {aviso ? (
-        <Animated.View
-          entering={entradaAviso}
-          style={styles.noticeContainer}
-        >
+        <View style={styles.noticeContainer}>
           <View style={styles.noticeCard}>
             <Aviso
               titulo="No se pudo guardar el idioma"
@@ -242,7 +236,7 @@ export default function IdiomaScreen() {
               ]}
             />
           </View>
-        </Animated.View>
+        </View>
       ) : null}
       </SafeAreaView>
       <StatusBarBackground />

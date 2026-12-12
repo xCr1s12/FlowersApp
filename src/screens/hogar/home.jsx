@@ -9,15 +9,11 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import Animated, { Easing, SlideInUp } from "react-native-reanimated";
 
 import Aviso from "../../components/Aviso";
 import useAppData from "../../context/AppDataContext";
 import SpriteAnimado from "../../components/SpriteAnimado";
 
-const entradaAvisoHogar = SlideInUp.duration(650).easing(
-  Easing.out(Easing.cubic),
-);
 const MACETA = require("../../assets/maceta/maceta_32x32.png");
 const PIXELATED_STYLE =
   Platform.OS === "web" ? { imageRendering: "pixelated" } : undefined;
@@ -162,15 +158,13 @@ export default function HomeScreen() {
           </View>
         ) : null}
         {mesaVacia ? (
-          <Animated.View
-            entering={entradaAvisoHogar}
-            style={styles.noticeContainer}
-          >
-            <View style={styles.noticeCard}>
-              <Aviso
-                titulo="Tu mesa está vacía"
-                cuerpo="Escanea el código de un amigo o elige una flor de tu inventario para ver recuerdos aquí."
-                botones={[
+        <View style={styles.noticeContainer}>
+          <View style={styles.noticeCard}>
+            <Aviso
+              titulo="Tu mesa está vacía"
+              cuerpo="Escanea el código de un amigo o elige una flor de tu inventario para ver recuerdos aquí."
+              persist
+              botones={[
                   {
                     label: "Escanear una flor",
                     onPress: () => router.push("/inventario/escaner"),
@@ -183,7 +177,7 @@ export default function HomeScreen() {
                 ]}
               />
             </View>
-          </Animated.View>
+          </View>
         ) : null}
       </ImageBackground>
     </SafeAreaView>

@@ -26,7 +26,14 @@ import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import EnElJardinIcon from "../../assets/iconos-svg/inventario-y-jardin/en-el-jardin.svg";
 import MedallaIcon from "../../assets/iconos-svg/inventario-y-jardin/medalla.svg";
+import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
+import Avatar2 from "../../assets/iconos-svg/sprites/avatar-2.svg";
+import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
+import Avatar4 from "../../assets/iconos-svg/sprites/avatar-4.svg";
+import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
+import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
 import { getAuthSession } from "../../data/sessionStorage";
+import useAppData from "../../context/AppDataContext";
 import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -90,6 +97,30 @@ function obtenerImagenRemitente(imagen) {
   return null;
 }
 
+function tieneAvatarRemitente(avatarId) {
+  const id = Number(avatarId);
+  return Number.isInteger(id) && id >= 1 && id <= 6;
+}
+
+function AvatarRemitente({ avatarId }) {
+  switch (Number(avatarId)) {
+    case 1:
+      return <Avatar1 width={32} height={32} />;
+    case 2:
+      return <Avatar2 width={32} height={32} />;
+    case 3:
+      return <Avatar3 width={32} height={32} />;
+    case 4:
+      return <Avatar4 width={32} height={32} />;
+    case 5:
+      return <Avatar5 width={32} height={32} />;
+    case 6:
+      return <Avatar6 width={32} height={32} />;
+    default:
+      return null;
+  }
+}
+
 function BotonAccion({ label, destacado = false, onPress, disabled = false }) {
   return (
     <Pressable
@@ -113,6 +144,7 @@ function BotonAccion({ label, destacado = false, onPress, disabled = false }) {
 
 export default function CardDetailScreen() {
   const router = useRouter();
+  const { actualizarRecuerdo } = useAppData();
   const { moveKeepsake, setKeepsakeFavorite } = useKeepsakeApi();
   const { card: cardParam } = useLocalSearchParams();
   const serializedCard = Array.isArray(cardParam) ? cardParam[0] : cardParam;
@@ -120,6 +152,7 @@ export default function CardDetailScreen() {
   const remitente = obtenerRemitente(card);
   const mensaje = obtenerMensaje(card);
   const imagenRemitente = obtenerImagenRemitente(card?.senderImage);
+  const remitenteTieneAvatar = tieneAvatarRemitente(card?.senderAvatarId);
   const [accionEnCurso, setAccionEnCurso] = React.useState(false);
   const [ubicacionesCard, setUbicacionesCard] = React.useState(() => ({
     id: card?.id,
@@ -179,7 +212,12 @@ export default function CardDetailScreen() {
         return;
       }
 
-      await moveKeepsake(session.token, card.id, nuevaUbicacion);
+      const updatedKeepsake = await moveKeepsake(
+        session.token,
+        card.id,
+        nuevaUbicacion,
+      );
+      actualizarRecuerdo(updatedKeepsake, card.id);
       setUbicacionesCard({
         id: card.id,
         enHogar: nuevaUbicacion === "home",
@@ -211,7 +249,12 @@ export default function CardDetailScreen() {
         return;
       }
 
-      await setKeepsakeFavorite(session.token, card.id, nuevoFavorito);
+      const updatedKeepsake = await setKeepsakeFavorite(
+        session.token,
+        card.id,
+        nuevoFavorito,
+      );
+      actualizarRecuerdo(updatedKeepsake, card.id);
 
       setUbicacionesCard({
         id: card.id,
@@ -340,6 +383,10 @@ export default function CardDetailScreen() {
                           source={imagenRemitente}
                           style={styles.senderAvatar}
                         />
+                      ) : remitenteTieneAvatar ? (
+                        <View style={styles.senderAvatar}>
+                          <AvatarRemitente avatarId={card.senderAvatarId} />
+                        </View>
                       ) : (
                         <View style={styles.senderAvatar}>
                           <Text style={styles.senderInitial}>

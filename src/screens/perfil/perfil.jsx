@@ -14,63 +14,66 @@ import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decor
 import AjustesIcon from "../../assets/iconos-svg/formularios/ajustes.svg";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { clearAuthSession, getAuthSession } from "../../data/sessionStorage";
-import useKeepsakeApi from "../../hooks/useKeepsakeApi";
+import useAppData from "../../context/AppDataContext";
 import Button from "../../components/Button";
 
 
 export default function PerfilScreen() {
   const router = useRouter();
-  const { getKeepsakeStats } = useKeepsakeApi();
+  const {
+    recuerdos,
+    inicializado,
+    error,
+    likesRecibidos,
+    errorLikes,
+  } = useAppData();
   const [logoutDialogVisible, setLogoutDialogVisible] = React.useState(false);
-  const [user, setUser] = React.useState(null);
-  const [memoryCount, setMemoryCount] = React.useState(null);
-  const [gardenCount, setGardenCount] = React.useState(null);
+  const [usuario, setUsuario] = React.useState(null);
   useFocusEffect(
     React.useCallback(() => {
       let active = true;
 
-      const loadProfileStats = async () => {
-        setUser(null);
-        setMemoryCount(null);
-        setGardenCount(null);
+      const loadProfile = async () => {
+        let session;
         try {
-          const session = await getAuthSession();
-          if (!session) {
-            throw new Error("Inicia sesión para consultar tu perfil.");
-          }
-
-          const stats = await getKeepsakeStats(session.token);
+          session = await getAuthSession();
+        } catch (sessionError) {
           if (active) {
-            setUser(session.user);
-            setMemoryCount(stats.memoryCount);
-            setGardenCount(stats.gardenCount);
-          }
-        } catch (error) {
-          if (active) {
-            setUser(null);
-            setMemoryCount(null);
-            setGardenCount(null);
             Alert.alert(
               "No se pudo cargar el perfil",
-              error instanceof Error ? error.message : "Inténtalo nuevamente.",
+              sessionError instanceof Error
+                ? sessionError.message
+                : "Inténtalo nuevamente.",
             );
           }
+          return;
         }
+
+        if (!active) return;
+        setUsuario(session?.user ?? null);
       };
 
-      void loadProfileStats();
+      void loadProfile();
+
       return () => {
         active = false;
       };
-    }, [getKeepsakeStats]),
+    }, []),
   );
-  const username = user?.username ?? "—";
-  const memoryCountLabel = memoryCount === null ? "—" : String(memoryCount);
-  const gardenCountLabel = gardenCount === null ? "—" : String(gardenCount);
+  const memoryCountLabel = inicializado && !error ? String(recuerdos.length) : "";
+  const gardenCountLabel = inicializado && !error
+    ? String(recuerdos.filter((keepsake) => keepsake.location === "garden").length)
+    : "";
+  const likesCountLabel = !inicializado
+    ? ""
+    : likesRecibidos === null
+      ? "—"
+      : String(likesRecibidos);
+  const username = usuario?.username ?? "";
   const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
-  const Avatar = avatars[(user?.avatarId ?? 1) - 1] ?? Avatar1;
-  const totalXp = Number.isFinite(user?.progress?.xpTotal)
-    ? user.progress.xpTotal
+  const Avatar = avatars[(usuario?.avatarId ?? 1) - 1] ?? Avatar1;
+  const totalXp = Number.isFinite(usuario?.progress?.xpTotal)
+    ? usuario.progress.xpTotal
     : 0;
   const xpPerLevel = 200;
   const level = Math.floor(totalXp / xpPerLevel) + 1;
@@ -110,7 +113,7 @@ export default function PerfilScreen() {
 
           <Text style={styles.name}>{username.toUpperCase()}</Text>
           <Text style={styles.description}>
-            {user?.profileDescription ?? "—"}
+            {usuario?.profileDescription ?? ""}
           </Text>
 
           <View style={styles.levelRow}>
@@ -147,7 +150,16 @@ export default function PerfilScreen() {
             <Text style={styles.statValue}>{gardenCountLabel}</Text>
             <Text style={styles.statLabel}>EN JARDÍN</Text>
           </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{likesCountLabel}</Text>
+            <Text style={styles.statLabel}>ME GUSTAS</Text>
+          </View>
         </View>
+        {errorLikes ? (
+          <Text accessibilityLiveRegion="polite" style={styles.likesError}>
+            No se pudieron cargar los me gusta: {errorLikes}
+          </Text>
+        ) : null}
 
         <Pressable 
         accessibilityRole="button" 
@@ -342,6 +354,12 @@ const styles = StyleSheet.create({
     ...EstilosTexto.meta,
     color: Colores.marronTexto,
     marginTop: 2,
+  },
+  likesError: {
+    ...EstilosTexto.meta,
+    alignSelf: "stretch",
+    color: Colores.aviso,
+    marginTop: 6,
   },
   settingsRow: {
     alignItems: "center",

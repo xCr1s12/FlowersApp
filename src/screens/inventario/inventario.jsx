@@ -68,9 +68,9 @@ export default function InventarioScreen() {
   const [filtroActivo, setFiltroActivo] = useState("Todas");
   const {
     recuerdos,
-    cargando,
     refrescando,
     error,
+    inicializado,
     recargar,
   } = useInventario();
   const [errorDescartado, setErrorDescartado] = useState(null);
@@ -138,20 +138,20 @@ export default function InventarioScreen() {
           ))}
         </View>
 
-        <InvList
-          data={cardsVisibles}
-          listHeader={header}
-          loading={cargando}
-          refreshing={refrescando}
-          error={error}
-          onRefresh={reintentarCarga}
-          onCardPress={(card) =>
-            router.push({
-              pathname: "/inventario/card_detail",
-              params: { card: JSON.stringify(card) },
-            })
-          }
-        />
+        <View style={styles.listLayer}>
+          <InvList
+            data={cardsVisibles}
+            listHeader={header}
+            ready={inicializado}
+            error={error}
+            onCardPress={(card) =>
+              router.push({
+                pathname: "/inventario/card_detail",
+                params: { card: JSON.stringify(card) },
+              })
+            }
+          />
+        </View>
         {error && errorDescartado !== error ? (
           <Animated.View
             entering={entradaAvisoError}
@@ -189,6 +189,11 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: "hidden",
     backgroundColor: Colores.fondo,
+  },
+  listLayer: {
+    flex: 1,
+    zIndex: 1,
+    elevation: 1,
   },
   errorNoticeContainer: {
     position: "absolute",

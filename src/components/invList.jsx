@@ -1,7 +1,6 @@
 import React, { memo, useCallback } from 'react'
 import {
   FlatList,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -67,9 +66,8 @@ export default function InvList({
   listHeader,
   onCardPress,
   loading = false,
-  refreshing = false,
+  ready = true,
   error = null,
-  onRefresh,
 }) {
 
   const { width } = useWindowDimensions()
@@ -100,15 +98,6 @@ export default function InvList({
     ),
     [cardSize, onCardPress]
   ) 
-  const refreshControl = (
-    <RefreshControl
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-      colors={[Colores.verdeOscuro]}
-      tintColor={Colores.verdeOscuro}
-      progressBackgroundColor={Colores.crema}
-    />
-  )
   const header = (
     <>
       {listHeader}
@@ -117,7 +106,9 @@ export default function InvList({
 
   return (
     <View className="w-full flex-1">
-      {loading ? (
+      {!ready ? (
+        <View className="flex-1">{header}</View>
+      ) : loading ? (
         <FlatList
           data={SKELETON_ITEMS}
           renderItem={renderSkeleton}
@@ -125,10 +116,7 @@ export default function InvList({
           numColumns={2}
           columnWrapperStyle={styles.wrap}
           contentContainerStyle={styles.content}
-          refreshControl={refreshControl}
           ListHeaderComponent={header}
-          alwaysBounceVertical
-          overScrollMode="always"
           getItemLayout={(_, index) => ({
             length: rowHeight,
             offset: rowHeight * Math.floor(index / 2),
@@ -146,10 +134,7 @@ export default function InvList({
           numColumns={2}
           columnWrapperStyle={styles.wrap}
           contentContainerStyle={styles.content}
-          refreshControl={refreshControl}
           ListHeaderComponent={header}
-          alwaysBounceVertical
-          overScrollMode="always"
           getItemLayout={(_, index) => ({
             length: rowHeight,
             offset: rowHeight * Math.floor(index / 2),
@@ -162,9 +147,6 @@ export default function InvList({
       ) : (
         <ScrollView
           contentContainerStyle={styles.emptyScrollContent}
-          refreshControl={refreshControl}
-          alwaysBounceVertical
-          overScrollMode="always"
         >
           {listHeader}
           {error ? (

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   Image,
   ImageBackground,
@@ -8,91 +8,55 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import Animated, { Easing, SlideInUp } from "react-native-reanimated";
 
 import Aviso from "../../components/Aviso";
-import { getAuthSession } from "../../data/sessionStorage";
-import useKeepsakeApi from "../../hooks/useKeepsakeApi";
+import useAppData from "../../context/AppDataContext";
 import SpriteAnimado from "../../components/SpriteAnimado";
-import FlorEnLaMesa from "../../assets/iconos-svg/sprites/flor-en-la-mesa.svg";
 
 const entradaAvisoHogar = SlideInUp.duration(650).easing(
   Easing.out(Easing.cubic),
 );
-const FLOR_GENERICA = 46;
 const MACETA = require("../../assets/maceta/maceta_32x32.png");
 const PIXELATED_STYLE =
   Platform.OS === "web" ? { imageRendering: "pixelated" } : undefined;
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { listFlowers, listKeepsakes } = useKeepsakeApi();
-  const [recuerdosHogar, setRecuerdosHogar] = React.useState([]);
-  const [hogarCargado, setHogarCargado] = React.useState(false);
-  const [errorHogar, setErrorHogar] = React.useState("");
+  const { recuerdos, flores, inicializado, error, recargar } = useAppData();
+  const floresById = useMemo(
+    () => new Map(flores.map((flower) => [String(flower._id ?? flower.id), flower])),
+    [flores],
+  );
+  const recuerdosHogar = useMemo(
+    () =>
+      recuerdos
+        .filter((keepsake) => keepsake.location === "home")
+        .map((keepsake) => {
+          const flowerId =
+            typeof keepsake.flowerId === "object"
+              ? keepsake.flowerId?._id ?? keepsake.flowerId?.id
+              : keepsake.flowerId;
+          const flower = floresById.get(String(flowerId));
+
+          return {
+            id: keepsake._id ?? keepsake.id,
+            title: keepsake.titleSnapshot,
+            location: keepsake.location,
+            favorite: keepsake.favorite === true,
+            image: flower?.imageUrl ? { uri: flower.imageUrl } : undefined,
+            imageResizeMode: flower?.imageResizeMode ?? "contain",
+            accent: flower?.accentColor,
+          };
+        }),
+    [floresById, recuerdos],
+  );
+  const hogarCargado = inicializado;
+  const errorHogar = error ?? "";
   const [anchoEscena, setAnchoEscena] = React.useState(0);
-  const cargaId = React.useRef(0);
   const mesaVacia =
     hogarCargado && !errorHogar && recuerdosHogar.length === 0;
-
-  const cargarRecuerdos = React.useCallback(async () => {
-    const requestId = ++cargaId.current;
-    setErrorHogar("");
-
-    try {
-      const session = await getAuthSession();
-      if (!session) {
-        throw new Error("Inicia sesión para cargar los recuerdos del hogar.");
-      }
-
-      const [keepsakes, flowers] = await Promise.all([
-        listKeepsakes(session.token, { location: "home" }),
-        listFlowers(),
-      ]);
-      const flowersById = new Map(
-        flowers.map((flower) => [
-          String(flower._id ?? flower.id),
-          flower,
-        ]),
-      );
-      const memories = keepsakes.map((keepsake) => {
-        const flowerId =
-          typeof keepsake.flowerId === "object"
-            ? keepsake.flowerId?._id ?? keepsake.flowerId?.id
-            : keepsake.flowerId;
-        const flower = flowersById.get(String(flowerId));
-
-        return {
-          id: keepsake._id ?? keepsake.id,
-          title: keepsake.titleSnapshot,
-          location: keepsake.location,
-          favorite: keepsake.favorite === true,
-          image: flower?.imageUrl ? { uri: flower.imageUrl } : undefined,
-          imageResizeMode: flower?.imageResizeMode ?? "contain",
-          accent: flower?.accentColor,
-        };
-      });
-      if (cargaId.current === requestId) {
-        setRecuerdosHogar(memories);
-        setHogarCargado(true);
-      }
-    } catch (error) {
-      if (cargaId.current !== requestId) return;
-      setErrorHogar(
-        error instanceof Error ? error.message : "Inténtalo nuevamente.",
-      );
-    }
-  }, [listFlowers, listKeepsakes]);
-
-  useFocusEffect(
-    React.useCallback(() => {
-      void cargarRecuerdos();
-      return () => {
-        cargaId.current += 1;
-      };
-    }, [cargarRecuerdos]),
-  );
 
   return (
     <SafeAreaView className="flex-1 bg-[#4A2F21]" edges={["top"]}>
@@ -162,14 +126,7 @@ export default function HomeScreen() {
                         PIXELATED_STYLE,
                       ]}
                     />
-                  ) : (
-                    <FlorEnLaMesa
-                      width={FLOR_GENERICA}
-                      height={FLOR_GENERICA}
-                      accessibilityLabel={`${recuerdo.title ?? "Flor"} en el hogar`}
-                      style={styles.flower}
-                    />
-                  )}
+                  ) : null}
                   <Image
                     source={MACETA}
                     resizeMode="stretch"
@@ -197,7 +154,7 @@ export default function HomeScreen() {
                 botones={[
                   {
                     label: "Reintentar",
-                    onPress: () => void cargarRecuerdos(),
+                    onPress: () => void recargar(),
                   },
                 ]}
               />

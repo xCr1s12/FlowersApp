@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import BackButton from "../../components/navigation/BackButton";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
+import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 
 const terminos = [
@@ -47,6 +48,7 @@ export default function TerminosYPrivacidadScreen() {
   return (
     <View style={styles.screen}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <FondoDestellos />
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}

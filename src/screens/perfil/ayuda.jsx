@@ -19,6 +19,7 @@ import { useRouter } from "expo-router";
 
 import StatusBarBackground from "../../components/StatusBarBackground";
 import BackButton from "../../components/navigation/BackButton";
+import FondoDestellos from "../../components/FondoDestellos";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import {
   Colores,
@@ -77,6 +78,7 @@ export default function AyudaScreen() {
   return (
     <View style={styles.screen}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <FondoDestellos />
         <View style={styles.page}>
           <Animated.ScrollView
             ref={scrollRef}

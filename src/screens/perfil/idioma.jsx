@@ -13,6 +13,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import Aviso from "../../components/Aviso";
 import BackButton from "../../components/navigation/BackButton";
 import StatusBarBackground from "../../components/StatusBarBackground";
+import FondoDestellos from "../../components/FondoDestellos";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import { idiomas, useIdioma } from "../../context/IdiomaContext";
@@ -132,6 +133,7 @@ export default function IdiomaScreen() {
   return (
     <View style={styles.screen}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <FondoDestellos />
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}

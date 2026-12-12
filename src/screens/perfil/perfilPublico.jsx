@@ -24,19 +24,21 @@ import JardinIcon from "../../assets/iconos-svg/navegacion/jardin.svg";
 import PerfilIcon from "../../assets/iconos-svg/navegacion/perfil.svg";
 import AmigoIcon from "../../assets/iconos-svg/decorativos/Amigo.svg";
 import AmigosIcon from "../../assets/iconos-svg/amigos.svg";
-import CorazonIcon from "../../assets/iconos-svg/decorativos/Corazon.svg";
 import NivelIcon from "../../assets/iconos-svg/decorativos/Nivel.svg";
 import RecuerdosIcon from "../../assets/iconos-svg/decorativos/Recuerdos.svg";
 import TrofeoIcon from "../../assets/iconos-svg/decorativos/Trofeo.svg";
 import XIcon from "../../assets/iconos-svg/formularios/x.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import Aviso from "../../components/Aviso";
+import CorazonMeGustaAnimado from "../../components/CorazonMeGustaAnimado";
 import BackButton from "../../components/navigation/BackButton";
+import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useLikeUsuario from "../../hooks/useLikeUsuario";
 import useSessionUser from "../../hooks/useSessionUser";
 import useFriendships from "../../hooks/useFriendships";
 import useRankingPosition from "../../hooks/useRankingPosition";
+import usePublicUserStats from "../../hooks/usePublicUserStats";
 
 const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
 
@@ -119,19 +121,31 @@ export default function PerfilPublicoScreen() {
     error: identityError,
   } = useSessionUser();
   const {
+    friends,
+    loading: friendshipLoading,
     count: friendCount,
     error: friendshipError,
     sendRequest,
     cancelRequest,
   } = useFriendships(getStringParam(params.id), {
-    loadFriends: false,
+    loadCount: false,
+    loadFriends: true,
     loadPendingRequests: false,
   });
   const userId = getStringParam(params.id);
-  const nombre = getStringParam(params.nombre);
-  const descripcion = getStringParam(params.descripcion);
+  const routeName = getStringParam(params.nombre);
+  const {
+    data: publicProfile,
+    loading: publicStatsLoading,
+    error: publicStatsError,
+  } = usePublicUserStats(routeName);
+  const nombre = publicProfile?.user.username ?? routeName;
+  const descripcion =
+    publicProfile?.user.profileDescription ??
+    getStringParam(params.descripcion);
   const posicion = Number(getStringParam(params.posicion));
-  const avatarId = Number(getStringParam(params.avatarId));
+  const avatarId =
+    publicProfile?.user.avatarId ?? Number(getStringParam(params.avatarId));
   const recuerdos = getStringParam(params.recuerdos);
   const nivel = getStringParam(params.nivel);
   const amigosParam = Number(getStringParam(params.amigos));
@@ -149,13 +163,33 @@ export default function PerfilPublicoScreen() {
   const Avatar = avatars[avatarId - 1] ?? Avatar1;
   const { position: rankingData } = useRankingPosition(userId);
   const perfilValido = Boolean(userId && nombre);
+  const publicStats = publicProfile?.stats;
   const esPerfilPropio =
     (ownUser?.id ?? ownUser?._id) === userId ||
     (Boolean(ownUser?.username) &&
       normalizeUsername(ownUser.username) === normalizeUsername(nombre));
   const accionesDeshabilitadas =
     identityLoading || Boolean(identityError) || esPerfilPropio;
-  const friendsCountLabel = friendCount === null ? amigos : String(friendCount);
+  const esAmigo = friends.some(
+    (friend) => String(friend.userId) === String(ownUser?.id ?? ownUser?._id),
+  );
+  const solicitudAmistadDeshabilitada =
+    accionesDeshabilitadas || friendshipLoading || esAmigo;
+  const friendsCountLabel =
+    publicStats?.friends === undefined
+      ? friendCount === null
+        ? amigos
+        : String(friendCount)
+      : String(publicStats.friends);
+  const keepsakeCountLabel =
+    publicStats?.keepsakes?.total === undefined
+      ? recuerdos || "—"
+      : String(publicStats.keepsakes.total);
+  const levelLabel =
+    publicStats?.progress?.level === undefined
+      ? nivel || "—"
+      : String(publicStats.progress.level);
+  const gardenPreview = publicStats?.keepsakes?.garden ?? [];
 
   useEffect(() => {
     if (
@@ -219,11 +253,16 @@ export default function PerfilPublicoScreen() {
     refresh: refreshLikes,
     toggleLike,
   } = useLikeUsuario(perfilValido ? userId : "");
+  const likeCountLabel =
+    meGustaCount === null
+      ? publicStats?.likesReceived?.toLocaleString("es-CL") ?? "—"
+      : meGustaCount.toLocaleString("es-CL");
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
       <View style={styles.screen}>
+        <FondoDestellos />
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
@@ -256,11 +295,9 @@ export default function PerfilPublicoScreen() {
                     {descripcion || "Jardinera"}
                   </Text>
                   <View style={styles.likeCount}>
-                    <CorazonIcon width={21} height={21} />
+                    <CorazonMeGustaAnimado liked={liked} size={21} />
                     <Text style={styles.likeCountValue}>
-                      {meGustaCount === null
-                        ? "—"
-                        : meGustaCount.toLocaleString("es-CL")}
+                      {likeCountLabel}
                     </Text>
                   </View>
                   <Text style={styles.receivedLabel}>ME GUSTA RECIBIDOS</Text>
@@ -281,12 +318,12 @@ export default function PerfilPublicoScreen() {
                 />
                 <StatCard
                   Icon={RecuerdosIcon}
-                  value={recuerdos || "—"}
+                  value={keepsakeCountLabel}
                   label="RECUERDOS"
                 />
                 <StatCard
                   Icon={NivelIcon}
-                  value={nivel || "—"}
+                  value={levelLabel}
                   label="NIVEL"
                 />
                 <StatCard
@@ -328,7 +365,7 @@ export default function PerfilPublicoScreen() {
                     accionesDeshabilitadas && styles.disabledAction,
                   ]}
                 >
-                  <CorazonIcon width={20} height={20} />
+                  <CorazonMeGustaAnimado liked={liked} size={20} />
                   <Text style={styles.likeButtonText}>
                     {likesLoading || likeSaving
                       ? "CARGANDO..."
@@ -342,32 +379,43 @@ export default function PerfilPublicoScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={
-                    solicitudEnviada
+                    esAmigo
+                      ? "Amigos"
+                      : solicitudEnviada
                       ? "Cancelar solicitud de amistad"
                       : "Enviar solicitud de amistad"
                   }
-                  accessibilityState={{ disabled: accionesDeshabilitadas }}
+                  accessibilityState={{
+                    disabled: solicitudAmistadDeshabilitada,
+                  }}
                   onPress={() => {
+                    if (esAmigo) return;
                     if (solicitudEnviada) {
                       void cancelarSolicitud();
                     } else {
                       setEstadoAvisoSolicitud("confirmacion");
                     }
                   }}
-                  disabled={accionesDeshabilitadas}
+                  disabled={solicitudAmistadDeshabilitada}
                   className="active:opacity-[0.85]"
                   style={[
                     styles.friendButton,
                     accionesDeshabilitadas && styles.disabledAction,
                   ]}
                 >
-                  {solicitudEnviada ? (
+                  {esAmigo ? (
+                    <AmigosIcon width={20} height={20} />
+                  ) : solicitudEnviada ? (
                     <XIcon width={16} height={16} />
                   ) : (
                     <AmigoIcon width={20} height={20} />
                   )}
                   <Text style={styles.friendButtonText}>
-                    {solicitudEnviada
+                    {friendshipLoading
+                      ? "CARGANDO..."
+                      : esAmigo
+                        ? "AMIGOS"
+                        : solicitudEnviada
                       ? "CANCELAR SOLICITUD"
                       : "SOLICITAR"}
                   </Text>
@@ -388,10 +436,37 @@ export default function PerfilPublicoScreen() {
                   {friendshipError}
                 </Text>
               ) : null}
+              {publicStatsError ? (
+                <Text accessibilityLiveRegion="polite" style={styles.likeError}>
+                  {publicStatsError}
+                </Text>
+              ) : null}
 
               <Text style={styles.gardenHeading}>
                 JARDÍN DE {nombre.toUpperCase()}
               </Text>
+              {publicStatsLoading ? (
+                <Text style={styles.gardenPreviewEmpty}>
+                  Cargando jardín...
+                </Text>
+              ) : gardenPreview.length > 0 ? (
+                <View style={styles.gardenPreview}>
+                  {gardenPreview.map((keepsake) => (
+                    <View key={keepsake.id} style={styles.gardenPreviewItem}>
+                      <Text style={styles.gardenPreviewName} numberOfLines={1}>
+                        {keepsake.flower?.name ?? keepsake.title}
+                      </Text>
+                      <Text style={styles.gardenPreviewSlot}>
+                        {keepsake.slot ? `Espacio ${keepsake.slot}` : ""}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : publicProfile ? (
+                <Text style={styles.gardenPreviewEmpty}>
+                  Este jardín todavía no tiene flores plantadas.
+                </Text>
+              ) : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Ver jardín de ${nombre}`}
@@ -601,9 +676,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#EBD0A1",
+    backgroundColor: "#E2C293",
     borderWidth: 2,
-    borderColor: Colores.marronOscuro,
+    borderColor: "#72C8D6",
     borderRadius: 5,
     paddingHorizontal: 6,
   },
@@ -638,6 +713,37 @@ const styles = StyleSheet.create({
     color: Colores.marronTexto,
     fontSize: 11,
     marginTop: 18,
+  },
+  gardenPreview: {
+    gap: 6,
+    marginTop: 8,
+  },
+  gardenPreviewItem: {
+    minHeight: 38,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingHorizontal: 10,
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 4,
+    backgroundColor: Colores.superficie,
+  },
+  gardenPreviewName: {
+    ...EstilosTexto.cuerpo,
+    flex: 1,
+    color: Colores.marronOscuro,
+  },
+  gardenPreviewSlot: {
+    ...EstilosTexto.meta,
+    color: Colores.marronTexto,
+  },
+  gardenPreviewEmpty: {
+    ...EstilosTexto.meta,
+    color: Colores.marronTexto,
+    marginTop: 7,
+    textAlign: "center",
   },
   gardenButton: {
     alignSelf: "stretch",

@@ -7,6 +7,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import Aviso from "../../components/Aviso";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
+import FondoDestellos from "../../components/FondoDestellos";
 import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { ToggleRow, LinkRow} from "../../components/ajustes";
@@ -123,6 +124,7 @@ export default function AjustesScreen() {
     <View style={styles.screen}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <View style={styles.content}>
+          <FondoDestellos />
           <BackButton
             accessibilityLabel="Volver al perfil"
             label="VOLVER AL PERFIL"

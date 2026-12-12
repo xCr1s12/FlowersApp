@@ -16,6 +16,7 @@ import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { clearAuthSession } from "../../data/sessionStorage";
 import useAppData from "../../context/AppDataContext";
 import Button from "../../components/Button";
+import FondoDestellos from "../../components/FondoDestellos";
 import useSessionUser from "../../hooks/useSessionUser";
 import useRankingPosition from "../../hooks/useRankingPosition";
 import useFriendships from "../../hooks/useFriendships";
@@ -113,6 +114,7 @@ export default function PerfilScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
       <View style={styles.content}>
+        <FondoDestellos />
         <Text style={styles.heading}>PERFIL</Text>
         <DivisorDecorativo width={196} height={12} />
 

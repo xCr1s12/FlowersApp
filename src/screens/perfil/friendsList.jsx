@@ -22,6 +22,7 @@ import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import BackButton from "../../components/navigation/BackButton";
 import Button from "../../components/Button";
+import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useFriendships from "../../hooks/useFriendships";
 
@@ -111,7 +112,7 @@ export default function FriendsListScreen() {
   const confirmarEliminacion = async () => {
     if (!amigoPorEliminar) return;
     try {
-      await removeFriend(amigoPorEliminar);
+      await removeFriend(amigoPorEliminar.friendshipId);
       setAmigoPorEliminar(null);
     } catch (removeError) {
       Alert.alert(
@@ -127,6 +128,7 @@ export default function FriendsListScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
       <View style={styles.screen}>
+        <FondoDestellos />
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"

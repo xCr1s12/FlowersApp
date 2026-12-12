@@ -21,6 +21,7 @@ import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import BackButton from "../../components/navigation/BackButton";
 import Button from "../../components/Button";
+import FondoDestellos from "../../components/FondoDestellos";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useAuthApi from "../../hooks/useAuthApi";
@@ -101,6 +102,7 @@ function EditarPerfilForm({ user }) {
   return (
     <View style={styles.screen}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <FondoDestellos />
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"

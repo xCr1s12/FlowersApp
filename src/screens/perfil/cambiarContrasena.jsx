@@ -19,6 +19,7 @@ import Button from "../../components/Button";
 import PasswordStrength from "../../components/PasswordStrength";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
+import FondoDestellos from "../../components/FondoDestellos";
 import Ojo from "../../assets/iconos-svg/formularios/ojo.svg";
 import OjoCerrado from "../../assets/iconos-svg/formularios/ojo-cerrado.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
@@ -119,6 +120,7 @@ export default function CambiarContrasenaScreen() {
   return (
     <View style={styles.screen}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <FondoDestellos />
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={styles.keyboardAvoiding}

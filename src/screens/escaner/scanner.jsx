@@ -11,7 +11,6 @@ import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
-import { getAuthSession } from "../../data/sessionStorage";
 import useAppData from "../../context/AppDataContext";
 import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
@@ -113,12 +112,7 @@ export default function ScannerScreen() {
         throw new Error("El código QR no contiene un token válido.");
       }
 
-      const session = await getAuthSession();
-      if (!session) {
-        throw new Error("Inicia sesión nuevamente para reclamar el recuerdo.");
-      }
-
-      const keepsake = await claimKeepsake(session.token, token);
+      const keepsake = await claimKeepsake(token);
       actualizarRecuerdo(keepsake);
       setClaimedKeepsake(keepsake);
       setClaimState("success");

@@ -32,7 +32,6 @@ import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
 import Avatar4 from "../../assets/iconos-svg/sprites/avatar-4.svg";
 import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
 import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
-import { getAuthSession } from "../../data/sessionStorage";
 import useAppData from "../../context/AppDataContext";
 import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
@@ -203,17 +202,7 @@ export default function CardDetailScreen() {
       destino === "hogar" && !enHogar ? "home" : "inventory";
     setAccionEnCurso(true);
     try {
-      const session = await getAuthSession();
-      if (!session) {
-        Alert.alert(
-          "Inicia sesión",
-          "Necesitas iniciar sesión para actualizar la ubicación.",
-        );
-        return;
-      }
-
       const updatedKeepsake = await moveKeepsake(
-        session.token,
         card.id,
         nuevaUbicacion,
       );
@@ -240,17 +229,7 @@ export default function CardDetailScreen() {
     const nuevoFavorito = !favorito;
     setAccionEnCurso(true);
     try {
-      const session = await getAuthSession();
-      if (!session) {
-        Alert.alert(
-          "Inicia sesión",
-          "Necesitas iniciar sesión para actualizar tus favoritos.",
-        );
-        return;
-      }
-
       const updatedKeepsake = await setKeepsakeFavorite(
-        session.token,
         card.id,
         nuevoFavorito,
       );

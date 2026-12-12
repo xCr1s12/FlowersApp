@@ -37,7 +37,6 @@ import {
   VALID_CELLS,
   cellToPercent,
 } from "../../constants/jardin";
-import { getAuthSession } from "../../data/sessionStorage";
 import useAppData from "../../context/AppDataContext";
 import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
@@ -172,11 +171,6 @@ export default function JardinScreen() {
 
     setPlantacionEnCurso(true);
     try {
-      const session = await getAuthSession();
-      if (!session) {
-        throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
-      }
-
       const keepsake = recuerdosApi.find(
         (recuerdo) =>
           String(recuerdo.id) === idPlantaPendiente &&
@@ -221,7 +215,6 @@ export default function JardinScreen() {
         (celda) => getCellKey(celda) === getCellKey(destino),
       ) + 1;
       const planted = await plantKeepsake(
-        session.token,
         idPlantaPendiente,
         slot,
       );

@@ -94,9 +94,9 @@ FlowersApp/
 │   ├── constants/           # Colores, tema y configuración del jardín
 │   ├── context/             # Contextos (por ejemplo, idioma)
 │   ├── data/                # Persistencia de la sesión
-│   ├── hooks/               # Hooks de autenticación, inventario y keepsakes
+│   ├── hooks/               # Hooks de cuenta, inventario, likes y comunidad
 │   ├── screens/             # Pantallas de la aplicación
-│   ├── services/            # Cliente de la API (authApi.js)
+│   ├── services/            # Cliente HTTP y servicios de autenticación y comunidad
 │   └── global.css           # Estilos globales de NativeWind
 ├── scripts/                 # Scripts de post-instalación
 ├── app.json                 # Configuración de Expo
@@ -107,6 +107,8 @@ FlowersApp/
 ├── tailwind.config.js
 └── README.md
 ```
+
+Las pantallas consumen los hooks para cargar datos y ejecutar cambios en el backend. Los servicios encapsulan las rutas de la API; las vistas existentes conservan la navegación y presentación. El hook `useConversations` carga las conversaciones desde `GET /conversations` con paginación y gestiona los mensajes de cada conversación.
 
 ## Comandos útiles
 

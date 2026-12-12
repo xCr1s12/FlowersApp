@@ -105,6 +105,57 @@ export async function getUserByUsernameWithApi(token, username) {
   return user;
 }
 
+export async function getPublicUserStatsWithApi(username) {
+  const result = requireObject(
+    await request(
+      `/users/by-username/${encodeURIComponent(username.trim())}/stats`,
+    ),
+    "La API devolvió estadísticas públicas no válidas.",
+  );
+  const user = requireObject(
+    result.user,
+    "La API devolvió un perfil público no válido.",
+  );
+  const stats = requireObject(
+    result.stats,
+    "La API devolvió estadísticas públicas no válidas.",
+  );
+  const keepsakes = requireObject(
+    stats.keepsakes,
+    "La API devolvió estadísticas de recuerdos no válidas.",
+  );
+  const progress = requireObject(
+    stats.progress,
+    "La API devolvió el progreso público no válido.",
+  );
+
+  if (
+    typeof user.id !== "string" ||
+    !/^[0-9a-fA-F]{24}$/.test(user.id) ||
+    typeof user.username !== "string" ||
+    !Number.isInteger(user.avatarId) ||
+    !Number.isInteger(stats.likesReceived) ||
+    stats.likesReceived < 0 ||
+    !Number.isInteger(stats.friends) ||
+    stats.friends < 0 ||
+    !Number.isInteger(keepsakes.total) ||
+    keepsakes.total < 0 ||
+    !Number.isInteger(keepsakes.inGarden) ||
+    keepsakes.inGarden < 0 ||
+    !Array.isArray(keepsakes.garden) ||
+    !Number.isInteger(progress.xpTotal) ||
+    progress.xpTotal < 0 ||
+    !Number.isInteger(progress.level) ||
+    progress.level < 1 ||
+    !Number.isInteger(progress.xpToNextLevel) ||
+    progress.xpToNextLevel < 0
+  ) {
+    throw new Error("La API devolvió estadísticas públicas no válidas.");
+  }
+
+  return { user, stats };
+}
+
 export async function listFlowersWithApi() {
   const flowers = await request("/flowers", { method: "GET" });
   if (!Array.isArray(flowers)) {

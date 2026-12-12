@@ -39,9 +39,30 @@ export async function listFriendsWithApi(token, userId, { page = 1, limit = 15 }
     ),
     "La API devolvió una lista de amistades no válida.",
   );
+  const friends = requireArray(
+    result.friends,
+    "La API devolvió una lista de amistades no válida.",
+  ).map((friend) => {
+    const item = requireObject(
+      friend,
+      "La API devolvió una amistad no válida.",
+    );
+    if (
+      typeof item.friendshipId !== "string" ||
+      !/^[0-9a-fA-F]{24}$/.test(item.friendshipId) ||
+      typeof item.userId !== "string" ||
+      !/^[0-9a-fA-F]{24}$/.test(item.userId) ||
+      typeof item.username !== "string"
+    ) {
+      throw new Error(
+        "La API no devolvió el identificador de amistad necesario para eliminarla.",
+      );
+    }
+    return item;
+  });
   return {
     ...result,
-    friends: requireArray(result.friends, "La API devolvió una lista de amistades no válida."),
+    friends,
   };
 }
 

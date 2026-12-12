@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { getAuthSession } from "../data/sessionStorage";
-import {
-  createUserLikeWithApi,
-  deleteUserLikeWithApi,
-  getUserLikeStatusWithApi,
-} from "../services/authApi";
+import useLikeApi from "./useLikeApi";
 
 export default function useLikeUsuario(userId) {
+  const { createUserLike, deleteUserLike, getUserStatus } = useLikeApi();
   const [likeState, setLikeState] = useState({
     userId: null,
     status: null,
@@ -35,11 +31,7 @@ export default function useLikeUsuario(userId) {
         if (!userId) {
           throw new Error("No se pudo identificar a este usuario.");
         }
-        const session = await getAuthSession();
-        if (!session?.token) {
-          throw new Error("Inicia sesión para dar me gusta.");
-        }
-        const status = await getUserLikeStatusWithApi(session.token, userId);
+        const status = await getUserStatus(userId);
         if (active) {
           setLikeState({
             userId,
@@ -70,7 +62,7 @@ export default function useLikeUsuario(userId) {
     return () => {
       active = false;
     };
-  }, [userId, retryCount]);
+  }, [getUserStatus, userId, retryCount]);
 
   const refresh = useCallback(() => {
     setRetryCount((count) => count + 1);
@@ -88,21 +80,16 @@ export default function useLikeUsuario(userId) {
 
     setLikeState((current) => ({ ...current, saving: true, error: null }));
     try {
-      const session = await getAuthSession();
-      if (!session?.token) {
-        throw new Error("Inicia sesión para dar me gusta.");
-      }
-
       const { count, likeId } = likeState.status;
       if (likeId) {
-        await deleteUserLikeWithApi(session.token, userId);
+        await deleteUserLike(userId);
         setLikeState((current) => ({
           ...current,
           status: { count: Math.max(0, count - 1), likeId: null },
           saving: false,
         }));
       } else {
-        const like = await createUserLikeWithApi(session.token, userId);
+        const like = await createUserLike(userId);
         setLikeState((current) => ({
           ...current,
           status: { count: count + 1, likeId: like.id },
@@ -119,7 +106,7 @@ export default function useLikeUsuario(userId) {
             : "No se pudo actualizar el me gusta.",
       }));
     }
-  }, [likeState, userId]);
+  }, [createUserLike, deleteUserLike, likeState, userId]);
 
   const currentState =
     likeState.userId === userId ? likeState : null;

@@ -1,52 +1,100 @@
 import { useCallback } from "react";
 
+import { getAuthSession } from "../data/sessionStorage";
 import {
   claimKeepsakeWithApi,
+  createKeepsakeWithApi,
+  deleteKeepsakeWithApi,
+  getFlowerWithApi,
+  getKeepsakePlantedStatusWithApi,
+  getKeepsakeWithApi,
   getKeepsakeStatsWithApi,
   listFlowersWithApi,
   listKeepsakesWithApi,
   moveKeepsakeWithApi,
   plantKeepsakeWithApi,
   setKeepsakeFavoriteWithApi,
+  unplantKeepsakeWithApi,
 } from "../services/authApi";
 
 export default function useKeepsakeApi() {
+  const withSession = useCallback(async (action) => {
+    const session = await getAuthSession();
+    if (!session?.token) {
+      throw new Error("Inicia sesión para actualizar tus recuerdos.");
+    }
+    return action(session.token);
+  }, []);
+
   const claimKeepsake = useCallback(
-    (token, claimToken) => claimKeepsakeWithApi(token, claimToken),
-    [],
+    (claimToken) => withSession((token) => claimKeepsakeWithApi(token, claimToken)),
+    [withSession],
+  );
+  const createKeepsake = useCallback(
+    (details) => withSession((token) => createKeepsakeWithApi(token, details)),
+    [withSession],
+  );
+  const deleteKeepsake = useCallback(
+    (keepsakeId) => withSession((token) => deleteKeepsakeWithApi(token, keepsakeId)),
+    [withSession],
+  );
+  const getKeepsake = useCallback(
+    (keepsakeId) => withSession((token) => getKeepsakeWithApi(token, keepsakeId)),
+    [withSession],
+  );
+  const getKeepsakePlantedStatus = useCallback(
+    (keepsakeId) =>
+      withSession((token) =>
+        getKeepsakePlantedStatusWithApi(token, keepsakeId),
+      ),
+    [withSession],
+  );
+  const getFlower = useCallback((slug) => getFlowerWithApi(slug), []);
+  const getKeepsakeStats = useCallback(
+    () => withSession((token) => getKeepsakeStatsWithApi(token)),
+    [withSession],
   );
   const listKeepsakes = useCallback(
-    (token, filters) => listKeepsakesWithApi(token, filters),
-    [],
-  );
-  const getKeepsakeStats = useCallback(
-    (token) => getKeepsakeStatsWithApi(token),
-    [],
+    (filters) => withSession((token) => listKeepsakesWithApi(token, filters)),
+    [withSession],
   );
   const listFlowers = useCallback(() => listFlowersWithApi(), []);
   const plantKeepsake = useCallback(
-    (token, keepsakeId, slot) =>
-      plantKeepsakeWithApi(token, keepsakeId, slot),
-    [],
+    (keepsakeId, slot) =>
+      withSession((token) => plantKeepsakeWithApi(token, keepsakeId, slot)),
+    [withSession],
   );
   const moveKeepsake = useCallback(
-    (token, keepsakeId, location) =>
-      moveKeepsakeWithApi(token, keepsakeId, location),
-    [],
+    (keepsakeId, location) =>
+      withSession((token) => moveKeepsakeWithApi(token, keepsakeId, location)),
+    [withSession],
   );
   const setKeepsakeFavorite = useCallback(
-    (token, keepsakeId, favorite) =>
-      setKeepsakeFavoriteWithApi(token, keepsakeId, favorite),
-    [],
+    (keepsakeId, favorite) =>
+      withSession((token) =>
+        setKeepsakeFavoriteWithApi(token, keepsakeId, favorite),
+      ),
+    [withSession],
+  );
+  const unplantKeepsake = useCallback(
+    (keepsakeId) =>
+      withSession((token) => unplantKeepsakeWithApi(token, keepsakeId)),
+    [withSession],
   );
 
   return {
     claimKeepsake,
+    createKeepsake,
+    deleteKeepsake,
+    getFlower,
+    getKeepsake,
+    getKeepsakePlantedStatus,
     getKeepsakeStats,
     listKeepsakes,
     listFlowers,
     plantKeepsake,
     moveKeepsake,
     setKeepsakeFavorite,
+    unplantKeepsake,
   };
 }

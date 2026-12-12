@@ -1,53 +1,7 @@
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "");
+import { requestApi, requireArray, requireObject } from "./apiClient";
 
 async function request(path, { method, body, token } = {}) {
-  if (!API_BASE_URL) {
-    throw new Error("Falta configurar EXPO_PUBLIC_API_URL.");
-  }
-
-  const headers = { Accept: "application/json" };
-  if (body) {
-    headers["Content-Type"] = "application/json";
-  }
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  let response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      method,
-      headers,
-      ...(body && { body: JSON.stringify(body) }),
-    });
-  } catch {
-    throw new Error(
-      "No se pudo conectar con FlowersApp. Verifica tu conexión e inténtalo nuevamente.",
-    );
-  }
-
-  if (response.status === 204) {
-    return null;
-  }
-
-  let data;
-  try {
-    data = await response.json();
-  } catch {
-    if (response.ok) {
-      throw new Error("La API devolvió una respuesta no válida.");
-    }
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      data?.error?.message ??
-        data?.message ??
-        `La API respondió con el estado ${response.status}.`,
-    );
-  }
-
-  return data;
+  return requestApi(path, { method, body, token });
 }
 
 export async function claimKeepsakeWithApi(token, claimToken) {
@@ -258,4 +212,106 @@ export async function updatePreferencesWithApi(token, preferences) {
     throw new Error("La API devolvió preferencias no válidas.");
   }
   return user;
+}
+
+export async function getFlowerWithApi(slug) {
+  return requireObject(
+    await request(`/flowers/${encodeURIComponent(slug)}`),
+    "La API devolvió una flor no válida.",
+  );
+}
+
+export async function createKeepsakeWithApi(token, details) {
+  return requireObject(
+    await request("/keepsakes", { method: "POST", token, body: details }),
+    "La API devolvió un recuerdo no válido.",
+  );
+}
+
+export async function getKeepsakeWithApi(token, keepsakeId) {
+  return requireObject(
+    await request(`/keepsakes/${encodeURIComponent(keepsakeId)}`, { token }),
+    "La API devolvió un recuerdo no válido.",
+  );
+}
+
+export async function unplantKeepsakeWithApi(token, keepsakeId) {
+  return requireObject(
+    await request(`/keepsakes/${encodeURIComponent(keepsakeId)}/plant`, {
+      method: "DELETE",
+      token,
+    }),
+    "La API devolvió un recuerdo no válido.",
+  );
+}
+
+export async function getKeepsakePlantedStatusWithApi(token, keepsakeId) {
+  return requireObject(
+    await request(`/keepsakes/${encodeURIComponent(keepsakeId)}/planted`, {
+      token,
+    }),
+    "La API devolvió un estado de plantación no válido.",
+  );
+}
+
+export async function deleteKeepsakeWithApi(token, keepsakeId) {
+  await request(`/keepsakes/${encodeURIComponent(keepsakeId)}`, {
+    method: "DELETE",
+    token,
+  });
+}
+
+export async function getUserRankingWithApi(limit = 20) {
+  const query = new URLSearchParams({ limit: String(limit) });
+  return requireArray(
+    await request(`/likes/ranking?${query}`),
+    "La API devolvió un ranking no válido.",
+  );
+}
+
+export async function getUserRankingPositionWithApi(userId) {
+  return requireObject(
+    await request(`/likes/ranking/${encodeURIComponent(userId)}`),
+    "La API devolvió una posición de ranking no válida.",
+  );
+}
+
+export async function deleteLikeWithApi(token, likeId) {
+  await request(`/likes/${encodeURIComponent(likeId)}`, {
+    method: "DELETE",
+    token,
+  });
+}
+
+export async function gainXpWithApi(token, amount) {
+  return requireObject(
+    await request("/users/me/xp", {
+      method: "POST",
+      token,
+      body: amount === undefined ? {} : { amount },
+    }),
+    "La API devolvió un progreso no válido.",
+  );
+}
+
+export async function changeEmailWithApi(token, details) {
+  return requireObject(
+    await request("/users/me/email", {
+      method: "PATCH",
+      token,
+      body: { ...details, email: details.email.trim().toLowerCase() },
+    }),
+    "La API devolvió un perfil no válido.",
+  );
+}
+
+export async function changePasswordWithApi(token, details) {
+  return requireObject(
+    await request("/users/me/password", {
+      method: "PATCH",
+      token,
+      body: details,
+    }),
+    "La API devolvió un resultado de cambio de contraseña no válido.",
+  );
 }

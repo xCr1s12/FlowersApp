@@ -81,6 +81,7 @@ export default function ComunidadScreen() {
         nombre: usuario.username,
         descripcion: usuario.profileDescription ?? "",
         avatarId: usuario.avatarId,
+        amigos: usuario.friendsCount ?? usuario.friendCount ?? usuario.amigos ?? 0,
         Avatar: avatarPorId[(usuario.avatarId ?? 1) - 1] ?? Avatar1,
       }
     : null;
@@ -119,7 +120,6 @@ export default function ComunidadScreen() {
             width={21}
             height={21}
             viewBox="0 0 24 24"
-            accessible={false}
             style={styles.searchIcon}
           >
             <Path
@@ -183,6 +183,7 @@ export default function ComunidadScreen() {
                     nombre: item.nombre,
                     descripcion: item.descripcion,
                     avatarId: String(item.avatarId ?? 1),
+                    amigos: String(item.amigos ?? 0),
                   },
                 })
               }
@@ -195,6 +196,7 @@ export default function ComunidadScreen() {
     accessibilityLabel="Notificaciones"
     accessibilityRole="button"
     className="active:opacity-[0.65]"
+    onPress={() => router.push("/notificaciones")}
     style={[styles.floatingButton, styles.notificationsButton]}
   >
     <BotonCampana width={55} height={55} />
@@ -204,6 +206,7 @@ export default function ComunidadScreen() {
     accessibilityLabel="Abrir chat"
     accessibilityRole="button"
     className="active:opacity-[0.65]"
+    onPress={() => router.push("/comunidad/messages")}
     style={[styles.floatingButton, styles.chatButton]}
   >
     <BotonMensajes width={55} height={55} />

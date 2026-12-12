@@ -1,0 +1,454 @@
+import React, { useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import Svg, { Path } from "react-native-svg";
+
+import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
+import Avatar2 from "../../assets/iconos-svg/sprites/avatar-2.svg";
+import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
+import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
+import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
+import { Colores, EstilosTexto } from "../../constants/tema";
+
+const conversaciones = {
+  rosa: {
+    name: "ROSA",
+    Avatar: Avatar5,
+    messages: [
+      { id: "1", text: "¡Hola! Vi tu jardín, está precioso.", time: "10:24" },
+      {
+        id: "2",
+        text: "¡Gracias! Tu lirio amarillo también.",
+        time: "10:25",
+        sent: true,
+      },
+      { id: "3", text: "¿Me cuentas cómo lo cuidas?", time: "10:26" },
+      {
+        id: "4",
+        text: "Mucha paciencia y agua cada mañana.",
+        time: "10:27",
+        sent: true,
+      },
+    ],
+  },
+  pedro: {
+    name: "PEDRO",
+    Avatar: Avatar1,
+    messages: [
+      { id: "1", text: "¿Cómo cuidas tu lirio?", time: "09:08" },
+      {
+        id: "2",
+        text: "Lo riego cada mañana y recibe mucho sol.",
+        time: "09:10",
+        sent: true,
+      },
+    ],
+  },
+  lucia: {
+    name: "LUCÍA",
+    Avatar: Avatar2,
+    messages: [
+      { id: "1", text: "Mañana te paso unas semillas.", time: "Ayer" },
+      {
+        id: "2",
+        text: "¡Muchas gracias! Me encantaría plantarlas.",
+        time: "Ayer",
+        sent: true,
+      },
+    ],
+  },
+  martin: {
+    name: "MARTÍN",
+    Avatar: Avatar3,
+    messages: [
+      { id: "1", text: "Qué lindo tu jardín.", time: "Lun" },
+      {
+        id: "2",
+        text: "¡Gracias! Estoy cuidando mis lirios.",
+        time: "Lun",
+        sent: true,
+      },
+    ],
+  },
+};
+
+function SquareButton({ label, onPress, children, style }) {
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      className="active:opacity-[0.8]"
+      onPress={onPress}
+      style={[styles.squareButton, style]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+function MessageBubble({ message }) {
+  return (
+    <View
+      style={[
+        styles.messageBubble,
+        message.sent ? styles.sentBubble : styles.receivedBubble,
+      ]}
+    >
+      <Text
+        style={[
+          styles.messageText,
+          message.sent ? styles.sentText : styles.receivedText,
+        ]}
+      >
+        {message.text}
+      </Text>
+      <Text
+        style={[
+          styles.messageTime,
+          message.sent ? styles.sentTime : styles.receivedTime,
+        ]}
+      >
+        {message.time}
+      </Text>
+    </View>
+  );
+}
+
+export default function ChatScreen() {
+  const params = useLocalSearchParams();
+  const id = typeof params.id === "string" ? params.id : "";
+  const conversation = conversaciones[id] ?? conversaciones.rosa;
+  return (
+    <ChatConversation
+      key={id || "rosa"}
+      conversation={conversation}
+      conversationId={id || "rosa"}
+    />
+  );
+}
+
+function ChatConversation({ conversation, conversationId }) {
+  const router = useRouter();
+  const Avatar = conversation.Avatar;
+  const [messages, setMessages] = useState(conversation.messages);
+  const [draft, setDraft] = useState("");
+
+  const sendMessage = () => {
+    const text = draft.trim();
+    if (!text) return;
+
+    setMessages((current) => [
+      ...current,
+      {
+        id: `${Date.now()}`,
+        text,
+        time: new Date().toLocaleTimeString("es-CL", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        sent: true,
+      },
+    ]);
+    setDraft("");
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
+      <View style={styles.screen}>
+        <View style={styles.header}>
+          <SquareButton
+            label="Volver a mensajes"
+            onPress={() => router.back()}
+            style={styles.backButton}
+          >
+            <Text style={styles.backArrow}>‹</Text>
+          </SquareButton>
+          <View style={styles.avatarFrame}>
+            <Avatar width={34} height={34} />
+          </View>
+          <View style={styles.contactInfo}>
+            <Text style={styles.contactName}>{conversation.name}</Text>
+            <Text style={styles.contactStatus}>en línea</Text>
+          </View>
+          <SquareButton
+            label="Más opciones"
+            onPress={() =>
+              router.push({
+                pathname: "/comunidad/chat-settings",
+                params: { id: conversationId },
+              })
+            }
+            style={styles.menuButton}
+          >
+            <View style={styles.menuDots}>
+              <View style={styles.menuDot} />
+              <View style={styles.menuDot} />
+              <View style={styles.menuDot} />
+            </View>
+          </SquareButton>
+        </View>
+
+        <View style={styles.divider}>
+          <DivisorDecorativo width={214} height={13} />
+        </View>
+
+        <Text style={styles.dayLabel}>HOY 10:24</Text>
+
+        <ScrollView
+          contentContainerStyle={styles.messageList}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {messages.map((message) => (
+            <MessageBubble key={message.id} message={message} />
+          ))}
+          <View style={styles.typingBubble}>
+            <View style={styles.typingDot} />
+            <View style={styles.typingDot} />
+            <View style={styles.typingDot} />
+          </View>
+        </ScrollView>
+
+        <View style={styles.composer}>
+          <SquareButton label="Adjuntar" style={styles.attachButton}>
+            <Text style={styles.plusSign}>+</Text>
+          </SquareButton>
+          <TextInput
+            accessibilityLabel="Escribe un mensaje"
+            onChangeText={setDraft}
+            onSubmitEditing={sendMessage}
+            placeholder="Escribe un mensaje..."
+            placeholderTextColor={Colores.placeholder}
+            returnKeyType="send"
+            style={styles.messageInput}
+            value={draft}
+          />
+          <Pressable
+            accessibilityLabel="Enviar mensaje"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: draft.trim().length === 0 }}
+            className="active:opacity-[0.8]"
+            disabled={draft.trim().length === 0}
+            onPress={sendMessage}
+            style={styles.sendButton}
+          >
+            <Svg width={21} height={21} viewBox="0 0 24 24">
+              <Path
+                d="M5 2 22 12 5 22v-8l9-2-9-2V2Z"
+                fill={Colores.crema}
+              />
+            </Svg>
+          </Pressable>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: Colores.marronOscuro,
+  },
+  screen: {
+    flex: 1,
+    backgroundColor: Colores.fondo,
+    paddingHorizontal: 26,
+  },
+  header: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  squareButton: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 4,
+    backgroundColor: Colores.crema,
+  },
+  backButton: {
+    marginRight: 2,
+  },
+  backArrow: {
+    color: Colores.marronOscuro,
+    fontFamily: EstilosTexto.tituloPantalla.fontFamily,
+    fontSize: 25,
+    lineHeight: 28,
+    marginTop: -2,
+  },
+  avatarFrame: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+    backgroundColor: Colores.crema,
+  },
+  contactInfo: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: "center",
+    marginLeft: 2,
+  },
+  contactName: {
+    ...EstilosTexto.cardTitulo,
+    color: Colores.marronOscuro,
+    fontSize: 13,
+  },
+  contactStatus: {
+    ...EstilosTexto.meta,
+    color: Colores.verdeOscuro,
+    fontSize: 9,
+    lineHeight: 12,
+  },
+  menuButton: {
+    marginLeft: "auto",
+  },
+  menuDots: {
+    flexDirection: "row",
+    gap: 3,
+  },
+  menuDot: {
+    width: 4,
+    height: 4,
+    backgroundColor: Colores.marronOscuro,
+  },
+  divider: {
+    alignItems: "center",
+    marginTop: 1,
+  },
+  dayLabel: {
+    ...EstilosTexto.meta,
+    color: Colores.marronTexto,
+    fontSize: 9,
+    textAlign: "center",
+    marginTop: 9,
+    marginBottom: 9,
+  },
+  messageList: {
+    flexGrow: 1,
+    alignItems: "flex-start",
+    gap: 10,
+    paddingBottom: 12,
+  },
+  messageBubble: {
+    maxWidth: "60%",
+    minWidth: 102,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    paddingBottom: 6,
+    borderWidth: 2,
+    borderRadius: 5,
+  },
+  receivedBubble: {
+    alignSelf: "flex-start",
+    borderColor: Colores.marronOscuro,
+    backgroundColor: Colores.crema,
+  },
+  sentBubble: {
+    alignSelf: "flex-end",
+    borderColor: Colores.verdeOscuro,
+    backgroundColor: Colores.verdeOscuro,
+  },
+  messageText: {
+    ...EstilosTexto.cuerpo,
+    fontSize: 11,
+    lineHeight: 15,
+  },
+  receivedText: {
+    color: Colores.marronOscuro,
+  },
+  sentText: {
+    color: Colores.crema,
+  },
+  messageTime: {
+    ...EstilosTexto.meta,
+    alignSelf: "flex-end",
+    fontSize: 8,
+    lineHeight: 10,
+    marginTop: 2,
+  },
+  receivedTime: {
+    color: Colores.marronTexto,
+  },
+  sentTime: {
+    color: Colores.crema,
+  },
+  typingBubble: {
+    height: 35,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 5,
+    backgroundColor: Colores.crema,
+  },
+  typingDot: {
+    width: 5,
+    height: 5,
+    backgroundColor: Colores.marronTexto,
+  },
+  composer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    paddingTop: 8,
+    paddingBottom: 18,
+  },
+  attachButton: {
+    width: 39,
+    height: 39,
+    flexShrink: 0,
+  },
+  plusSign: {
+    color: Colores.marronOscuro,
+    fontFamily: EstilosTexto.cuerpo.fontFamily,
+    fontSize: 29,
+    lineHeight: 32,
+    marginTop: -2,
+  },
+  messageInput: {
+    flex: 1,
+    minWidth: 0,
+    height: 39,
+    paddingHorizontal: 10,
+    paddingVertical: 0,
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 5,
+    backgroundColor: Colores.superficie,
+    ...EstilosTexto.cuerpo,
+    color: Colores.marronOscuro,
+    fontSize: 11,
+  },
+  sendButton: {
+    width: 39,
+    height: 39,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+    borderRadius: 5,
+    backgroundColor: Colores.verdeOscuro,
+  },
+});

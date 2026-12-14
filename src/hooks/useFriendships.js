@@ -57,7 +57,7 @@ export default function useFriendships(
       if (friendList) setFriends(friendList.friends);
       if (friendCount !== null) setCount(friendCount);
 
-      if (loadPendingRequests && requestedUserId === ownUserId) {
+      if (loadPendingRequests) {
         const [received, sent] = await Promise.all([
           listPendingFriendshipsWithApi(session.token, "received"),
           listPendingFriendshipsWithApi(session.token, "sent"),

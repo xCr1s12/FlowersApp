@@ -27,7 +27,6 @@ import AmigosIcon from "../../assets/iconos-svg/amigos.svg";
 import NivelIcon from "../../assets/iconos-svg/decorativos/Nivel.svg";
 import RecuerdosIcon from "../../assets/iconos-svg/decorativos/Recuerdos.svg";
 import TrofeoIcon from "../../assets/iconos-svg/decorativos/Trofeo.svg";
-import XIcon from "../../assets/iconos-svg/formularios/x.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import Aviso from "../../components/Aviso";
 import CorazonMeGustaAnimado from "../../components/CorazonMeGustaAnimado";
@@ -54,6 +53,33 @@ const tabs = [
 const getStringParam = (param) => (typeof param === "string" ? param : "");
 const normalizeUsername = (username) =>
   typeof username === "string" ? username.trim().toLocaleLowerCase() : "";
+
+function getUserIdFromRelation(relation) {
+  if (typeof relation === "string") return relation;
+  if (!relation || typeof relation !== "object") return null;
+
+  const id = relation.id ?? relation._id ?? relation.userId;
+  return typeof id === "string" ? id : null;
+}
+
+function getPendingCounterpartId(request, direction) {
+  if (!request || typeof request !== "object") return null;
+
+  const relation =
+    direction === "sent"
+      ? request.recipient ??
+        request.recipientId ??
+        request.toUser ??
+        request.to
+      : request.requester ??
+        request.requesterId ??
+        request.sender ??
+        request.senderId ??
+        request.fromUser ??
+        request.from;
+
+  return getUserIdFromRelation(relation);
+}
 
 function ProfileTabs({ router, t }) {
   const insets = useSafeAreaInsets();
@@ -116,7 +142,6 @@ export default function PerfilPublicoScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const [solicitudEnviada, setSolicitudEnviada] = useState(false);
-  const [solicitudId, setSolicitudId] = useState(null);
   const [estadoAvisoSolicitud, setEstadoAvisoSolicitud] = useState(null);
   const {
     user: ownUser,
@@ -126,14 +151,16 @@ export default function PerfilPublicoScreen() {
   const {
     friends,
     loading: friendshipLoading,
+    saving: friendshipSaving,
     count: friendCount,
     error: friendshipError,
     sendRequest,
-    cancelRequest,
+    receivedRequests,
+    sentRequests,
   } = useFriendships(getStringParam(params.id), {
     loadCount: false,
     loadFriends: true,
-    loadPendingRequests: false,
+    loadPendingRequests: true,
   });
   const userId = getStringParam(params.id);
   const routeName = getStringParam(params.nombre);
@@ -176,8 +203,23 @@ export default function PerfilPublicoScreen() {
   const esAmigo = friends.some(
     (friend) => String(friend.userId) === String(ownUser?.id ?? ownUser?._id),
   );
+  const solicitudPendiente =
+    solicitudEnviada ||
+    sentRequests.some(
+      (request) =>
+        getPendingCounterpartId(request, "sent") === String(userId),
+    ) ||
+    receivedRequests.some(
+      (request) =>
+        getPendingCounterpartId(request, "received") === String(userId),
+    );
   const solicitudAmistadDeshabilitada =
-    accionesDeshabilitadas || friendshipLoading || esAmigo;
+    accionesDeshabilitadas ||
+    friendshipLoading ||
+    friendshipSaving ||
+    Boolean(friendshipError) ||
+    esAmigo ||
+    solicitudPendiente;
   const friendsCountLabel =
     publicStats?.friends === undefined
       ? friendCount === null
@@ -207,38 +249,16 @@ export default function PerfilPublicoScreen() {
   }, [estadoAvisoSolicitud]);
 
   const enviarSolicitud = async () => {
+    if (solicitudPendiente || solicitudAmistadDeshabilitada) return;
+
     try {
-      const request = await sendRequest(userId);
-      setSolicitudId(request._id ?? request.id ?? null);
+      await sendRequest(userId);
       setSolicitudEnviada(true);
       setEstadoAvisoSolicitud("enviada");
     } catch (requestError) {
       setEstadoAvisoSolicitud(null);
       Alert.alert(
         t("perfilPublico.send_request_error_title"),
-        requestError instanceof Error
-          ? requestError.message
-          : t("perfilPublico.default_retry_error"),
-      );
-    }
-  };
-
-  const cancelarSolicitud = async () => {
-    if (!solicitudId) {
-      Alert.alert(
-        t("perfilPublico.cancel_request_error_title"),
-        t("perfilPublico.cancel_request_missing_id"),
-      );
-      return;
-    }
-    try {
-      await cancelRequest(solicitudId);
-      setSolicitudEnviada(false);
-      setSolicitudId(null);
-      setEstadoAvisoSolicitud("cancelada");
-    } catch (requestError) {
-      Alert.alert(
-        t("perfilPublico.cancel_request_error_title"),
         requestError instanceof Error
           ? requestError.message
           : t("perfilPublico.default_retry_error"),
@@ -386,32 +406,26 @@ export default function PerfilPublicoScreen() {
                   accessibilityLabel={
                     esAmigo
                       ? t("perfilPublico.friends")
-                      : solicitudEnviada
-                      ? t("perfilPublico.cancel_friend_request_accessibility")
+                      : solicitudPendiente
+                      ? t("perfilPublico.pending_friend_request_accessibility")
                       : t("perfilPublico.send_friend_request_accessibility")
                   }
                   accessibilityState={{
                     disabled: solicitudAmistadDeshabilitada,
                   }}
                   onPress={() => {
-                    if (esAmigo) return;
-                    if (solicitudEnviada) {
-                      void cancelarSolicitud();
-                    } else {
-                      setEstadoAvisoSolicitud("confirmacion");
-                    }
+                    if (solicitudAmistadDeshabilitada) return;
+                    setEstadoAvisoSolicitud("confirmacion");
                   }}
                   disabled={solicitudAmistadDeshabilitada}
                   className="active:opacity-[0.85]"
                   style={[
                     styles.friendButton,
-                    accionesDeshabilitadas && styles.disabledAction,
+                    solicitudAmistadDeshabilitada && styles.disabledAction,
                   ]}
                 >
                   {esAmigo ? (
                     <AmigosIcon width={20} height={20} />
-                  ) : solicitudEnviada ? (
-                    <XIcon width={16} height={16} />
                   ) : (
                     <AmigoIcon width={20} height={20} />
                   )}
@@ -420,9 +434,9 @@ export default function PerfilPublicoScreen() {
                       ? t("perfilPublico.loading")
                       : esAmigo
                         ? t("perfilPublico.friends")
-                        : solicitudEnviada
-                      ? t("perfilPublico.cancel_friend_request")
-                      : t("perfilPublico.send_friend_request")}
+                        : solicitudPendiente
+                          ? t("perfilPublico.pending_friend_request")
+                          : t("perfilPublico.send_friend_request")}
                   </Text>
                 </Pressable>
               </View>

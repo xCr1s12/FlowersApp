@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Modal,
   Pressable,
   StyleSheet,
@@ -165,9 +166,23 @@ export default function ScannerScreen() {
 
       const spriteUrl = flower?.spriteUrl ?? flower?.growthSpriteUrl;
       if (spriteUrl) {
-        setAnimationFlower({
-          source: { uri: spriteUrl, width: 1024, height: 512 },
-        });
+        try {
+          const spriteDownloaded = await Image.prefetch(spriteUrl);
+          if (spriteDownloaded) {
+            setAnimationFlower({
+              source: { uri: spriteUrl, width: 1024, height: 512 },
+            });
+          } else {
+            setAnimationFlower(null);
+            warning ||= t("scanner.animation.flowerUnavailable");
+          }
+        } catch (error) {
+          setAnimationFlower(null);
+          warning ||=
+            error instanceof Error
+              ? error.message
+              : t("scanner.animation.flowerUnavailable");
+        }
       } else {
         setAnimationFlower(null);
         warning ||= t("scanner.animation.flowerUnavailable");

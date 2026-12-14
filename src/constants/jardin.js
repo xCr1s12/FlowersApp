@@ -16,14 +16,9 @@ export const VALID_CELLS = [
 ];
 
 export const PLANT_WIDTH_PCT = 16;
-export const POT_WIDTH_RATIO = 0.69
 export const FLOWER_WIDTH_RATIO = 0.9;
-export const FLOWER_OVERLAP = 0.25;
 
 export const FLOWER_VISIBLE_WIDTH_RATIO = 221 / 256;
-export const FLOWER_VISIBLE_CENTER_OFFSET_RATIO = 3.125 / 256;
-export const POT_VISIBLE_SIZE_RATIO = 24 / 32;
-export const POT_VISIBLE_BOTTOM_PADDING_RATIO = 3 / 32;
 
 export const DEBUG_GRID = false;
 

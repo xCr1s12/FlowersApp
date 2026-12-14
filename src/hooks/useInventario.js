@@ -35,6 +35,7 @@ export default function useInventario() {
         senderName: keepsake.sender?.displayName ?? "",
         senderAvatarId: keepsake.sender?.avatarId,
         favorite: keepsake.favorite === true,
+        growthStage: keepsake.growthStage,
         location: keepsake.location,
         enHogar: keepsake.location === "home",
         enJardin: keepsake.location === "garden",

@@ -9,6 +9,7 @@ import {
   getKeepsakePlantedStatusWithApi,
   getKeepsakeWithApi,
   getKeepsakeStatsWithApi,
+  increaseKeepsakeGrowthStageWithApi,
   listFlowersWithApi,
   listKeepsakesWithApi,
   moveKeepsakeWithApi,
@@ -40,6 +41,13 @@ export default function useKeepsakeApi() {
   );
   const getKeepsake = useCallback(
     (keepsakeId) => withSession((token) => getKeepsakeWithApi(token, keepsakeId)),
+    [withSession],
+  );
+  const increaseKeepsakeGrowthStage = useCallback(
+    (keepsakeId) =>
+      withSession((token) =>
+        increaseKeepsakeGrowthStageWithApi(token, keepsakeId),
+      ),
     [withSession],
   );
   const getKeepsakePlantedStatus = useCallback(
@@ -90,6 +98,7 @@ export default function useKeepsakeApi() {
     getKeepsake,
     getKeepsakePlantedStatus,
     getKeepsakeStats,
+    increaseKeepsakeGrowthStage,
     listKeepsakes,
     listFlowers,
     plantKeepsake,

@@ -253,6 +253,17 @@ export async function updateProfileWithApi(token, profile) {
   return user;
 }
 
+export async function getCurrentUserWithApi(token) {
+  const user = await request("/users/me", {
+    method: "GET",
+    token,
+  });
+  if (!user || typeof user !== "object" || Array.isArray(user) || typeof user.authUid !== "string") {
+    throw new Error("La API devolvió un perfil no válido.");
+  }
+  return user;
+}
+
 export async function updatePreferencesWithApi(token, preferences) {
   const user = await request("/users/me/preferences", {
     method: "PATCH",
@@ -284,6 +295,24 @@ export async function getKeepsakeWithApi(token, keepsakeId) {
     await request(`/keepsakes/${encodeURIComponent(keepsakeId)}`, { token }),
     "La API devolvió un recuerdo no válido.",
   );
+}
+
+export async function increaseKeepsakeGrowthStageWithApi(token, keepsakeId) {
+  const result = requireObject(
+    await request(
+      `/keepsakes/${encodeURIComponent(keepsakeId)}/growth-stage`,
+      { method: "PATCH", token },
+    ),
+    "La API devolvió una respuesta de crecimiento no válida.",
+  );
+  const keepsake = requireObject(
+    result.keepsake,
+    "La API no devolvió el recuerdo actualizado.",
+  );
+  if (!Number.isInteger(keepsake.growthStage) || keepsake.growthStage < 1 || keepsake.growthStage > 8) {
+    throw new Error("La API devolvió una fase de crecimiento no válida.");
+  }
+  return { ...result, keepsake };
 }
 
 export async function unplantKeepsakeWithApi(token, keepsakeId) {

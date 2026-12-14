@@ -8,6 +8,7 @@ import {
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { IdiomaProvider, idiomas } from "../context/IdiomaContext";
+import AuthSessionContext from "../context/AuthSessionContext";
 import { getAuthSession, updateAuthSession } from "../data/sessionStorage";
 import { getCurrentUserWithApi } from "../services/authApi";
 import i18n from "../i18n";
@@ -25,6 +26,7 @@ export default function RootLayout() {
     PixelifySans_700Bold,
   });
   const [startupDataLoaded, setStartupDataLoaded] = useState(false);
+  const [session, setSession] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -46,6 +48,9 @@ export default function RootLayout() {
         }
 
         const languageCode = session?.user?.preferences?.language;
+        if (active) {
+          setSession(session);
+        }
         const language = idiomas.find((item) => item.codigo === languageCode);
         if (language) {
           await i18n.changeLanguage(language.codigo);
@@ -76,12 +81,21 @@ export default function RootLayout() {
   }
 
   return (
-    <IdiomaProvider>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="login" />
-        <Stack.Screen name="register" />
-        <Stack.Screen name="(tabs)" />
-      </Stack>
-    </IdiomaProvider>
+    <AuthSessionContext.Provider value={{ session, setSession }}>
+      <IdiomaProvider>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Protected guard={!session?.token}>
+            <Stack.Screen name="login" />
+            <Stack.Screen name="register" />
+          </Stack.Protected>
+          <Stack.Protected guard={Boolean(session?.token)}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="notificacion-sistema" />
+            <Stack.Screen name="notificaciones" />
+            <Stack.Screen name="perfil-publico/[id]" />
+          </Stack.Protected>
+        </Stack>
+      </IdiomaProvider>
+    </AuthSessionContext.Provider>
   );
 }

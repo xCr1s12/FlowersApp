@@ -17,6 +17,7 @@ import {
   clearAuthSession,
   getAuthSession,
 } from "../../data/sessionStorage";
+import { useAuthSession } from "../../context/AuthSessionContext";
 import {
   clearRegisteredPushToken,
   getRegisteredPushToken,
@@ -35,6 +36,7 @@ import { useTranslation } from "react-i18next";
 
 
 export default function PerfilScreen() {
+  const { setSession } = useAuthSession();
   const { t } = useTranslation("perfil");
   const router = useRouter();
   const {
@@ -163,6 +165,7 @@ export default function PerfilScreen() {
 
     try {
       await clearAuthSession();
+      setSession(null);
     } catch (error) {
       Alert.alert(
         t("perfil.session_delete_error_title"),

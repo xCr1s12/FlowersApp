@@ -33,6 +33,7 @@ import {
   saveAuthSession,
   setTransientAuthSession,
 } from "../../data/sessionStorage";
+import { useAuthSession } from "../../context/AuthSessionContext";
 import useAuthApi from "../../hooks/useAuthApi";
 
 const destellosGrandes = [
@@ -75,6 +76,7 @@ export default function RegisterScreen() {
   const router = useRouter();
   const { t } = useTranslation("sesion");
   const { register } = useAuthApi();
+  const { setSession } = useAuthSession();
   const [nombreUsuario, setNombreUsuario] = useState("");
   const [correo, setCorreo] = useState("");
   const [contrasena, setContrasena] = useState("");
@@ -130,6 +132,7 @@ export default function RegisterScreen() {
         );
       }
 
+      setSession(session);
       router.replace("/(tabs)");
     } catch (error) {
       if (

@@ -29,6 +29,7 @@ import {
   saveAuthSession,
   setTransientAuthSession,
 } from "../../data/sessionStorage";
+import { useAuthSession } from "../../context/AuthSessionContext";
 import useAuthApi from "../../hooks/useAuthApi";
 
 const destellosLogin = [
@@ -56,6 +57,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const { t } = useTranslation("sesion");
   const { login } = useAuthApi();
+  const { setSession } = useAuthSession();
   const [nombreUsuario, setNombreUsuario] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [recordarDispositivo, setRecordarDispositivo] = useState(true);
@@ -131,6 +133,7 @@ export default function LoginScreen() {
         return;
       }
 
+      setSession(session);
       router.replace("/(tabs)");
     } catch (error) {
       Alert.alert(

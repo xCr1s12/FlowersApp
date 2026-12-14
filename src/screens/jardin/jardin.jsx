@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Alert,
   Image,
   ImageBackground,
   Platform,
@@ -158,7 +157,8 @@ export default function JardinScreen() {
       ),
     [floresPlantadas],
   );
-  const [errorAlmacenamiento, setErrorAlmacenamiento] = React.useState(null);
+  const [aviso, setAviso] = React.useState(null);
+  const siguienteAvisoId = React.useRef(0);
   const [rafagasParticulas, setRafagasParticulas] = React.useState([]);
   const siguienteRafagaId = React.useRef(0);
   const toquesPorPlanta = React.useRef(new Map());
@@ -188,6 +188,17 @@ export default function JardinScreen() {
 
     return () => clearInterval(intervalId);
   }, []);
+
+  const mostrarAviso = React.useCallback((titulo, cuerpo) => {
+    siguienteAvisoId.current += 1;
+    setAviso({ id: siguienteAvisoId.current, titulo, cuerpo });
+  }, []);
+
+  React.useEffect(() => {
+    if (errorCarga) {
+      mostrarAviso(t("errors.loadTitle"), errorCarga);
+    }
+  }, [errorCarga, mostrarAviso, t]);
 
   const cerrarDialogoPlantacion = () => {
     router.setParams({ plantId: undefined, plantTitle: undefined });
@@ -225,18 +236,26 @@ export default function JardinScreen() {
       try {
         const result = await increaseKeepsakeGrowthStage(plantId);
         actualizarRecuerdo(result.keepsake, plantId);
-        setErrorAlmacenamiento("");
       } catch (error) {
         const mensaje =
           error instanceof Error
             ? error.message
             : t("growth.fallbackError");
-        setErrorAlmacenamiento({ type: "growth", message: mensaje });
+        mostrarAviso(
+          t("growth.errorTitle"),
+          t("growth.errorTemplate", { message: mensaje }),
+        );
       } finally {
         crecimientosEnCurso.current.delete(plantId);
       }
     },
-    [actualizarRecuerdo, desplegarParticulas, increaseKeepsakeGrowthStage, t],
+    [
+      actualizarRecuerdo,
+      desplegarParticulas,
+      increaseKeepsakeGrowthStage,
+      mostrarAviso,
+      t,
+    ],
   );
 
   const plantarEnCelda = async (celdaElegida = null) => {
@@ -277,7 +296,7 @@ export default function JardinScreen() {
         : getRandomCell(libres);
 
       if (!destino) {
-        Alert.alert(
+        mostrarAviso(
           t("planting.fullAlert.title"),
           t("planting.fullAlert.body"),
         );
@@ -301,15 +320,14 @@ export default function JardinScreen() {
         enJardin: true,
       };
       actualizarRecuerdo(plantedKeepsake);
-      setErrorAlmacenamiento("");
+      desplegarParticulas(idPlantaPendiente);
       cerrarDialogoPlantacion();
     } catch (error) {
       const mensaje =
         error instanceof Error
           ? error.message
           : t("planting.fallbackSyncError");
-      setErrorAlmacenamiento({ type: "distribution", message: mensaje });
-      Alert.alert(t("planting.syncErrorAlertTitle"), mensaje);
+      mostrarAviso(t("planting.syncErrorAlertTitle"), mensaje);
     } finally {
       setPlantacionEnCurso(false);
     }
@@ -423,7 +441,7 @@ export default function JardinScreen() {
               const { x, y } = cellToPercent(celda);
               const anchoPlanta = (anchoEscena * PLANT_WIDTH_PCT) / 100;
               const desplazamientoVerticalFlor =
-                anchoPlanta * 0.4 * (etapaCrecimiento === 1 ? 1 : -1);
+                anchoPlanta * (etapaCrecimiento === 1 ? -0.1 : -0.4);
               const anchoFlorVisible = anchoPlanta * FLOWER_WIDTH_RATIO;
               let vistaFlor;
               let altoFlor;
@@ -594,21 +612,6 @@ export default function JardinScreen() {
                 })}
               </Svg>
             ) : null}
-            {errorCarga || errorAlmacenamiento ? (
-              <View style={styles.errorNotice}>
-                <Text style={styles.errorText}>
-                  {errorCarga
-                    ? t("errors.loadTemplate", { error: errorCarga })
-                    : errorAlmacenamiento.type === "growth"
-                      ? t("growth.errorTemplate", {
-                          message: errorAlmacenamiento.message,
-                        })
-                      : t("errors.distributionTemplate", {
-                          error: errorAlmacenamiento.message,
-                        })}
-                </Text>
-              </View>
-            ) : null}
           </ImageBackground>
         ) : null}
         {jardinVacio && !dialogoPlantacionVisible ? (
@@ -666,6 +669,15 @@ export default function JardinScreen() {
           </View>
         ) : null}
       </View>
+      {aviso ? (
+        <View pointerEvents="box-none" style={styles.avisoContainer}>
+          <Aviso
+            key={aviso.id}
+            titulo={aviso.titulo}
+            cuerpo={aviso.cuerpo}
+          />
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -753,20 +765,11 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     zIndex: 20,
   },
-  errorNotice: {
+  avisoContainer: {
     position: "absolute",
     top: 12,
-    left: 12,
-    right: 12,
-    zIndex: 20,
-    padding: 8,
-    backgroundColor: "rgba(74, 47, 33, 0.94)",
-    borderWidth: 1,
-    borderColor: "#F4B99A",
-  },
-  errorText: {
-    color: "#FFF3D6",
-    fontSize: 12,
-    textAlign: "center",
+    left: 16,
+    right: 16,
+    zIndex: 40,
   },
 });

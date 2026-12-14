@@ -1,6 +1,7 @@
 {
   "growth": {
     "fallbackError": "Prova a ricaricare il giardino.",
+    "errorTitle": "Impossibile far crescere il fiore",
     "errorTemplate": "Impossibile far crescere il fiore: {{message}}"
   },
   "planting": {
@@ -24,6 +25,7 @@
     "touchFallbackTitle": "fiore"
   },
   "errors": {
+    "loadTitle": "Impossibile caricare il giardino",
     "loadTemplate": "Impossibile caricare il giardino: {{error}}",
     "distributionTemplate": "Impossibile salvare la disposizione: {{error}}"
   },

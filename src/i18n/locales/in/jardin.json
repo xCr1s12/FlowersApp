@@ -1,6 +1,7 @@
 {
   "growth": {
     "fallbackError": "Try reloading the garden.",
+    "errorTitle": "Couldn't grow the flower",
     "errorTemplate": "Couldn't grow the flower: {{message}}"
   },
   "planting": {
@@ -24,6 +25,7 @@
     "touchFallbackTitle": "flower"
   },
   "errors": {
+    "loadTitle": "Couldn't load the garden",
     "loadTemplate": "Couldn't load the garden: {{error}}",
     "distributionTemplate": "Couldn't save the arrangement: {{error}}"
   },

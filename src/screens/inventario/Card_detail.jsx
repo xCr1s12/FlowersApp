@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Alert,
   Image,
   Modal,
   Pressable,
@@ -25,6 +24,7 @@ import Animated, {
 import { useTranslation } from "react-i18next";
 
 import BackButton from "../../components/navigation/BackButton";
+import Aviso from "../../components/Aviso";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import EnElJardinIcon from "../../assets/iconos-svg/inventario-y-jardin/en-el-jardin.svg";
 import MedallaIcon from "../../assets/iconos-svg/inventario-y-jardin/medalla.svg";
@@ -163,6 +163,8 @@ export default function CardDetailScreen() {
   const imagenRemitente = obtenerImagenRemitente(card?.senderImage);
   const remitenteTieneAvatar = tieneAvatarRemitente(card?.senderAvatarId);
   const [accionEnCurso, setAccionEnCurso] = React.useState(false);
+  const [aviso, setAviso] = React.useState(null);
+  const siguienteAvisoId = React.useRef(0);
   const [dialogoEliminacionVisible, setDialogoEliminacionVisible] =
     React.useState(false);
   const [ubicacionesCard, setUbicacionesCard] = React.useState(() => ({
@@ -199,6 +201,10 @@ export default function CardDetailScreen() {
   const noAptoParaHogar = (card?.growthStage ?? 1) === 1;
   const giro = useSharedValue(0);
   const [estaGirado, setEstaGirado] = React.useState(false);
+  const mostrarAviso = (titulo, cuerpo) => {
+    siguienteAvisoId.current += 1;
+    setAviso({ id: siguienteAvisoId.current, titulo, cuerpo });
+  };
 
   const cambiarUbicacion = async (destino) => {
     if (!card || accionEnCurso) return;
@@ -228,7 +234,7 @@ export default function CardDetailScreen() {
         favorito,
       });
     } catch (error) {
-      Alert.alert(
+      mostrarAviso(
         t("cardDetail.locationError.title"),
         error instanceof Error
           ? error.message
@@ -258,7 +264,7 @@ export default function CardDetailScreen() {
         favorito: nuevoFavorito,
       });
     } catch (error) {
-      Alert.alert(
+      mostrarAviso(
         t("cardDetail.favoriteError.title"),
         error instanceof Error
           ? error.message
@@ -279,7 +285,8 @@ export default function CardDetailScreen() {
       setDialogoEliminacionVisible(false);
       router.replace("/inventario");
     } catch (error) {
-      Alert.alert(
+      setDialogoEliminacionVisible(false);
+      mostrarAviso(
         t("cardDetail.delete.errorTitle"),
         error instanceof Error
           ? error.message
@@ -485,6 +492,15 @@ export default function CardDetailScreen() {
           </View>
         )}
       </View>
+      {aviso ? (
+        <View pointerEvents="box-none" style={styles.avisoContainer}>
+          <Aviso
+            key={aviso.id}
+            titulo={aviso.titulo}
+            cuerpo={aviso.cuerpo}
+          />
+        </View>
+      ) : null}
       <Modal
         animationType="fade"
         onRequestClose={() => {
@@ -537,6 +553,13 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: Colores.fondo,
+  },
+  avisoContainer: {
+    position: "absolute",
+    top: 12,
+    left: 18,
+    right: 18,
+    zIndex: 20,
   },
   backButtonContainer: {
     paddingHorizontal: 28,

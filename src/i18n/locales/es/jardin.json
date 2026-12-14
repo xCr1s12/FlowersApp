@@ -1,6 +1,7 @@
 {
   "growth": {
     "fallbackError": "Intenta volver a cargar el jardín.",
+    "errorTitle": "No se pudo hacer crecer la flor",
     "errorTemplate": "No se pudo hacer crecer la flor: {{message}}"
   },
   "planting": {
@@ -24,6 +25,7 @@
     "touchFallbackTitle": "flor"
   },
   "errors": {
+    "loadTitle": "No se pudo cargar el jardín",
     "loadTemplate": "No se pudo cargar el jardín: {{error}}",
     "distributionTemplate": "No se pudo guardar la distribución: {{error}}"
   },

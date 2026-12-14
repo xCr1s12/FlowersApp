@@ -2,16 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Image,
   Platform,
-  Pressable,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import JARRON from "../assets/maceta/spriteJarron.png";
-import { Colores, EstilosTexto } from "../constants/tema";
 
 const ANCHO = 512;
 const ALTO = 640;
@@ -24,6 +20,8 @@ const CUADRO_FLOR = 256;
 const COLUMNAS_FLOR = 4;
 const FILAS_FLOR = 2;
 const PROFUNDIDAD_FLOR = 70;
+const AJUSTE_FINAL_FLOR_X = 50;
+const AJUSTE_FINAL_FLOR_Y = 20;
 const PIXELADO =
   Platform.OS === "web" ? { imageRendering: "pixelated" } : undefined;
 const CUADROS_JARRON = [
@@ -94,7 +92,9 @@ function calcularEstado(t, florDisponible) {
         (COLUMNAS_FLOR * FILAS_FLOR),
       abajo:
         -10 +
-        (boca + PROFUNDIDAD_FLOR + 10) * progreso * progreso,
+        (boca + PROFUNDIDAD_FLOR + 10 + AJUSTE_FINAL_FLOR_Y) *
+          progreso *
+          progreso,
       recorte: progreso > 0.7 ? boca : ALTO,
     };
   }
@@ -149,28 +149,10 @@ function SpriteRecortado({
   );
 }
 
-function Control({ label, onPress, disabled = false }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      className="active:opacity-[0.8]"
-      style={[styles.control, disabled && styles.controlDisabled]}
-    >
-      <Text style={styles.controlLabel}>{label}</Text>
-    </Pressable>
-  );
-}
-
 export default function JarronRecibimiento({
   flor,
-  tituloFlor,
-  avisoFlor = "",
-  t,
-  onVerInventario,
-  onEscanearOtro,
+  onFinish,
+  accessibilityLabel,
 }) {
   const { width: anchoPantalla, height: altoPantalla } = useWindowDimensions();
   const anchoEscena = Math.min(
@@ -182,58 +164,41 @@ export default function JarronRecibimiento({
   const altoEscena = ALTO * escala;
   const [tiempo, setTiempo] = useState(0);
   const tiempoRef = useRef(0);
-  const [pausada, setPausada] = useState(false);
-  const [velocidad, setVelocidad] = useState(1);
-  const [reinicio, setReinicio] = useState(0);
+  const finishCallbackRef = useRef(onFinish);
+  const finishNotifiedRef = useRef(false);
   const estado = calcularEstado(tiempo, Boolean(flor?.source));
-  const animacionTerminada = tiempo >= DURACION;
 
   useEffect(() => {
-    if (pausada || tiempoRef.current >= DURACION) return undefined;
+    finishCallbackRef.current = onFinish;
+  }, [onFinish]);
 
+  useEffect(() => {
     let frameId;
     let anterior = null;
     const avanzar = (ahora) => {
       if (anterior === null) anterior = ahora;
-      const delta = (Math.min(ahora - anterior, 50) / 1000) * velocidad;
+      const delta = Math.min(ahora - anterior, 50) / 1000;
       anterior = ahora;
       const siguiente = Math.min(DURACION, tiempoRef.current + delta);
       tiempoRef.current = siguiente;
       setTiempo(siguiente);
-      if (siguiente < DURACION) frameId = requestAnimationFrame(avanzar);
+      if (siguiente < DURACION) {
+        frameId = requestAnimationFrame(avanzar);
+      } else if (!finishNotifiedRef.current) {
+        finishNotifiedRef.current = true;
+        finishCallbackRef.current?.();
+      }
     };
 
     frameId = requestAnimationFrame(avanzar);
     return () => cancelAnimationFrame(frameId);
-  }, [pausada, reinicio, velocidad]);
-
-  const repetir = () => {
-    tiempoRef.current = 0;
-    setTiempo(0);
-    setPausada(false);
-    setReinicio((actual) => actual + 1);
-  };
-
-  const cambiarVelocidad = (delta) => {
-    setVelocidad((actual) =>
-      Math.min(2, Math.max(0.2, Math.round((actual + delta) * 10) / 10)),
-    );
-  };
-
-  const etiquetaVelocidad = `${velocidad.toFixed(1).replace(/\.0$/, "")}×`;
+  }, []);
 
   return (
-    <SafeAreaView style={styles.screen} edges={["bottom"]}>
-      <View style={styles.heading}>
-        <Text style={styles.title}>{t("scanner.successTitle")}</Text>
-        <Text style={styles.subtitle} numberOfLines={1}>
-          {tituloFlor || t("scanner.inventoryFallbackTitle")}
-        </Text>
-      </View>
-
+    <View pointerEvents="none" style={styles.overlay}>
       <View
         accessible
-        accessibilityLabel={t("scanner.animation.sceneAccessibilityLabel")}
+        accessibilityLabel={accessibilityLabel}
         style={[
           styles.scene,
           { width: anchoEscena, height: altoEscena },
@@ -276,93 +241,27 @@ export default function JarronRecibimiento({
                 width: CUADRO_FLOR,
                 height: CUADRO_FLOR,
               }}
-              centroX={CENTRO}
+              centroX={CENTRO + AJUSTE_FINAL_FLOR_X}
               abajo={estado.flor.abajo}
             />
           </View>
         ) : null}
       </View>
-
-      <View style={styles.controls}>
-        <Control
-          label={t("scanner.animation.repeat")}
-          onPress={repetir}
-        />
-        <Control
-          label={t(
-            pausada ? "scanner.animation.resume" : "scanner.animation.pause",
-          )}
-          onPress={() => setPausada((actual) => !actual)}
-          disabled={animacionTerminada}
-        />
-      </View>
-
-      <View style={styles.speedControls}>
-        <Text style={styles.speedLabel}>{t("scanner.animation.speed")}</Text>
-        <Control
-          label="−"
-          onPress={() => cambiarVelocidad(-0.1)}
-          disabled={velocidad <= 0.2}
-        />
-        <Text accessibilityLiveRegion="polite" style={styles.speedValue}>
-          {etiquetaVelocidad}
-        </Text>
-        <Control
-          label="+"
-          onPress={() => cambiarVelocidad(0.1)}
-          disabled={velocidad >= 2}
-        />
-      </View>
-
-      {avisoFlor ? (
-        <Text style={styles.warning}>{avisoFlor}</Text>
-      ) : null}
-
-      {animacionTerminada ? (
-        <View style={styles.resultActions}>
-          <Control
-            label={t("scanner.viewInventory")}
-            onPress={onVerInventario}
-          />
-          <Control
-            label={t("scanner.scanAnother")}
-            onPress={onEscanearOtro}
-          />
-        </View>
-      ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
     alignItems: "center",
-    justifyContent: "space-evenly",
-    backgroundColor: "#F4EAD8",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  heading: {
-    maxWidth: "100%",
-    alignItems: "center",
-    gap: 4,
-  },
-  title: {
-    ...EstilosTexto.subtitulo,
-    color: Colores.marronOscuro,
-    textAlign: "center",
-  },
-  subtitle: {
-    ...EstilosTexto.cuerpo,
-    color: Colores.marronTexto,
-    textAlign: "center",
+    justifyContent: "center",
+    backgroundColor: "transparent",
   },
   scene: {
     position: "relative",
     overflow: "hidden",
-    borderRadius: 8,
-    backgroundColor: "#FFFAF0",
+    backgroundColor: "transparent",
   },
   spriteViewport: {
     position: "absolute",
@@ -376,57 +275,5 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     overflow: "hidden",
-  },
-  controls: {
-    width: "100%",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-  },
-  speedControls: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  speedLabel: {
-    ...EstilosTexto.cuerpo,
-    color: Colores.marronOscuro,
-  },
-  speedValue: {
-    ...EstilosTexto.boton,
-    minWidth: 42,
-    color: Colores.marronOscuro,
-    textAlign: "center",
-  },
-  control: {
-    minHeight: 38,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: Colores.marronTexto,
-    borderRadius: 6,
-    backgroundColor: Colores.superficie,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-  },
-  controlDisabled: {
-    opacity: 0.45,
-  },
-  controlLabel: {
-    ...EstilosTexto.boton,
-    color: Colores.marronOscuro,
-    textAlign: "center",
-  },
-  warning: {
-    ...EstilosTexto.meta,
-    color: Colores.aviso,
-    textAlign: "center",
-  },
-  resultActions: {
-    width: "100%",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
   },
 });

@@ -27,10 +27,6 @@
   },
   "animation": {
     "sceneAccessibilityLabel": "Vase and flower animation",
-    "repeat": "Replay",
-    "pause": "Pause",
-    "resume": "Resume",
-    "speed": "Speed",
     "flowerUnavailable": "Couldn't load the animation for this flower."
   }
 }

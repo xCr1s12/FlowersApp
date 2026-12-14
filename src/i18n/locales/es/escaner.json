@@ -27,10 +27,6 @@
   },
   "animation": {
     "sceneAccessibilityLabel": "Animación del jarrón y la flor",
-    "repeat": "Repetir",
-    "pause": "Pausar",
-    "resume": "Continuar",
-    "speed": "Velocidad",
     "flowerUnavailable": "No se pudo cargar la animación de esta flor."
   }
 }

@@ -1,18 +1,24 @@
 import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
+import { NavigationBar } from "expo-navigation-bar";
 import { useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
 
 import JarronRecibimiento from "../../components/JarronRecibimiento";
+import { Colores } from "../../constants/tema";
 import useAppData from "../../context/AppDataContext";
 import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
@@ -88,6 +94,7 @@ function extractClaimToken(value) {
 
 export default function ScannerScreen() {
   const { t } = useTranslation("escaner");
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const volverAlInventario = () => router.navigate("/inventario");
   const { actualizarRecuerdo, flores } = useAppData();
@@ -200,25 +207,6 @@ export default function ScannerScreen() {
     );
   }
 
-  if (claimState === "animation") {
-    return (
-      <SafeAreaView
-        style={[styles.screen, styles.animationScreen]}
-        edges={["top"]}
-      >
-        <StatusBar style="dark" />
-        <JarronRecibimiento
-          flor={animationFlower}
-          tituloFlor={claimedKeepsake?.titleSnapshot}
-          avisoFlor={animationWarning}
-          t={t}
-          onVerInventario={volverAlInventario}
-          onEscanearOtro={resetScanner}
-        />
-      </SafeAreaView>
-    );
-  }
-
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar style="light" />
@@ -254,47 +242,108 @@ export default function ScannerScreen() {
           <ScanFrame />
         </View>
 
-        <View style={styles.bottomPanel}>
-          {claimState === "loading" ? (
-            <>
-              <ActivityIndicator size="large" color={COLORES.dorado} />
-              <Text style={styles.hint}>{t("scanner.claiming")}</Text>
-            </>
-          ) : claimState === "error" ? (
-            <>
-              <Text style={styles.resultTitle}>{t("scanner.errorTitle")}</Text>
-              <Text style={styles.resultValue}>{claimError}</Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={resetScanner}
-                className="active:opacity-[0.85]"
-                style={styles.rescanButton}
-              >
-                <Text style={styles.rescanButtonText}>{t("scanner.tryAgain")}</Text>
-              </Pressable>
-            </>
-          ) : barcode ? (
-            <>
-              <Text style={styles.resultTitle}>{t("scanner.detectedTitle")}</Text>
-              <Text style={styles.resultValue} numberOfLines={2}>
-                {barcode.data}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={resetScanner}
-                className="active:opacity-[0.85]"
-                style={styles.rescanButton}
-              >
-                <Text style={styles.rescanButtonText}>{t("scanner.scanAnother")}</Text>
-              </Pressable>
-            </>
-          ) : (
-            <Text style={styles.hint}>
-              {t("scanner.scanHint")}
-            </Text>
-          )}
-        </View>
+        {claimState !== "animation" && claimState !== "success" ? (
+          <View style={styles.bottomPanel}>
+            {claimState === "loading" ? (
+              <>
+                <ActivityIndicator size="large" color={COLORES.dorado} />
+                <Text style={styles.hint}>{t("scanner.claiming")}</Text>
+              </>
+            ) : claimState === "error" ? (
+              <>
+                <Text style={styles.resultTitle}>{t("scanner.errorTitle")}</Text>
+                <Text style={styles.resultValue}>{claimError}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={resetScanner}
+                  className="active:opacity-[0.85]"
+                  style={styles.rescanButton}
+                >
+                  <Text style={styles.rescanButtonText}>
+                    {t("scanner.tryAgain")}
+                  </Text>
+                </Pressable>
+              </>
+            ) : barcode ? (
+              <>
+                <Text style={styles.resultTitle}>{t("scanner.detectedTitle")}</Text>
+                <Text style={styles.resultValue} numberOfLines={2}>
+                  {barcode.data}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={resetScanner}
+                  className="active:opacity-[0.85]"
+                  style={styles.rescanButton}
+                >
+                  <Text style={styles.rescanButtonText}>
+                    {t("scanner.scanAnother")}
+                  </Text>
+                </Pressable>
+              </>
+            ) : (
+              <Text style={styles.hint}>{t("scanner.scanHint")}</Text>
+            )}
+          </View>
+        ) : null}
       </View>
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setClaimState("success")}
+        navigationBarTranslucent
+        presentationStyle="overFullScreen"
+        statusBarTranslucent
+        transparent
+        visible={claimState === "animation" || claimState === "success"}
+      >
+        <NavigationBar style="dark" />
+        <View
+          pointerEvents="none"
+          style={[
+            styles.systemNavigationBackground,
+            { height: insets.bottom },
+          ]}
+        />
+        <JarronRecibimiento
+          accessibilityLabel={t("scanner.animation.sceneAccessibilityLabel")}
+          flor={animationFlower}
+          onFinish={() => setClaimState("success")}
+        />
+        {claimState === "success" ? (
+          <View style={styles.animationActions}>
+            <Text style={styles.animationSuccessTitle}>
+              {t("scanner.successTitle")}
+            </Text>
+            <Text style={styles.animationFlowerTitle}>
+              {claimedKeepsake?.titleSnapshot ??
+                t("scanner.inventoryFallbackTitle")}
+            </Text>
+            {animationWarning ? (
+              <Text style={styles.animationWarning}>{animationWarning}</Text>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              onPress={volverAlInventario}
+              className="active:opacity-[0.85]"
+              style={styles.rescanButton}
+            >
+              <Text style={styles.rescanButtonText}>
+                {t("scanner.viewInventory")}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={resetScanner}
+              className="active:opacity-[0.85]"
+              style={styles.secondaryButton}
+            >
+              <Text style={styles.rescanButtonText}>
+                {t("scanner.scanAnother")}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -358,9 +407,6 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: "hidden",
     backgroundColor: COLORES.fondo,
-  },
-  animationScreen: {
-    backgroundColor: "#F4EAD8",
   },
   overlay: {
     ...StyleSheet.absoluteFill,
@@ -472,6 +518,47 @@ const styles = StyleSheet.create({
     backgroundColor: COLORES.verde,
     paddingHorizontal: 18,
     paddingVertical: 9,
+  },
+  secondaryButton: {
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+  },
+  animationActions: {
+    position: "absolute",
+    right: 16,
+    bottom: 24,
+    left: 16,
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255, 243, 214, 0.35)",
+    borderRadius: 16,
+    backgroundColor: COLORES.panel,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+  },
+  systemNavigationBackground: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: Colores.marronOscuro,
+  },
+  animationSuccessTitle: {
+    color: COLORES.dorado,
+    fontSize: 22,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  animationFlowerTitle: {
+    color: COLORES.crema,
+    fontSize: 17,
+    textAlign: "center",
+  },
+  animationWarning: {
+    color: COLORES.crema,
+    fontSize: 14,
+    textAlign: "center",
   },
 
   rescanButtonText: {

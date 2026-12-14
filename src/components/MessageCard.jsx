@@ -1,13 +1,15 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Colores, EstilosTexto } from "../constants/tema";
+import { useTranslation } from "react-i18next";
 
 export default function MessageCard({ conversation, onPress }) {
+  const { t } = useTranslation("common");
   const Avatar = conversation.Avatar;
 
   return (
     <Pressable
-      accessibilityLabel={`Abrir conversación con ${conversation.name}`}
+      accessibilityLabel={t("accessibility.openConversation", { name: conversation.name })}
       accessibilityRole="button"
       className="active:opacity-[0.85]"
       onPress={onPress}

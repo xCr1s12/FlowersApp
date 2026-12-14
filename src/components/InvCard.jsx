@@ -4,6 +4,7 @@ import { Colores, EstilosTexto } from '../constants/tema'
 import EnElJardinIcon from '../assets/iconos-svg/inventario-y-jardin/en-el-jardin.svg'
 import MedallaIcon from '../assets/iconos-svg/inventario-y-jardin/medalla.svg'
 import FlorEnLaMesaIcon from '../assets/iconos-svg/sprites/flor-en-la-mesa.svg'
+import { useTranslation } from 'react-i18next'
 
 const REF_SIZE = 150
 const REF_COLOR = '#FFF7E8'
@@ -23,11 +24,13 @@ export default function Card({
   enHogar = false,
   onPress,
 }) {
+  const { t } = useTranslation('common')
+
   return (
     <Pressable
       className="border-2 rounded-md p-2 overflow-hidden active:opacity-[0.85]"
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={onPress ? `Ver detalle de ${title}` : undefined}
+      accessibilityLabel={onPress ? t("accessibility.viewInventoryDetail", { title }) : undefined}
       disabled={!onPress}
       onPress={onPress}
       style={[styles.card, { width: size, height: size + 15, backgroundColor: color }]}

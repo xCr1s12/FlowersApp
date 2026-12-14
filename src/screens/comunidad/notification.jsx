@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -8,6 +8,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import Aviso from "../../components/Aviso";
@@ -18,20 +19,26 @@ import { Colores, EstilosTexto } from "../../constants/tema";
 import useNotifications from "../../hooks/useNotifications";
 import useNotificationPermissions from "../../hooks/useNotificationPermissions";
 import useFriendships from "../../hooks/useFriendships";
+import {
+  getHiddenNotificationIds,
+  hideNotificationFromView,
+} from "../../data/hiddenNotificationsStorage";
 
-function formatTime(createdAt) {
+function formatTime(createdAt, t, i18n) {
   if (!createdAt) return "";
   const timestamp = new Date(createdAt).getTime();
   if (!Number.isFinite(timestamp)) return "";
   const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
-  if (minutes < 1) return "Ahora";
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1) return t("notifications.relativeNow");
+  if (minutes < 60) return t("notifications.relativeMinutes", { minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h`;
-  return new Date(createdAt).toLocaleDateString("es-CL");
+  if (hours < 24) return t("notifications.relativeHours", { hours });
+  const locale = i18n.language === "it" ? "it-IT" : i18n.language === "en" ? "en-US" : "es-CL";
+  return new Date(createdAt).toLocaleDateString(locale);
 }
 
 export default function NotificationScreen() {
+  const { t, i18n } = useTranslation("comunidad");
   const router = useRouter();
   const { error: permissionError } = useNotificationPermissions();
   const {
@@ -47,6 +54,34 @@ export default function NotificationScreen() {
     error: friendshipError,
   } = useFriendships(undefined, { loadOnMount: false });
   const [solicitudPorAceptar, setSolicitudPorAceptar] = useState(null);
+  const [hiddenNotificationIds, setHiddenNotificationIds] = useState([]);
+  const [hiddenNotificationsLoaded, setHiddenNotificationsLoaded] =
+    useState(false);
+  const [hiddenNotificationsError, setHiddenNotificationsError] =
+    useState(null);
+  useEffect(() => {
+    let active = true;
+    getHiddenNotificationIds()
+      .then((ids) => {
+        if (active) setHiddenNotificationIds(ids);
+      })
+      .catch((storageError) => {
+        if (active) {
+          setHiddenNotificationsError(
+            storageError instanceof Error
+              ? storageError.message
+              : t("notifications.hiddenNotificationsLoadError"),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setHiddenNotificationsLoaded(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [t]);
   const notifications = useMemo(
     () =>
       apiNotifications.map((notification) => {
@@ -66,12 +101,12 @@ export default function NotificationScreen() {
           name: notification.title,
           description: notification.body,
           detail: notification.metadata?.detail ?? notification.body,
-          time: formatTime(notification.createdAt),
+          time: formatTime(notification.createdAt, t, i18n),
           hasLike: type === "new_like",
           isNew: !notification.isRead,
         };
       }),
-    [apiNotifications],
+    [apiNotifications, i18n, t],
   );
 
   const confirmarSolicitud = async () => {
@@ -80,7 +115,7 @@ export default function NotificationScreen() {
       solicitudPorAceptar.source?.metadata?.friendshipId;
     try {
       if (!friendshipId) {
-        throw new Error("La solicitud no incluye su identificador.");
+        throw new Error(t("notifications.missingFriendshipIdError"));
       }
       await acceptRequest(friendshipId);
       setSolicitudPorAceptar(null);
@@ -94,7 +129,7 @@ export default function NotificationScreen() {
     try {
       const friendshipId = notification.source?.metadata?.friendshipId;
       if (!friendshipId) {
-        throw new Error("La solicitud no incluye su identificador.");
+        throw new Error(t("notifications.missingFriendshipIdError"));
       }
       await rejectRequest(friendshipId);
       await reload();
@@ -105,6 +140,20 @@ export default function NotificationScreen() {
 
   const markNotificationViewed = (notification) => {
     void markRead(notification.id).catch(() => {});
+  };
+
+  const hideViewedNotification = async (notification) => {
+    try {
+      const ids = await hideNotificationFromView(notification.id);
+      setHiddenNotificationIds(ids);
+      setHiddenNotificationsError(null);
+    } catch (storageError) {
+      setHiddenNotificationsError(
+        storageError instanceof Error
+          ? storageError.message
+          : t("notifications.hideNotificationError"),
+      );
+    }
   };
 
   const openSystemNotification = (notification) => {
@@ -127,16 +176,20 @@ export default function NotificationScreen() {
       onAccept={setSolicitudPorAceptar}
       onReject={removeNotification}
       onMarkViewed={markNotificationViewed}
+      onRemoveViewed={hideViewedNotification}
       onPress={notification.source?.type === "system_announcement"
         ? openSystemNotification
         : undefined}
     />
   );
 
-  const newNotifications = notifications.filter(
+  const visibleNotifications = notifications.filter(
+    (notification) => !hiddenNotificationIds.includes(notification.id),
+  );
+  const newNotifications = visibleNotifications.filter(
     (notification) => notification.section === "new",
   );
-  const viewedNotifications = notifications.filter(
+  const viewedNotifications = visibleNotifications.filter(
     (notification) => notification.section === "viewed",
   );
 
@@ -150,13 +203,13 @@ export default function NotificationScreen() {
           showsVerticalScrollIndicator={false}
         >
           <BackButton
-            accessibilityLabel="Volver a Comunidad"
-            label="VOLVER A COMUNIDAD"
+            accessibilityLabel={t("notifications.backAccessibility")}
+            label={t("notifications.backLabel")}
             onPress={() => router.replace("/(tabs)/comunidad")}
           />
 
           <View style={styles.pageHeader}>
-            <Text style={styles.heading}>NOTIFICACIONES</Text>
+            <Text style={styles.heading}>{t("notifications.pageTitle")}</Text>
             <DivisorDecorativo
               width={256}
               height={15}
@@ -164,20 +217,20 @@ export default function NotificationScreen() {
             />
           </View>
 
-          <Text style={styles.sectionTitle}>NUEVAS</Text>
+          <Text style={styles.sectionTitle}>{t("notifications.newHeading")}</Text>
           {newNotifications.map(renderNotification)}
           {!loading &&
-          notifications.length > 0 &&
+          visibleNotifications.length > 0 &&
           newNotifications.length === 0 ? (
-            <Text style={styles.emptyState}>No tienes notificaciones nuevas.</Text>
+            <Text style={styles.emptyState}>{t("notifications.noNewNotifications")}</Text>
           ) : null}
 
           <Text style={[styles.sectionTitle, styles.viewedHeading]}>
-            VISTAS
+            {t("notifications.viewedHeading")}
           </Text>
           {viewedNotifications.map(renderNotification)}
           {loading ? (
-            <Text style={styles.emptyState}>Cargando notificaciones...</Text>
+            <Text style={styles.emptyState}>{t("notifications.loadingNotifications")}</Text>
           ) : null}
           {error ? (
             <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
@@ -189,30 +242,42 @@ export default function NotificationScreen() {
               {permissionError}
             </Text>
           ) : null}
+          {hiddenNotificationsError ? (
+            <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
+              {hiddenNotificationsError}
+            </Text>
+          ) : null}
           {friendshipError ? (
             <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
               {friendshipError}
             </Text>
           ) : null}
-          {!loading && notifications.length === 0 && !error ? (
-            <Text style={styles.emptyState}>Aún no tienes notificaciones.</Text>
+          {!loading &&
+          hiddenNotificationsLoaded &&
+          visibleNotifications.length === 0 &&
+          !error ? (
+            <Text style={styles.emptyState}>
+              {notifications.length > 0
+                ? t("notifications.visibleNotificationsEmpty")
+                 : t("notifications.notificationsEmpty")}
+            </Text>
           ) : null}
         </ScrollView>
         {solicitudPorAceptar ? (
           <View style={styles.noticeContainer}>
             <View style={styles.noticeCard}>
               <Aviso
-                titulo="Confirmar solicitud"
-                cuerpo={`¿Quieres aceptar la solicitud de amistad de ${solicitudPorAceptar.name}?`}
+                titulo={t("notifications.confirmRequestTitle")}
+                cuerpo={t("notifications.confirmRequestBody", { nombre: solicitudPorAceptar.name })}
                 persist
                 botones={[
                   {
-                    label: "CANCELAR",
+                    label: t("notifications.cancelLabel"),
                     onPress: () => setSolicitudPorAceptar(null),
                     variant: "neutral",
                   },
                   {
-                    label: "ACEPTAR",
+                    label: t("notifications.acceptLabel"),
                     onPress: confirmarSolicitud,
                   },
                 ]}

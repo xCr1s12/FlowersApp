@@ -13,7 +13,16 @@ import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import AjustesIcon from "../../assets/iconos-svg/formularios/ajustes.svg";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
-import { clearAuthSession } from "../../data/sessionStorage";
+import {
+  clearAuthSession,
+  getAuthSession,
+} from "../../data/sessionStorage";
+import {
+  clearRegisteredPushToken,
+  getRegisteredPushToken,
+} from "../../data/pushTokenStorage";
+import { clearHiddenNotificationIds } from "../../data/hiddenNotificationsStorage";
+import { deletePushTokenWithApi } from "../../services/communityApi";
 import useAppData from "../../context/AppDataContext";
 import Button from "../../components/Button";
 import LogoDialogo from "../../components/LogoDialogo";
@@ -21,9 +30,12 @@ import FondoDestellos from "../../components/FondoDestellos";
 import useSessionUser from "../../hooks/useSessionUser";
 import useRankingPosition from "../../hooks/useRankingPosition";
 import useFriendships from "../../hooks/useFriendships";
+import usePublicUserStats from "../../hooks/usePublicUserStats";
+import { useTranslation } from "react-i18next";
 
 
 export default function PerfilScreen() {
+  const { t } = useTranslation("perfil");
   const router = useRouter();
   const {
     recuerdos,
@@ -32,7 +44,11 @@ export default function PerfilScreen() {
     likesRecibidos,
     errorLikes,
   } = useAppData();
-  const { user: usuario, reload: reloadUser } = useSessionUser();
+  const {
+    user: usuario,
+    loading: userLoading,
+    reload: reloadUser,
+  } = useSessionUser();
   const { position: rankingPosition } = useRankingPosition(
     usuario?.id ?? usuario?._id,
   );
@@ -61,10 +77,10 @@ export default function PerfilScreen() {
           .catch((sessionError) => {
             if (active) {
               Alert.alert(
-                "No se pudo cargar el perfil",
+                t("perfil.load_error_title"),
                 sessionError instanceof Error
                   ? sessionError.message
-                  : "Inténtalo nuevamente.",
+                  : t("perfil.default_later_retry_error"),
               );
             }
           });
@@ -74,7 +90,7 @@ export default function PerfilScreen() {
         active = false;
         cancelIdleCallback(task);
       };
-    }, [reloadUser]),
+    }, [reloadUser, t]),
   );
   const memoryCountLabel = inicializado && !error ? String(recuerdos.length) : "";
   const gardenCountLabel = inicializado && !error
@@ -101,26 +117,69 @@ export default function PerfilScreen() {
     ? String(Number(amigosValue))
     : "—";
   const username = usuario?.username ?? "";
+  const {
+    data: publicProfile,
+    loading: progressLoading,
+    error: progressError,
+  } = usePublicUserStats(username);
   const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
   const Avatar = avatars[(usuario?.avatarId ?? 1) - 1] ?? Avatar1;
-  const totalXp = Number.isFinite(usuario?.progress?.xpTotal)
-    ? usuario.progress.xpTotal
-    : 0;
+  const savedXpTotal =
+    Number.isInteger(usuario?.progress?.xpTotal) && usuario.progress.xpTotal >= 0
+      ? usuario.progress.xpTotal
+      : null;
+  const loadedXpTotal = publicProfile?.stats?.progress?.xpTotal;
+  const hasXpData = savedXpTotal !== null || Number.isInteger(loadedXpTotal);
+  const totalXp = loadedXpTotal ?? savedXpTotal ?? 0;
   const xpPerLevel = 200;
   const level = Math.floor(totalXp / xpPerLevel) + 1;
   const currentLevelXp = totalXp % xpPerLevel;
+  const xpLabel = !hasXpData && (userLoading || progressLoading)
+    ? t("perfil.xp_loading")
+    : hasXpData
+      ? t("perfil.xp_value", { currentLevelXp, xpPerLevel })
+      : t("perfil.xp_fallback", { xpPerLevel });
 
   const confirmLogout = async () => {
     setLogoutDialogVisible(false);
 
     try {
+      const [session, pushToken] = await Promise.all([
+        getAuthSession(),
+        getRegisteredPushToken(),
+      ]);
+      if (session?.token && pushToken) {
+        await deletePushTokenWithApi(session.token, pushToken);
+        await clearRegisteredPushToken();
+      }
+    } catch (error) {
+      Alert.alert(
+        t("perfil.push_notifications_disable_error_title"),
+        error instanceof Error
+          ? error.message
+          : t("perfil.default_later_retry_error"),
+      );
+    }
+
+    try {
       await clearAuthSession();
     } catch (error) {
       Alert.alert(
-        "No se pudo borrar la sesión guardada",
+        t("perfil.session_delete_error_title"),
         error instanceof Error
           ? error.message
-          : "Es posible que la sesión se restaure la próxima vez.",
+          : t("perfil.session_delete_error_body"),
+      );
+    }
+
+    try {
+      await clearHiddenNotificationIds();
+    } catch (error) {
+      Alert.alert(
+        t("perfil.notifications_reset_error_title"),
+        error instanceof Error
+          ? error.message
+          : t("perfil.default_later_retry_error"),
       );
     }
 
@@ -132,14 +191,16 @@ export default function PerfilScreen() {
       <StatusBar style="light" backgroundColor={Colores.marronOscuro} />
       <View style={styles.content}>
         <FondoDestellos />
-        <Text style={styles.heading}>PERFIL</Text>
+        <Text style={styles.heading}>{t("perfil.title")}</Text>
         <DivisorDecorativo width={196} height={12} />
 
         <View style={styles.profileCard}>
           <View style={styles.avatarFrame}>
             <Avatar width={64} height={64} />
             <View style={styles.levelBadge}>
-              <Text style={styles.levelBadgeText}>N{level}</Text>
+              <Text style={styles.levelBadgeText}>
+                {t("perfil.level_badge", { level })}
+              </Text>
             </View>
           </View>
 
@@ -149,10 +210,10 @@ export default function PerfilScreen() {
           </Text>
 
           <View style={styles.levelRow}>
-            <Text style={styles.levelText}>NIVEL {level} · JARDINERA</Text>
             <Text style={styles.levelText}>
-              {currentLevelXp} / {xpPerLevel} XP
+              {t("perfil.level_gardener", { level })}
             </Text>
+            <Text style={styles.levelText}>{xpLabel}</Text>
           </View>
           <View style={styles.progressTrack}>
             <View
@@ -162,6 +223,11 @@ export default function PerfilScreen() {
               ]}
             />
           </View>
+          {!hasXpData && progressError ? (
+            <Text style={styles.xpError}>
+              {t("perfil.xp_load_error", { error: progressError })}
+            </Text>
+          ) : null}
 
           <Pressable
             accessibilityRole="button"
@@ -169,43 +235,45 @@ export default function PerfilScreen() {
             style={styles.editButton}
             onPress={() => router.push("/perfil/editar")}
           >
-            <Text style={styles.editButtonText}>EDITAR PERFIL</Text>
+            <Text style={styles.editButtonText}>{t("perfil.edit_profile")}</Text>
           </Pressable>
         </View>
 
         <View style={styles.statsContainer}>
           <View style={[styles.statCard, styles.statCardLarge]}>
             <Text style={styles.statValue}>{memoryCountLabel}</Text>
-            <Text style={styles.statLabel}>RECUERDOS</Text>
+            <Text style={styles.statLabel}>{t("perfil.memories")}</Text>
           </View>
           <View style={styles.statsRow}>
             <View style={styles.statCard}>
               <Text style={styles.statValue}>{gardenCountLabel}</Text>
-              <Text style={styles.statLabel}>EN JARDÍN</Text>
+              <Text style={styles.statLabel}>{t("perfil.in_garden")}</Text>
             </View>
             <View style={styles.statCard}>
               <Text style={styles.statValue}>{likesCountLabel}</Text>
-              <Text style={styles.statLabel}>ME GUSTAS</Text>
+              <Text style={styles.statLabel}>{t("perfil.likes")}</Text>
             </View>
             <View style={styles.statCard}>
               <Text style={styles.statValue}>{rankingCountLabel}</Text>
-              <Text style={styles.statLabel}>RANKING</Text>
+              <Text style={styles.statLabel}>{t("perfil.ranking")}</Text>
             </View>
             <Pressable
-              accessibilityLabel={`${amigosCountLabel} amigos`}
+              accessibilityLabel={t("perfil.friends_accessibility", {
+                count: amigosCountLabel,
+              })}
               accessibilityRole="button"
               className="active:opacity-[0.85]"
               onPress={() => router.push("/perfil/friendsList")}
               style={styles.statCard}
             >
               <Text style={styles.statValue}>{amigosCountLabel}</Text>
-              <Text style={styles.statLabel}>AMIGOS</Text>
+              <Text style={styles.statLabel}>{t("perfil.friends")}</Text>
             </Pressable>
           </View>
         </View>
         {errorLikes ? (
           <Text accessibilityLiveRegion="polite" style={styles.likesError}>
-            No se pudieron cargar los me gusta: {errorLikes}
+            {t("perfil.likes_load_error", { error: errorLikes })}
           </Text>
         ) : null}
 
@@ -218,8 +286,11 @@ export default function PerfilScreen() {
           <View style={styles.settingsIconFrame}>
             <AjustesIcon width={24} height={24} />
           </View>
-          <Text style={styles.settingsLabel}>AJUSTES</Text>
-          <Text style={styles.chevronPlaceholder} accessibilityLabel="Abrir">
+          <Text style={styles.settingsLabel}>{t("perfil.settings")}</Text>
+          <Text
+            style={styles.chevronPlaceholder}
+            accessibilityLabel={t("perfil.settings_accessibility")}
+          >
             ›
           </Text>
         </Pressable>
@@ -229,7 +300,7 @@ export default function PerfilScreen() {
           style={styles.logout}
           onPress={() => setLogoutDialogVisible(true)}
         >
-          <Text style={styles.logoutText}>Cerrar Sesión</Text>
+          <Text style={styles.logoutText}>{t("perfil.logout")}</Text>
         </Pressable>
       </View>
       <Modal
@@ -246,20 +317,19 @@ export default function PerfilScreen() {
             style={styles.logoutDialog}
           >
             <LogoDialogo />
-            <Text style={styles.dialogTitle}>¿CERRAR SESIÓN?</Text>
+            <Text style={styles.dialogTitle}>{t("perfil.logout_confirm_title")}</Text>
             <Text style={styles.dialogBody}>
-              Tu jardín seguirá aquí cuando vuelvas. Podrás volver cuando
-              quieras.
+              {t("perfil.logout_confirm_body")}
             </Text>
             <View style={styles.dialogButtons}>
               <Button
-                label="SÍ, CERRAR SESIÓN"
+                label={t("perfil.logout_confirm")}
                 onPress={confirmLogout}
                 size="compact"
                 variant="danger"
               />
               <Button
-                label="QUEDARME"
+                label={t("perfil.stay")}
                 onPress={() => setLogoutDialogVisible(false)}
                 size="compact"
                 variant="neutral"
@@ -358,6 +428,12 @@ const styles = StyleSheet.create({
     height: 9,
     marginTop: 4,
     padding: 1,
+  },
+  xpError: {
+    ...EstilosTexto.meta,
+    alignSelf: "stretch",
+    color: Colores.aviso,
+    marginTop: 4,
   },
   progressFill: {
     backgroundColor: Colores.verde,

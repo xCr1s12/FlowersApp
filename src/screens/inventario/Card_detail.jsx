@@ -2,6 +2,7 @@ import React from "react";
 import {
   Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,23 +22,25 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useTranslation } from "react-i18next";
 
 import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import EnElJardinIcon from "../../assets/iconos-svg/inventario-y-jardin/en-el-jardin.svg";
 import MedallaIcon from "../../assets/iconos-svg/inventario-y-jardin/medalla.svg";
+import BotonBasuraIcon from "../../assets/iconos-svg/decorativos/boton-basura.svg";
 import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
 import Avatar2 from "../../assets/iconos-svg/sprites/avatar-2.svg";
 import Avatar3 from "../../assets/iconos-svg/sprites/avatar-3.svg";
 import Avatar4 from "../../assets/iconos-svg/sprites/avatar-4.svg";
 import Avatar5 from "../../assets/iconos-svg/sprites/avatar-5.svg";
 import Avatar6 from "../../assets/iconos-svg/sprites/avatar-6.svg";
+import Button from "../../components/Button";
+import LogoDialogo from "../../components/LogoDialogo";
 import useAppData from "../../context/AppDataContext";
 import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-
-function obtenerFecha(fecha) {
+function obtenerFecha(fecha, t) {
   if (typeof fecha !== "string") return null;
 
   const slashDate = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(fecha);
@@ -55,7 +58,12 @@ function obtenerFecha(fecha) {
   const monthNumber = Number(month);
   if (monthNumber < 1 || monthNumber > 12) return null;
 
-  return `Obtenido el ${Number(day)} de ${MESES[monthNumber - 1]} de ${year}`;
+  const monthName = t(`cardDetail.date.months.${monthNumber - 1}`);
+  return t("cardDetail.date.obtained", {
+    day: Number(day),
+    month: monthName,
+    year,
+  });
 }
 
 function leerCard(parametro) {
@@ -72,7 +80,7 @@ function leerCard(parametro) {
   }
 }
 
-function obtenerRemitente(card) {
+function obtenerRemitente(card, t) {
   const remitente = [
     card?.senderName,
     card?.sender,
@@ -80,13 +88,13 @@ function obtenerRemitente(card) {
     card?.remitente,
   ].find((valor) => typeof valor === "string" && valor.trim());
 
-  return remitente ?? "Alguien especial";
+  return remitente ?? t("cardDetail.fallbackSender");
 }
 
-function obtenerMensaje(card) {
+function obtenerMensaje(card, t) {
   if (typeof card?.message === "string") return card.message;
   if (typeof card?.text === "string") return card.text;
-  return "Sin mensaje";
+  return t("cardDetail.fallbackMessage");
 }
 
 function obtenerImagenRemitente(imagen) {
@@ -142,17 +150,21 @@ function BotonAccion({ label, destacado = false, onPress, disabled = false }) {
 }
 
 export default function CardDetailScreen() {
+  const { t } = useTranslation("inventario");
   const router = useRouter();
-  const { actualizarRecuerdo } = useAppData();
-  const { moveKeepsake, setKeepsakeFavorite } = useKeepsakeApi();
+  const { actualizarRecuerdo, eliminarRecuerdo } = useAppData();
+  const { deleteKeepsake, moveKeepsake, setKeepsakeFavorite } =
+    useKeepsakeApi();
   const { card: cardParam } = useLocalSearchParams();
   const serializedCard = Array.isArray(cardParam) ? cardParam[0] : cardParam;
   const card = leerCard(serializedCard);
-  const remitente = obtenerRemitente(card);
-  const mensaje = obtenerMensaje(card);
+  const remitente = obtenerRemitente(card, t);
+  const mensaje = obtenerMensaje(card, t);
   const imagenRemitente = obtenerImagenRemitente(card?.senderImage);
   const remitenteTieneAvatar = tieneAvatarRemitente(card?.senderAvatarId);
   const [accionEnCurso, setAccionEnCurso] = React.useState(false);
+  const [dialogoEliminacionVisible, setDialogoEliminacionVisible] =
+    React.useState(false);
   const [ubicacionesCard, setUbicacionesCard] = React.useState(() => ({
     id: card?.id,
     enHogar: card?.location === "home",
@@ -184,11 +196,13 @@ export default function CardDetailScreen() {
           favorito: card?.favorite === true,
         };
   const { enHogar, enJardin, favorito } = ubicacionesActuales;
+  const noAptoParaHogar = (card?.growthStage ?? 1) === 1;
   const giro = useSharedValue(0);
   const [estaGirado, setEstaGirado] = React.useState(false);
 
   const cambiarUbicacion = async (destino) => {
     if (!card || accionEnCurso) return;
+    if (destino === "hogar" && !enHogar && noAptoParaHogar) return;
 
     if (destino === "jardin" && !enJardin) {
       router.navigate({
@@ -215,8 +229,10 @@ export default function CardDetailScreen() {
       });
     } catch (error) {
       Alert.alert(
-        "No se pudo actualizar la ubicación",
-        error instanceof Error ? error.message : "Inténtalo nuevamente.",
+        t("cardDetail.locationError.title"),
+        error instanceof Error
+          ? error.message
+          : t("cardDetail.actionFallbackError"),
       );
     } finally {
       setAccionEnCurso(false);
@@ -243,8 +259,31 @@ export default function CardDetailScreen() {
       });
     } catch (error) {
       Alert.alert(
-        "No se pudo actualizar el favorito",
-        error instanceof Error ? error.message : "Inténtalo nuevamente.",
+        t("cardDetail.favoriteError.title"),
+        error instanceof Error
+          ? error.message
+          : t("cardDetail.actionFallbackError"),
+      );
+    } finally {
+      setAccionEnCurso(false);
+    }
+  };
+
+  const confirmarEliminacion = async () => {
+    if (!card?.id || accionEnCurso) return;
+
+    setAccionEnCurso(true);
+    try {
+      await deleteKeepsake(card.id);
+      eliminarRecuerdo(card.id);
+      setDialogoEliminacionVisible(false);
+      router.replace("/inventario");
+    } catch (error) {
+      Alert.alert(
+        t("cardDetail.delete.errorTitle"),
+        error instanceof Error
+          ? error.message
+          : t("cardDetail.actionFallbackError"),
       );
     } finally {
       setAccionEnCurso(false);
@@ -279,8 +318,8 @@ export default function CardDetailScreen() {
       <View style={styles.screen}>
         <View style={styles.backButtonContainer}>
           <BackButton
-            accessibilityLabel="Volver al inventario"
-            label="VOLVER AL INVENTARIO"
+            accessibilityLabel={t("cardDetail.back.accessibilityLabel")}
+            label={t("cardDetail.back.label")}
             onPress={() =>
               router.canGoBack() ? router.back() : router.replace("/inventario")
             }
@@ -296,9 +335,11 @@ export default function CardDetailScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={
-                  estaGirado ? "Mostrar frente de la tarjeta" : "Mostrar mensaje de la tarjeta"
+                  estaGirado
+                    ? t("cardDetail.flip.showFront")
+                    : t("cardDetail.flip.showMessage")
                 }
-                accessibilityHint="Gira la tarjeta sobre el eje horizontal"
+                accessibilityHint={t("cardDetail.flip.accessibilityHint")}
                 onPress={girarTarjeta}
                 className="active:opacity-[0.85]"
                 style={styles.flipCard}
@@ -336,7 +377,8 @@ export default function CardDetailScreen() {
                     {card.title.toUpperCase()}
                   </Text>
                   <Text style={styles.date}>
-                    {obtenerFecha(card.date) ?? "Fecha de obtención no disponible"}
+                    {obtenerFecha(card.date, t) ??
+                      t("cardDetail.date.unavailable")}
                   </Text>
                 </Animated.View>
 
@@ -346,7 +388,9 @@ export default function CardDetailScreen() {
                   style={[styles.cardFace, styles.backFace, reverso]}
                 >
                   <View style={styles.messageSide}>
-                    <Text style={styles.messageHeading}>MENSAJE</Text>
+                    <Text style={styles.messageHeading}>
+                      {t("cardDetail.messageHeading")}
+                    </Text>
                     <Text style={styles.messageText} numberOfLines={3}>
                       {mensaje}
                     </Text>
@@ -355,7 +399,9 @@ export default function CardDetailScreen() {
                       <Text style={styles.dividerDecoration}>✦ ❀ ✦</Text>
                       <View style={styles.dividerLine} />
                     </View>
-                    <Text style={styles.fromLabel}>De:</Text>
+                    <Text style={styles.fromLabel}>
+                      {t("cardDetail.fromLabel")}
+                    </Text>
                     <View style={styles.senderRow}>
                       {imagenRemitente ? (
                         <Image
@@ -380,23 +426,49 @@ export default function CardDetailScreen() {
                   </View>
                 </Animated.View>
               </Pressable>
-              <Text style={styles.flipHint}>TOCA LA TARJETA PARA GIRARLA</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("cardDetail.delete.accessibilityLabel")}
+                accessibilityHint={t("cardDetail.delete.accessibilityHint")}
+                accessibilityState={{ disabled: accionEnCurso }}
+                className="active:opacity-[0.85]"
+                disabled={accionEnCurso}
+                onPress={() => setDialogoEliminacionVisible(true)}
+                style={styles.deleteButton}
+              >
+                <BotonBasuraIcon width={52} height={52} />
+              </Pressable>
+              <Text style={styles.flipHint}>{t("cardDetail.flip.hint")}</Text>
             </View>
 
             <View style={styles.actions}>
               <BotonAccion
-                label={enHogar ? "QUITAR DEL HOGAR" : "PONER EN EL HOGAR"}
+                label={t(
+                  enHogar
+                    ? "cardDetail.actions.removeFromHome"
+                    : noAptoParaHogar
+                      ? "cardDetail.actions.notSuitable"
+                      : "cardDetail.actions.putInHome",
+                )}
                 destacado
-                disabled={accionEnCurso}
+                disabled={accionEnCurso || (!enHogar && noAptoParaHogar)}
                 onPress={() => cambiarUbicacion("hogar")}
               />
               <BotonAccion
-                label={enJardin ? "QUITAR DEL JARDÍN" : "PLANTAR EN EL JARDÍN"}
+                label={t(
+                  enJardin
+                    ? "cardDetail.actions.removeFromGarden"
+                    : "cardDetail.actions.plantInGarden",
+                )}
                 disabled={accionEnCurso}
                 onPress={() => void cambiarUbicacion("jardin")}
               />
               <BotonAccion
-                label={favorito ? "QUITAR DE FAVORITOS" : "AÑADIR A FAVORITOS"}
+                label={t(
+                  favorito
+                    ? "cardDetail.actions.removeFromFavorites"
+                    : "cardDetail.actions.addToFavorites",
+                )}
                 disabled={accionEnCurso}
                 onPress={() => void cambiarFavorito()}
               />
@@ -404,13 +476,55 @@ export default function CardDetailScreen() {
           </ScrollView>
         ) : (
           <View style={styles.errorState}>
-            <Text style={styles.errorTitle}>No se pudo cargar la tarjeta</Text>
+            <Text style={styles.errorTitle}>
+              {t("cardDetail.errorState.title")}
+            </Text>
             <Text style={styles.errorText}>
-              Vuelve al inventario y selecciona una tarjeta para ver su detalle.
+              {t("cardDetail.errorState.body")}
             </Text>
           </View>
         )}
       </View>
+      <Modal
+        animationType="fade"
+        onRequestClose={() => {
+          if (!accionEnCurso) setDialogoEliminacionVisible(false);
+        }}
+        transparent
+        visible={dialogoEliminacionVisible}
+      >
+        <View style={styles.dialogBackdrop}>
+          <View accessibilityViewIsModal style={styles.deleteDialog}>
+            <LogoDialogo />
+            <Text style={styles.dialogTitle}>
+              {t("cardDetail.delete.title")}
+            </Text>
+            <Text style={styles.dialogBody}>
+              {t("cardDetail.delete.body", { title: card?.title ?? "" })}
+            </Text>
+            <View style={styles.dialogButtons}>
+              <Button
+                label={t("cardDetail.delete.cancel")}
+                onPress={() => setDialogoEliminacionVisible(false)}
+                disabled={accionEnCurso}
+                size="compact"
+                variant="neutral"
+              />
+              <Button
+                label={t(
+                  accionEnCurso
+                    ? "cardDetail.delete.deleting"
+                    : "cardDetail.delete.confirm",
+                )}
+                onPress={() => void confirmarEliminacion()}
+                disabled={accionEnCurso}
+                size="compact"
+                variant="danger"
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -438,6 +552,17 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 360,
     aspectRatio: 1.4,
+    position: "relative",
+  },
+  deleteButton: {
+    position: "absolute",
+    right: 0,
+    top: 500,
+    zIndex: 1,
+    width: 52,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
   },
   flipCard: {
     flex: 1,
@@ -620,5 +745,38 @@ const styles = StyleSheet.create({
     color: Colores.marronTexto,
     marginTop: 8,
     textAlign: "center",
+  },
+  dialogBackdrop: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(35, 25, 19, 0.68)",
+    paddingHorizontal: 16,
+  },
+  deleteDialog: {
+    width: "80%",
+    maxWidth: 340,
+    alignItems: "center",
+    borderColor: Colores.marronOscuro,
+    borderRadius: 4,
+    borderWidth: 2,
+    backgroundColor: Colores.superficie,
+    padding: 14,
+  },
+  dialogTitle: {
+    ...EstilosTexto.subtitulo,
+    color: Colores.marronOscuro,
+    textAlign: "center",
+    marginBottom: 8,
+  },
+  dialogBody: {
+    ...EstilosTexto.cuerpo,
+    color: Colores.marronTexto,
+    textAlign: "center",
+  },
+  dialogButtons: {
+    width: "100%",
+    gap: 8,
+    marginTop: 12,
   },
 });

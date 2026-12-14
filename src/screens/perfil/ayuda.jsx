@@ -26,36 +26,12 @@ import {
   EstilosTexto,
   fuentePixelBold,
 } from "../../constants/tema";
+import { useTranslation } from "react-i18next";
 
-const preguntas = [
-  {
-    pregunta: "¿CÓMO ESCANEO UNA FLOR?",
-    respuesta:
-      "Ve a la pestaña Escáner, apunta la cámara a la flor y espera a que se reconozca. Se guardará en tu Inventario.",
-  },
-  {
-    pregunta: "¿CÓMO PLANTO UNA FLOR?",
-    respuesta:
-      "Abre tu Inventario, elige una flor y selecciona la opción para plantarla. Después podrás verla crecer en tu Jardín.",
-  },
-  {
-    pregunta: "¿QUÉ ES EL HOGAR?",
-    respuesta:
-      "Es tu espacio principal: desde allí puedes ver tu progreso y acceder a las secciones de FlowersApp.",
-  },
-  {
-    pregunta: "¿CÓMO CAMBIO MI AVATAR?",
-    respuesta:
-      "Entra a tu Perfil y selecciona Editar perfil para elegir otro avatar.",
-  },
-  {
-    pregunta: "¿CÓMO CAMBIO EL IDIOMA?",
-    respuesta:
-      "Ve a Perfil > Ajustes y toca Idioma para seleccionar el idioma que prefieras.",
-  },
-];
+const preguntas = ["scan_flower", "plant_flower", "home", "change_avatar", "change_language"];
 
 export default function AyudaScreen() {
+  const { t } = useTranslation("perfil");
   const router = useRouter();
   const [preguntaAbierta, setPreguntaAbierta] = useState(0);
   const scrollRef = useAnimatedRef();
@@ -89,12 +65,12 @@ export default function AyudaScreen() {
             showsVerticalScrollIndicator={false}
           >
             <BackButton
-              accessibilityLabel="Volver a ajustes"
-              label="VOLVER A AJUSTES"
+              accessibilityLabel={t("ayuda.back_accessibility")}
+              label={t("ayuda.back")}
               onPress={() => router.push("/perfil/ajustes")}
             />
 
-            <Text style={styles.heading}>AYUDA</Text>
+            <Text style={styles.heading}>{t("ayuda.title")}</Text>
             <DivisorDecorativo width={238} height={14} />
 
             <View
@@ -103,19 +79,20 @@ export default function AyudaScreen() {
                 sectionOffset.current = event.nativeEvent.layout.y;
               }}
             >
-              <Text style={styles.sectionLabel}>PREGUNTAS FRECUENTES</Text>
+              <Text style={styles.sectionLabel}>{t("ayuda.frequent_questions")}</Text>
               <View
                 style={styles.faqCard}
                 onLayout={(event) => {
                   faqCardOffset.current = event.nativeEvent.layout.y;
                 }}
               >
-                {preguntas.map(({ pregunta, respuesta }, index) => {
+                {preguntas.map((questionKey, index) => {
                   const isOpen = preguntaAbierta === index;
+                  const question = t(`ayuda.questions.${questionKey}.question`);
 
                   return (
                     <View
-                      key={pregunta}
+                      key={questionKey}
                       style={[
                         styles.faqItem,
                         index < preguntas.length - 1 && styles.faqDivider,
@@ -136,7 +113,7 @@ export default function AyudaScreen() {
                         style={styles.questionRow}
                       >
                         <Text style={styles.question} numberOfLines={2}>
-                          {pregunta}
+                          {question}
                         </Text>
                         <View
                           style={[
@@ -181,7 +158,7 @@ export default function AyudaScreen() {
                           }}
                           style={styles.answer}
                         >
-                          {respuesta}
+                          {t(`ayuda.questions.${questionKey}.answer`)}
                         </Text>
                       ) : null}
                     </View>
@@ -191,12 +168,14 @@ export default function AyudaScreen() {
             </View>
 
             <View style={styles.supportCard}>
-              <Text style={styles.supportTitle}>¿NECESITAS MÁS AYUDA?</Text>
+              <Text style={styles.supportTitle}>{t("ayuda.support_title")}</Text>
               <Text style={styles.supportMessage}>
-                Escríbenos y te ayudaremos con tu jardín.
+                {t("ayuda.support_message")}
               </Text>
               <View style={styles.supportButton}>
-                <Text style={styles.supportButtonText}>CONTACTAR SOPORTE</Text>
+                <Text style={styles.supportButtonText}>
+                  {t("ayuda.contact_support")}
+                </Text>
               </View>
             </View>
           </Animated.ScrollView>

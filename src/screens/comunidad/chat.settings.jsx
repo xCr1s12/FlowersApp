@@ -11,6 +11,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
 import Avatar2 from "../../assets/iconos-svg/sprites/avatar-2.svg";
@@ -30,10 +31,11 @@ import useSessionUser from "../../hooks/useSessionUser";
 const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
 
 export default function ChatSettingsScreen() {
+  const { t, i18n } = useTranslation("comunidad");
   const router = useRouter();
   const params = useLocalSearchParams();
   const id = typeof params.id === "string" ? params.id : "";
-  const name = typeof params.name === "string" ? params.name : "Participante";
+  const name = typeof params.name === "string" ? params.name : t("chatSettings.fallbackParticipantName");
   const avatarId = Number(
     typeof params.avatarId === "string" ? params.avatarId : 1,
   );
@@ -52,8 +54,8 @@ export default function ChatSettingsScreen() {
       router.replace("/comunidad/messages");
     } catch (error) {
       Alert.alert(
-        "No se pudo borrar el chat",
-        error instanceof Error ? error.message : "Inténtalo nuevamente.",
+        t("chatSettings.deleteErrorTitle"),
+        error instanceof Error ? error.message : t("chatSettings.retryMessage"),
       );
     } finally {
       setDeleting(false);
@@ -68,30 +70,30 @@ export default function ChatSettingsScreen() {
         <FondoDestellos />
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <BackButton
-            accessibilityLabel="Volver al chat"
-            label="VOLVER AL CHAT"
+            accessibilityLabel={t("chatSettings.backAccessibility")}
+            label={t("chatSettings.backLabel")}
             onPress={() => router.back()}
           />
 
           <View style={styles.pageHeader}>
-            <Text style={styles.heading}>AJUSTES DEL CHAT</Text>
+            <Text style={styles.heading}>{t("chatSettings.pageTitle")}</Text>
             <DivisorDecorativo width={238} height={14} />
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>INFORMACIÓN</Text>
+            <Text style={styles.sectionLabel}>{t("chatSettings.informationSection")}</Text>
             <View style={styles.infoCard}>
-              <Text style={styles.infoLabel}>FECHA DE CREACIÓN</Text>
+              <Text style={styles.infoLabel}>{t("chatSettings.creationDateLabel")}</Text>
               <Text style={styles.infoDate}>
                 {createdAt
-                  ? new Date(createdAt).toLocaleDateString("es-CL")
-                  : "No disponible"}
+                  ? new Date(createdAt).toLocaleDateString(i18n.language === "it" ? "it-IT" : i18n.language === "en" ? "en-US" : "es-CL")
+                  : t("chatSettings.dateUnavailable")}
               </Text>
             </View>
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>PARTICIPANTES · 2</Text>
+            <Text style={styles.sectionLabel}>{t("chatSettings.participantsSection", { count: 2 })}</Text>
             <View style={styles.participantsCard}>
               <View style={styles.participantRow}>
                 <View style={styles.avatarFrame}>
@@ -99,9 +101,9 @@ export default function ChatSettingsScreen() {
                 </View>
                 <View style={styles.participantInfo}>
                   <Text style={styles.participantName}>
-                    {user?.username?.toUpperCase() ?? "TÚ"}
+                    {user?.username?.toUpperCase() ?? t("chatSettings.fallbackCurrentUserName")}
                   </Text>
-                  <Text style={styles.participantLevel}>Tu cuenta</Text>
+                  <Text style={styles.participantLevel}>{t("chatSettings.currentUserLabel")}</Text>
                 </View>
               </View>
 
@@ -113,23 +115,23 @@ export default function ChatSettingsScreen() {
                 </View>
                 <View style={styles.participantInfo}>
                   <Text style={styles.participantName}>{name}</Text>
-                  <Text style={styles.participantLevel}>Participante</Text>
+                  <Text style={styles.participantLevel}>{t("chatSettings.fallbackParticipantName")}</Text>
                 </View>
               </View>
             </View>
           </View>
 
           <Pressable
-            accessibilityLabel="Borrar chat"
+            accessibilityLabel={t("chatSettings.deleteButtonAccessibility")}
             accessibilityRole="button"
             className="active:opacity-[0.8]"
             onPress={() => setDeleteDialogVisible(true)}
             style={styles.deleteButton}
           >
-            <Text style={styles.deleteText}>BORRAR CHAT</Text>
+            <Text style={styles.deleteText}>{t("chatSettings.deleteButton")}</Text>
           </Pressable>
 
-          <Text style={styles.warningText}>Se borrarán todos los mensajes de este chat. Esta acción no se puede deshacer.</Text>
+          <Text style={styles.warningText}>{t("chatSettings.deleteWarning")}</Text>
         </ScrollView>
       </View>
       <Modal
@@ -141,21 +143,20 @@ export default function ChatSettingsScreen() {
         <View style={styles.dialogBackdrop}>
           <View accessibilityViewIsModal style={styles.deleteDialog}>
             <LogoDialogo />
-            <Text style={styles.dialogTitle}>¿ELIMINAR ESTE CHAT?</Text>
+            <Text style={styles.dialogTitle}>{t("chatSettings.deleteDialogTitle")}</Text>
             <Text style={styles.dialogBody}>
-              Se borrarán todos los mensajes de este chat. Esta acción no se
-              puede deshacer.
+              {t("chatSettings.deleteWarning")}
             </Text>
             <View style={styles.dialogButtons}>
               <Button
-                label={deleting ? "ELIMINANDO..." : "SÍ, ELIMINAR"}
+                label={deleting ? t("chatSettings.deletingLabel") : t("chatSettings.confirmDeleteLabel")}
                 onPress={() => void confirmarEliminacion()}
                 disabled={deleting}
                 size="compact"
                 variant="danger"
               />
               <Button
-                label="CANCELAR"
+                label={t("chatSettings.cancelLabel")}
                 onPress={() => setDeleteDialogVisible(false)}
                 size="compact"
                 variant="neutral"

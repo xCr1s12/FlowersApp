@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { useTranslation } from "react-i18next";
 
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import ScanIcon from "../../assets/iconos-svg/navegacion/escaner.svg";
@@ -16,7 +17,7 @@ import {
   TAMANO_DESTELLO,
 } from "../../constants/destellos";
 
-const filtros = ["Todas", "Recientes", "Favoritos"];
+const filtros = ["all", "recent", "favorites"];
 
 function parsearFecha(fecha) {
   const m =
@@ -44,8 +45,9 @@ function esReciente(fecha, dias = 3) {
 }
 
 export default function InventarioScreen() {
+  const { t } = useTranslation("inventario");
   const router = useRouter();
-  const [filtroActivo, setFiltroActivo] = useState("Todas");
+  const [filtroActivo, setFiltroActivo] = useState("all");
   const {
     recuerdos,
     refrescando,
@@ -60,14 +62,14 @@ export default function InventarioScreen() {
   };
   const favorites = recuerdos.filter((item) => item.favorite);
   const cardsVisibles =
-    filtroActivo === "Recientes"
+    filtroActivo === "recent"
       ? recuerdos.filter((card) => esReciente(card.date))
-      : filtroActivo === "Favoritos"
+      : filtroActivo === "favorites"
         ? favorites
         : recuerdos;
   const header = (
     <View style={styles.header}>
-      <Text style={styles.heading}>Inventario de Recuerdos</Text>
+      <Text style={styles.heading}>{t("inventory.title")}</Text>
       <DivisorDecorativo width={238} height={14} />
       <View style={styles.filters}>
         {filtros.map((filtro, index) => {
@@ -93,7 +95,7 @@ export default function InventarioScreen() {
                   isActive && styles.activeFilterLabel,
                 ]}
               >
-                {filtro}
+                {t(`inventory.filters.${filtro}`)}
               </Text>
             </Pressable>
           );
@@ -132,7 +134,7 @@ export default function InventarioScreen() {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Abrir escáner"
+          accessibilityLabel={t("inventory.openScannerAccessibilityLabel")}
           onPress={() => router.push("/inventario/escaner")}
           className="active:opacity-[0.85]"
           style={styles.scannerButton}
@@ -142,16 +144,18 @@ export default function InventarioScreen() {
         {error && errorDescartado !== error ? (
           <View style={styles.errorNoticeContainer}>
             <Aviso
-              titulo="No se pudo cargar el inventario"
+              titulo={t("inventory.loadingError.title")}
               cuerpo={error}
               botones={[
                 {
-                  label: refrescando ? "REINTENTANDO..." : "REINTENTAR",
+                  label: refrescando
+                    ? t("inventory.loadingError.retrying")
+                    : t("inventory.loadingError.retry"),
                   onPress: reintentarCarga,
                   disabled: refrescando,
                 },
                 {
-                  label: "CANCELAR",
+                  label: t("inventory.loadingError.cancel"),
                   onPress: () => setErrorDescartado(error),
                   variant: "neutral",
                   disabled: refrescando,

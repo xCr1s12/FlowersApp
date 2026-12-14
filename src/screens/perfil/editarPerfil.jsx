@@ -26,6 +26,7 @@ import StatusBarBackground from "../../components/StatusBarBackground";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useAuthApi from "../../hooks/useAuthApi";
 import useSessionUser from "../../hooks/useSessionUser";
+import { useTranslation } from "react-i18next";
 
 const avatars = [
   { id: 1, Component: Avatar1 },
@@ -39,13 +40,14 @@ const MAX_NAME_LENGTH = 16;
 const MAX_DESCRIPTION_LENGTH = 160;
 
 export default function EditarPerfilScreen() {
+  const { t } = useTranslation("perfil");
   const { user, loading, error } = useSessionUser();
 
   if (loading) {
     return (
       <View style={styles.screen}>
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
-          <Text style={styles.heading}>CARGANDO PERFIL...</Text>
+          <Text style={styles.heading}>{t("editarPerfil.loading")}</Text>
         </SafeAreaView>
       </View>
     );
@@ -56,7 +58,7 @@ export default function EditarPerfilScreen() {
       <View style={styles.screen}>
         <SafeAreaView style={styles.safeArea} edges={["top"]}>
           <Text accessibilityLiveRegion="polite" style={styles.heading}>
-            {error ?? "No se encontró el perfil."}
+            {error ?? t("editarPerfil.profile_not_found")}
           </Text>
         </SafeAreaView>
       </View>
@@ -67,6 +69,7 @@ export default function EditarPerfilScreen() {
 }
 
 function EditarPerfilForm({ user }) {
+  const { t } = useTranslation("perfil");
   const router = useRouter();
   const { updateProfile } = useAuthApi();
   const [name, setName] = useState(user.username ?? "");
@@ -91,8 +94,8 @@ function EditarPerfilForm({ user }) {
       router.back();
     } catch (error) {
       Alert.alert(
-        "No se pudo guardar el perfil",
-        error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        t("editarPerfil.save_error_title"),
+        error instanceof Error ? error.message : t("editarPerfil.default_retry_error"),
       );
     } finally {
       setSaving(false);
@@ -108,16 +111,16 @@ function EditarPerfilForm({ user }) {
           keyboardShouldPersistTaps="handled"
         >
           <BackButton
-            accessibilityLabel="Volver al perfil"
-            label="VOLVER AL PERFIL"
+            accessibilityLabel={t("editarPerfil.back_accessibility")}
+            label={t("editarPerfil.back")}
             onPress={() => router.back()}
           />
 
-          <Text style={styles.heading}>EDITAR PERFIL</Text>
+          <Text style={styles.heading}>{t("editarPerfil.title")}</Text>
           <DivisorDecorativo width={238} height={14} />
 
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>ELIGE TU AVATAR</Text>
+            <Text style={styles.sectionLabel}>{t("editarPerfil.choose_avatar")}</Text>
             <View style={styles.avatarGrid}>
               {avatars.map(({ id, Component }) => {
                 const selected = avatarId === id;
@@ -125,7 +128,7 @@ function EditarPerfilForm({ user }) {
                   <Pressable
                     key={id}
                     accessibilityRole="radio"
-                    accessibilityLabel={`Avatar ${id}`}
+                    accessibilityLabel={t("editarPerfil.avatar_accessibility", { id })}
                     accessibilityState={{ selected }}
                     onPress={() => setAvatarId(id)}
                     className="active:opacity-[0.85]"
@@ -147,14 +150,14 @@ function EditarPerfilForm({ user }) {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>NOMBRE</Text>
+            <Text style={styles.sectionLabel}>{t("editarPerfil.name")}</Text>
             <View style={styles.inputFrame}>
               <TextInput
-                accessibilityLabel="Nombre"
+                accessibilityLabel={t("editarPerfil.name_accessibility")}
                 autoCapitalize="none"
                 maxLength={MAX_NAME_LENGTH}
                 onChangeText={setName}
-                placeholder="Tu nombre"
+                placeholder={t("editarPerfil.name_placeholder")}
                 placeholderTextColor={Colores.placeholder}
                 returnKeyType="done"
                 style={styles.nameInput}
@@ -166,20 +169,20 @@ function EditarPerfilForm({ user }) {
             </View>
             {!validName && name.length > 0 ? (
               <Text style={styles.validationMessage}>
-                Usa entre 3 y 16 letras, números, puntos, guiones o guiones bajos.
+                {t("editarPerfil.name_validation")}
               </Text>
             ) : null}
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>FRASE DE PERFIL</Text>
+            <Text style={styles.sectionLabel}>{t("editarPerfil.profile_phrase")}</Text>
             <View style={[styles.inputFrame, styles.descriptionFrame]}>
               <TextInput
-                accessibilityLabel="Frase de perfil"
+                accessibilityLabel={t("editarPerfil.profile_phrase_accessibility")}
                 maxLength={MAX_DESCRIPTION_LENGTH}
                 multiline
                 onChangeText={setDescription}
-                placeholder="Escribe una frase para tu perfil"
+                placeholder={t("editarPerfil.profile_phrase_placeholder")}
                 placeholderTextColor={Colores.placeholder}
                 style={styles.descriptionInput}
                 textAlignVertical="top"
@@ -193,12 +196,12 @@ function EditarPerfilForm({ user }) {
 
           <View style={styles.actions}>
             <Button
-              label={saving ? "GUARDANDO..." : "GUARDAR CAMBIOS"}
+              label={saving ? t("editarPerfil.saving") : t("editarPerfil.save_changes")}
               onPress={saveProfile}
               disabled={!canSave}
             />
             <Button
-              label="CANCELAR"
+              label={t("editarPerfil.cancel")}
               onPress={() => router.back()}
               variant="neutral"
             />

@@ -12,6 +12,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import Svg, { Rect, Text as SvgText } from "react-native-svg";
 
 import Aviso from "../../components/Aviso";
@@ -20,20 +21,14 @@ import LogoDialogo from "../../components/LogoDialogo";
 import ParticulasFlor from "../../components/ParticulasFlor";
 import SpriteAnimado from "../../components/SpriteAnimado";
 import PuestoLibre from "../../assets/iconos-svg/inventario-y-jardin/puesto-libre.svg";
-import PuestoOcupado from "../../assets/iconos-svg/inventario-y-jardin/puesto-ocupado.svg";
 import { getGrowthFrameIndex } from "../../constants/crecimiento";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import {
   COLS,
   DEBUG_GRID,
-  FLOWER_VISIBLE_CENTER_OFFSET_RATIO,
-  FLOWER_OVERLAP,
   FLOWER_VISIBLE_WIDTH_RATIO,
   FLOWER_WIDTH_RATIO,
   PLANT_WIDTH_PCT,
-  POT_WIDTH_RATIO,
-  POT_VISIBLE_BOTTOM_PADDING_RATIO,
-  POT_VISIBLE_SIZE_RATIO,
   ROWS,
   SCENE_HEIGHT,
   SCENE_WIDTH,
@@ -43,11 +38,20 @@ import {
 import useAppData from "../../context/AppDataContext";
 import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
-const BACKGROUND_IMAGE = require("../../assets/fondo/Jardin.jpeg");
-const POT_IMAGE = require("../../assets/maceta/maceta_32x32.png");
+const FONDO_MANANA = require("../../assets/fondo/Jardin.jpeg");
+const FONDO_TARDE = require("../../assets/fondo/Jardin-tarde.jpeg");
+const FONDO_NOCHE = require("../../assets/fondo/Jardin-noche.jpeg");
 const SCENE_ASPECT = SCENE_WIDTH / SCENE_HEIGHT;
 const PIXELATED_STYLE =
   Platform.OS === "web" ? { imageRendering: "pixelated" } : undefined;
+
+function getGardenBackground() {
+  const hora = new Date().getHours();
+
+  if (hora >= 20 || hora < 6) return FONDO_NOCHE;
+  if (hora >= 12) return FONDO_TARDE;
+  return FONDO_MANANA;
+}
 
 function getPlantId(plant, index) {
   return String(plant.id ?? `plant-${index}`);
@@ -103,8 +107,11 @@ function mapApiKeepsake(keepsake, flowersById) {
 }
 
 export default function JardinScreen() {
+  const { t } = useTranslation("jardin");
+  const [backgroundImage, setBackgroundImage] =
+    React.useState(getGardenBackground);
   const router = useRouter();
-  const { plantKeepsake } = useKeepsakeApi();
+  const { increaseKeepsakeGrowthStage, plantKeepsake } = useKeepsakeApi();
   const {
     recuerdos: recuerdosApiRaw,
     flores,
@@ -151,9 +158,11 @@ export default function JardinScreen() {
       ),
     [floresPlantadas],
   );
-  const [errorAlmacenamiento, setErrorAlmacenamiento] = React.useState("");
+  const [errorAlmacenamiento, setErrorAlmacenamiento] = React.useState(null);
   const [rafagasParticulas, setRafagasParticulas] = React.useState([]);
   const siguienteRafagaId = React.useRef(0);
+  const toquesPorPlanta = React.useRef(new Map());
+  const crecimientosEnCurso = React.useRef(new Set());
   const sincronizandoJardin = !inicializado;
   const [plantacionEnCurso, setPlantacionEnCurso] = React.useState(false);
   const [tamanoDisponible, setTamanoDisponible] = React.useState({
@@ -171,6 +180,15 @@ export default function JardinScreen() {
     [],
   );
 
+  React.useEffect(() => {
+    const actualizarFondo = () => {
+      setBackgroundImage(getGardenBackground());
+    };
+    const intervalId = setInterval(actualizarFondo, 60_000);
+
+    return () => clearInterval(intervalId);
+  }, []);
+
   const cerrarDialogoPlantacion = () => {
     router.setParams({ plantId: undefined, plantTitle: undefined });
   };
@@ -185,6 +203,41 @@ export default function JardinScreen() {
       rafagas.filter((rafaga) => rafaga.id !== id),
     );
   }, []);
+  const tocarPlanta = React.useCallback(
+    async (flor, plantId) => {
+      desplegarParticulas(plantId);
+      if (
+        (flor.growthStage ?? 1) >= 8 ||
+        crecimientosEnCurso.current.has(plantId)
+      ) {
+        return;
+      }
+
+      const toques = (toquesPorPlanta.current.get(plantId) ?? 0) + 1;
+      if (toques < 5) {
+        toquesPorPlanta.current.set(plantId, toques);
+        return;
+      }
+
+      toquesPorPlanta.current.set(plantId, 0);
+
+      crecimientosEnCurso.current.add(plantId);
+      try {
+        const result = await increaseKeepsakeGrowthStage(plantId);
+        actualizarRecuerdo(result.keepsake, plantId);
+        setErrorAlmacenamiento("");
+      } catch (error) {
+        const mensaje =
+          error instanceof Error
+            ? error.message
+            : t("growth.fallbackError");
+        setErrorAlmacenamiento({ type: "growth", message: mensaje });
+      } finally {
+        crecimientosEnCurso.current.delete(plantId);
+      }
+    },
+    [actualizarRecuerdo, desplegarParticulas, increaseKeepsakeGrowthStage, t],
+  );
 
   const plantarEnCelda = async (celdaElegida = null) => {
     if (!idPlantaPendiente || sincronizandoJardin || plantacionEnCurso) return;
@@ -198,7 +251,7 @@ export default function JardinScreen() {
       );
       if (!keepsake) {
         throw new Error(
-          "El recuerdo ya no está en el inventario. Vuelve a cargarlo e inténtalo nuevamente.",
+          t("planting.missingInventoryError"),
         );
       }
 
@@ -225,8 +278,8 @@ export default function JardinScreen() {
 
       if (!destino) {
         Alert.alert(
-          "El jardín está lleno",
-          "No quedan espacios libres para plantar otra flor.",
+          t("planting.fullAlert.title"),
+          t("planting.fullAlert.body"),
         );
         return;
       }
@@ -254,9 +307,9 @@ export default function JardinScreen() {
       const mensaje =
         error instanceof Error
           ? error.message
-          : "Intenta volver a abrir la pestaña Jardín.";
-      setErrorAlmacenamiento(mensaje);
-      Alert.alert("No se pudo sincronizar el jardín", mensaje);
+          : t("planting.fallbackSyncError");
+      setErrorAlmacenamiento({ type: "distribution", message: mensaje });
+      Alert.alert(t("planting.syncErrorAlertTitle"), mensaje);
     } finally {
       setPlantacionEnCurso(false);
     }
@@ -289,7 +342,7 @@ export default function JardinScreen() {
       <View style={styles.sceneStage} onLayout={registrarTamanoDisponible}>
         {tamanoDisponible.width > 0 ? (
           <ImageBackground
-            source={BACKGROUND_IMAGE}
+            source={backgroundImage}
             resizeMode="stretch"
             imageStyle={PIXELATED_STYLE}
             fadeDuration={0}
@@ -316,22 +369,7 @@ export default function JardinScreen() {
               };
 
               if (celdasOcupadas.has(clave)) {
-                return (
-                  <PuestoOcupado
-                    key={clave}
-                    width={anchoPuesto}
-                    height={altoPuesto}
-                    pointerEvents="none"
-                    style={[
-                      styles.slot,
-                      {
-                        ...slotPosition,
-                        marginLeft: -anchoPuesto / 2,
-                        marginTop: -altoPuesto,
-                      },
-                    ]}
-                  />
-                );
+                return null;
               }
 
               if (!dialogoPlantacionVisible) return null;
@@ -343,7 +381,10 @@ export default function JardinScreen() {
                 <Pressable
                   key={clave}
                   accessibilityRole="button"
-                  accessibilityLabel={`Plantar en el puesto ${col + 1}, ${fila + 1}`}
+                  accessibilityLabel={t("planting.slotAccessibilityLabel", {
+                    column: col + 1,
+                    row: fila + 1,
+                  })}
                   accessibilityState={{
                     disabled: sincronizandoJardin || plantacionEnCurso,
                   }}
@@ -367,20 +408,22 @@ export default function JardinScreen() {
             {plantasVisibles.map((flor, index) => {
               const id = getPlantId(flor, index);
               const celda = asignaciones[id];
-              const spriteSheet = flor.growthSpriteSheet ?? flor.spriteSheet;
-              const muestraFaseCrecimiento = Boolean(flor.growthSpriteSheet);
-              const indiceFase = getGrowthFrameIndex(flor.growthStage);
+              const etapaCrecimiento = flor.growthStage ?? 1;
+              const muestraFaseCrecimiento =
+                etapaCrecimiento < 8 && Boolean(flor.growthSpriteSheet);
+              const spriteSheet = muestraFaseCrecimiento
+                ? flor.growthSpriteSheet
+                : flor.spriteSheet ?? flor.growthSpriteSheet;
+              const muestraMovimiento =
+                Boolean(flor.spriteSheet) && !muestraFaseCrecimiento;
+              const indiceFase = getGrowthFrameIndex(etapaCrecimiento);
               const source = spriteSheet ?? flor.image;
               if (!celda || !source) return null;
 
               const { x, y } = cellToPercent(celda);
               const anchoPlanta = (anchoEscena * PLANT_WIDTH_PCT) / 100;
-              const anchoMacetaVisible = anchoPlanta * POT_WIDTH_RATIO;
-              const altoMacetaVisible = anchoMacetaVisible;
-              const anchoMarcoMaceta =
-                anchoMacetaVisible / POT_VISIBLE_SIZE_RATIO;
-              const altoMarcoMaceta =
-                altoMacetaVisible / POT_VISIBLE_SIZE_RATIO;
+              const desplazamientoVerticalFlor =
+                anchoPlanta * 0.4 * (etapaCrecimiento === 1 ? 1 : -1);
               const anchoFlorVisible = anchoPlanta * FLOWER_WIDTH_RATIO;
               let vistaFlor;
               let altoFlor;
@@ -405,9 +448,7 @@ export default function JardinScreen() {
                 altoFlor = anchoMarcoFlor * ratio;
               }
 
-              const solapamiento = altoMacetaVisible * FLOWER_OVERLAP;
-              const altoPlanta =
-                altoFlor + altoMacetaVisible - solapamiento;
+              const altoPlanta = altoFlor;
 
               if (spriteSheet) {
                 vistaFlor = (
@@ -416,29 +457,28 @@ export default function JardinScreen() {
                     columnas={4}
                     filas={2}
                     totalFrames={8}
-                    inicio={muestraFaseCrecimiento ? indiceFase : 0}
-                    fin={muestraFaseCrecimiento ? indiceFase : 7}
+                    inicio={muestraMovimiento ? 0 : indiceFase}
+                    fin={muestraMovimiento ? 7 : indiceFase}
                     fps={8}
-                    loop={!muestraFaseCrecimiento}
+                    loop={muestraMovimiento}
                     pausaEntre={
-                      muestraFaseCrecimiento ? undefined : [5000, 12000]
+                      muestraMovimiento ? [5000, 12000] : undefined
                     }
                     retraso={
-                      muestraFaseCrecimiento ? undefined : [1800, 6500]
+                      muestraMovimiento ? [1800, 6500] : undefined
                     }
-                    frameAntes={muestraFaseCrecimiento ? indiceFase : 7}
-                    frameDespues={muestraFaseCrecimiento ? indiceFase : 7}
-                    reproduciendo={!muestraFaseCrecimiento}
+                    frameAntes={muestraMovimiento ? 7 : indiceFase}
+                    frameDespues={muestraMovimiento ? 7 : indiceFase}
+                    reproduciendo={muestraMovimiento}
                     escala={anchoMarcoFlor / anchoFrameFlor}
-                    accessibilityLabel={`${flor.title ?? "Flor"} plantada`}
+                    accessibilityLabel={t("plant.accessibilityLabelTemplate", {
+                      title: flor.title ?? t("planting.fallbackTitle"),
+                    })}
                     style={[
                       styles.flower,
                       {
-                        left:
-                          (anchoPlanta - anchoMarcoFlor) / 2 -
-                          anchoMarcoFlor *
-                            FLOWER_VISIBLE_CENTER_OFFSET_RATIO,
-                        top: 0,
+                        left: (anchoPlanta - anchoMarcoFlor) / 2,
+                        top: desplazamientoVerticalFlor,
                         width: anchoMarcoFlor,
                         height: altoFlor,
                       },
@@ -451,12 +491,14 @@ export default function JardinScreen() {
                     source={source}
                     resizeMode="contain"
                     fadeDuration={0}
-                    accessibilityLabel={`${flor.title ?? "Flor"} plantada`}
+                    accessibilityLabel={t("plant.accessibilityLabelTemplate", {
+                      title: flor.title ?? t("planting.fallbackTitle"),
+                    })}
                     style={[
                       styles.flower,
                       {
                         left: (anchoPlanta - anchoMarcoFlor) / 2,
-                        top: 0,
+                        top: desplazamientoVerticalFlor,
                         width: anchoMarcoFlor,
                         height: altoFlor,
                       },
@@ -470,8 +512,11 @@ export default function JardinScreen() {
                 <Pressable
                   key={id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Tocar ${flor.title ?? "flor"} para desplegar partículas`}
-                  onPress={() => desplegarParticulas(id)}
+                  accessibilityLabel={t(
+                    "plant.touchAccessibilityLabelTemplate",
+                    { title: flor.title ?? t("plant.touchFallbackTitle") },
+                  )}
+                  onPress={() => tocarPlanta(flor, id)}
                   style={[
                     styles.plant,
                     {
@@ -484,24 +529,6 @@ export default function JardinScreen() {
                     },
                   ]}
                 >
-                  <Image
-                    source={POT_IMAGE}
-                    resizeMode="stretch"
-                    fadeDuration={0}
-                    pointerEvents="none"
-                    style={[
-                      styles.pot,
-                      {
-                        width: anchoMarcoMaceta,
-                        height: altoMarcoMaceta,
-                        left: (anchoPlanta - anchoMarcoMaceta) / 2,
-                        bottom:
-                          -(altoMarcoMaceta *
-                            POT_VISIBLE_BOTTOM_PADDING_RATIO),
-                      },
-                      PIXELATED_STYLE,
-                    ]}
-                  />
                   {vistaFlor}
                   {rafagasParticulas
                     .filter((rafaga) => rafaga.plantId === id)
@@ -571,8 +598,14 @@ export default function JardinScreen() {
               <View style={styles.errorNotice}>
                 <Text style={styles.errorText}>
                   {errorCarga
-                    ? `No se pudo cargar el jardín: ${errorCarga}`
-                    : `No se pudo guardar la distribución: ${errorAlmacenamiento}`}
+                    ? t("errors.loadTemplate", { error: errorCarga })
+                    : errorAlmacenamiento.type === "growth"
+                      ? t("growth.errorTemplate", {
+                          message: errorAlmacenamiento.message,
+                        })
+                      : t("errors.distributionTemplate", {
+                          error: errorAlmacenamiento.message,
+                        })}
                 </Text>
               </View>
             ) : null}
@@ -582,12 +615,12 @@ export default function JardinScreen() {
           <View style={styles.noticeContainer}>
             <View style={styles.noticeCard}>
               <Aviso
-                titulo="Tu jardín está vacío"
-                cuerpo="Planta flores desde tu inventario para verlas crecer aquí."
+                titulo={t("empty.title")}
+                cuerpo={t("empty.body")}
                 persist
                 botones={[
                   {
-                    label: "Ir al inventario",
+                    label: t("empty.inventoryButton"),
                     onPress: () => router.push("/inventario"),
                   },
                 ]}
@@ -600,16 +633,20 @@ export default function JardinScreen() {
             <View accessibilityViewIsModal style={styles.plantDialog}>
               <LogoDialogo />
               <Text style={styles.plantDialogTitle}>
-                PLANTAR {(tituloPlantaPendiente ?? "FLOR").toUpperCase()}
+                {t("planting.dialogTitle", {
+                  title: (
+                    tituloPlantaPendiente ?? t("planting.fallbackTitle")
+                  ).toUpperCase(),
+                })}
               </Text>
               <Text style={styles.plantDialogBody}>
-                Elige un espacio en la estantería.
+                {t("planting.dialogBody")}
               </Text>
               <View style={styles.plantDialogButtons}>
                 <View style={styles.randomButton}>
                   <Button
                     disabled={sincronizandoJardin || plantacionEnCurso}
-                    label="PLANTAR ALEATORIAMENTE"
+                    label={t("planting.plantRandomly")}
                     onPress={plantarAleatoriamente}
                     size="compact"
                     variant="primary"
@@ -618,7 +655,7 @@ export default function JardinScreen() {
                 <View style={styles.cancelButton}>
                   <Button
                     disabled={plantacionEnCurso}
-                    label="CANCELAR"
+                    label={t("planting.cancel")}
                     onPress={cerrarDialogoPlantacion}
                     size="compact"
                     variant="neutral"
@@ -702,19 +739,11 @@ const styles = StyleSheet.create({
     position: "absolute",
     overflow: "visible",
   },
-  slot: {
-    position: "absolute",
-    zIndex: 0,
-  },
   slotTouchTarget: {
     position: "absolute",
     zIndex: 0,
     alignItems: "center",
     justifyContent: "center",
-  },
-  pot: {
-    position: "absolute",
-    zIndex: 1,
   },
   flower: {
     position: "absolute",

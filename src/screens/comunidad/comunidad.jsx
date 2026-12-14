@@ -10,6 +10,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
 
 import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
@@ -29,11 +30,12 @@ import useConversations from "../../hooks/useConversations";
 import useNotifications from "../../hooks/useNotifications";
 
 function TarjetaJardinera({ jardinera, posicion, onPress }) {
+  const { t, i18n } = useTranslation("comunidad");
   const Avatar = jardinera.Avatar;
 
   return (
     <Pressable
-      accessibilityLabel={`Ver perfil de ${jardinera.nombre}`}
+      accessibilityLabel={t("community.profileAccessibility", { nombre: jardinera.nombre })}
       accessibilityRole="button"
       className="active:opacity-[0.85]"
       onPress={onPress}
@@ -64,10 +66,10 @@ function TarjetaJardinera({ jardinera, posicion, onPress }) {
       </View>
       {Number.isInteger(jardinera.meGusta) ? (
         <Text
-          accessibilityLabel={`${jardinera.meGusta} me gusta`}
+          accessibilityLabel={t("community.likesAccessibility", { meGusta: jardinera.meGusta })}
           style={styles.likesLabel}
         >
-          ♥ {jardinera.meGusta.toLocaleString("es-CL")}
+          ♥ {jardinera.meGusta.toLocaleString(i18n.language === "it" ? "it-IT" : i18n.language === "en" ? "en-US" : "es-CL")}
         </Text>
       ) : null}
     </Pressable>
@@ -75,6 +77,7 @@ function TarjetaJardinera({ jardinera, posicion, onPress }) {
 }
 
 export default function ComunidadScreen() {
+  const { t } = useTranslation("comunidad");
   const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
   const {
@@ -153,28 +156,28 @@ export default function ComunidadScreen() {
   const terminoValido = termino.length >= 3;
   const emptyTitle = !termino
     ? rankingLoading
-      ? "Cargando ranking..."
+      ? t("community.loadingRanking")
       : rankingError
-        ? "No se pudo cargar el ranking"
-        : "Aún no hay usuarios rankeados"
+        ? t("community.rankingLoadError")
+        : t("community.rankingEmpty")
     : !terminoValido
-      ? "Escribe al menos 3 caracteres"
+      ? t("community.minimumSearchCharacters")
     : buscando
-      ? "Buscando usuario..."
+      ? t("community.searchLoading")
       : error
-        ? "No se pudo completar la búsqueda"
-        : "No encontramos resultados";
+        ? t("community.searchError")
+        : t("community.searchNoResults");
   const emptyText = !termino
     ? rankingError
       ? rankingError
-      : "El ranking estará disponible cuando haya datos de me gusta."
+      : t("community.rankingEmptyDescription")
     : !terminoValido
-      ? "La búsqueda comienza desde el tercer carácter."
+      ? t("community.minimumSearchCharactersDescription")
     : buscando
-      ? "Buscamos coincidencias por nombre de usuario."
+      ? t("community.searchLoadingDescription")
       : error
         ? error
-        : "Revisa el nombre de usuario e inténtalo nuevamente.";
+         : t("community.searchErrorDescription");
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -182,7 +185,7 @@ export default function ComunidadScreen() {
       <View style={styles.screen}>
         <FondoDestellos />
         <View style={styles.pageHeader}>
-          <Text style={styles.heading}>COMUNIDAD</Text>
+          <Text style={styles.heading}>{t("community.pageTitle")}</Text>
           <DivisorDecorativo width={196} height={12} />
         </View>
 
@@ -202,12 +205,12 @@ export default function ComunidadScreen() {
             />
           </Svg>
           <TextInput
-            accessibilityLabel="Buscar personas en la comunidad"
+            accessibilityLabel={t("community.searchAccessibility")}
             autoCapitalize="none"
             autoCorrect={false}
             onChangeText={setBusqueda}
             maxLength={25}
-            placeholder="Buscar por nombre de usuario..."
+            placeholder={t("community.searchPlaceholder")}
             placeholderTextColor={Colores.placeholder}
             returnKeyType="search"
             style={styles.searchInput}
@@ -215,7 +218,7 @@ export default function ComunidadScreen() {
           />
           {busqueda.length > 0 ? (
             <Pressable
-              accessibilityLabel="Limpiar búsqueda"
+              accessibilityLabel={t("community.clearSearchAccessibility")}
               accessibilityRole="button"
               onPress={() => setBusqueda("")}
               style={styles.clearButton}
@@ -239,7 +242,7 @@ export default function ComunidadScreen() {
           }
           ListHeaderComponent={
             <Text style={styles.listHeading}>
-              {termino ? "RESULTADO DE BÚSQUEDA" : "RANKING · MÁS ME GUSTA"}
+              {termino ? t("community.searchResultsHeading") : t("community.rankingHeading")}
             </Text>
           }
           renderItem={({ item }) => (
@@ -265,7 +268,7 @@ export default function ComunidadScreen() {
         />
       <View pointerEvents="box-none" style={styles.floatingActions}>
   <Pressable
-    accessibilityLabel={`Notificaciones${notificationsError ? `, error: ${notificationsError}` : `, ${unreadNotifications} sin leer`}`}
+    accessibilityLabel={notificationsError ? t("community.notificationsErrorAccessibility", { error: notificationsError }) : t("community.notificationsUnreadAccessibility", { count: unreadNotifications })}
     accessibilityRole="button"
     className="active:opacity-[0.65]"
     onPress={() => router.push("/notificaciones")}
@@ -282,7 +285,7 @@ export default function ComunidadScreen() {
   </Pressable>
 
   <Pressable
-    accessibilityLabel={`Abrir chat${conversationsError ? `, error: ${conversationsError}` : `, ${unreadConversations} conversaciones sin leer`}`}
+    accessibilityLabel={conversationsError ? t("community.chatErrorAccessibility", { error: conversationsError }) : t("community.chatUnreadAccessibility", { count: unreadConversations })}
     accessibilityRole="button"
     className="active:opacity-[0.65]"
     onPress={() => router.push("/comunidad/messages")}

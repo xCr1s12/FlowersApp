@@ -137,6 +137,15 @@ export function AppDataProvider({ children }) {
     [],
   );
 
+  const eliminarRecuerdo = useCallback((keepsakeId) => {
+    setRecuerdos((actuales) =>
+      actuales.filter(
+        (recuerdo) =>
+          String(recuerdo._id ?? recuerdo.id) !== String(keepsakeId),
+      ),
+    );
+  }, []);
+
   const value = useMemo(
     () => ({
       recuerdos,
@@ -148,9 +157,11 @@ export function AppDataProvider({ children }) {
       error,
       recargar,
       actualizarRecuerdo,
+      eliminarRecuerdo,
     }),
     [
       actualizarRecuerdo,
+      eliminarRecuerdo,
       error,
       errorLikes,
       flores,

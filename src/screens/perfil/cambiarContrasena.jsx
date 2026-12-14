@@ -17,7 +17,6 @@ import { useRouter } from "expo-router";
 import BackButton from "../../components/navigation/BackButton";
 import Button from "../../components/Button";
 import LogoDialogo from "../../components/LogoDialogo";
-import PasswordStrength from "../../components/PasswordStrength";
 import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import FondoDestellos from "../../components/FondoDestellos";
@@ -25,15 +24,10 @@ import Ojo from "../../assets/iconos-svg/formularios/ojo.svg";
 import OjoCerrado from "../../assets/iconos-svg/formularios/ojo-cerrado.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useAuthApi from "../../hooks/useAuthApi";
+import { getPasswordRequirements } from "../../utils/passwordValidation";
+import { useTranslation } from "react-i18next";
 
-function PasswordField({
-  label,
-  value,
-  onChangeText,
-  visible,
-  onToggleVisible,
-  autoComplete,
-}) {
+function PasswordField({ label, value, onChangeText, visible, onToggleVisible, autoComplete, t }) {
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -51,7 +45,7 @@ function PasswordField({
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+          accessibilityLabel={visible ? t("cambiarContrasena.hide_password") : t("cambiarContrasena.show_password")}
           accessibilityState={{ selected: visible }}
           hitSlop={10}
           onPress={onToggleVisible}
@@ -65,7 +59,73 @@ function PasswordField({
   );
 }
 
+function PasswordStrengthTranslated({ password, t }) {
+  if (!password) return null;
+
+  const checks = getPasswordRequirements(password);
+  const passedRequirements = checks.filter((requirement) => requirement.valid).length;
+  const strength = passedRequirements === checks.length
+    ? { key: "strong", bars: 4, color: Colores.verde }
+    : checks[0].valid && passedRequirements >= 3
+      ? { key: "medium", bars: 2, color: Colores.dorado }
+      : { key: "weak", bars: 1, color: Colores.aviso };
+
+  return (
+    <View
+      accessibilityLabel={t("cambiarContrasena.strength_accessibility", {
+        strength: t(`cambiarContrasena.strength_levels.${strength.key}`).toLowerCase(),
+      })}
+      style={styles.strengthContainer}
+    >
+      <View style={styles.strengthLabels}>
+        <Text style={styles.strengthLabel}>{t("cambiarContrasena.strength")}</Text>
+        <Text style={styles.strengthLabel}>
+          {t(`cambiarContrasena.strength_levels.${strength.key}`)}
+        </Text>
+      </View>
+      <View style={styles.strengthBars}>
+        {Array.from({ length: 4 }, (_, index) => (
+          <View
+            key={index}
+            style={[
+              styles.strengthBar,
+              {
+                backgroundColor:
+                  index < strength.bars ? strength.color : Colores.crema,
+              },
+            ]}
+          />
+        ))}
+      </View>
+      <View style={styles.passwordRequirements}>
+        {checks.map(({ valid }, index) => (
+          <View
+            key={index}
+            accessibilityRole="checkbox"
+            accessibilityLabel={t(`cambiarContrasena.requirements.${index}`)}
+            accessibilityState={{ checked: valid }}
+            style={styles.passwordRequirement}
+          >
+            <View
+              style={[
+                styles.passwordCheckbox,
+                valid && styles.passwordCheckboxValid,
+              ]}
+            >
+              {valid ? <Text style={styles.passwordCheck}>✓</Text> : null}
+            </View>
+            <Text style={styles.strengthLabel}>
+              {t(`cambiarContrasena.requirements.${index}`)}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export default function CambiarContrasenaScreen() {
+  const { t } = useTranslation("perfil");
   const router = useRouter();
   const { changePassword } = useAuthApi();
   const [contrasenaActual, setContrasenaActual] = useState("");
@@ -110,7 +170,7 @@ export default function CambiarContrasenaScreen() {
       setAvisoMensaje(
         error instanceof Error
           ? error.message
-          : "No se pudo cambiar la contraseña.",
+          : t("cambiarContrasena.default_error"),
       );
       setAviso("error");
     } finally {
@@ -132,57 +192,60 @@ export default function CambiarContrasenaScreen() {
             showsVerticalScrollIndicator={false}
           >
             <BackButton
-              accessibilityLabel="Volver a ajustes"
-              label="VOLVER A AJUSTES"
+              accessibilityLabel={t("cambiarContrasena.back_accessibility")}
+              label={t("cambiarContrasena.back")}
               onPress={() => router.back()}
             />
-            <Text style={styles.heading}>CAMBIAR CONTRASEÑA</Text>
+            <Text style={styles.heading}>{t("cambiarContrasena.title")}</Text>
             <DivisorDecorativo width={238} height={14} />
             <Text style={styles.description}>
-              Ingresa tu contraseña actual y elige una nueva para tu cuenta.
+              {t("cambiarContrasena.description")}
             </Text>
 
             <View style={styles.form}>
               <PasswordField
-                label="CONTRASEÑA ACTUAL"
+                label={t("cambiarContrasena.current_password")}
                 value={contrasenaActual}
                 onChangeText={setContrasenaActual}
                 visible={visibilidad[0]}
                 onToggleVisible={() => toggleVisibility(0)}
                 autoComplete="current-password"
+                t={t}
               />
               <PasswordField
-                label="NUEVA CONTRASEÑA"
+                label={t("cambiarContrasena.new_password")}
                 value={contrasenaNueva}
                 onChangeText={setContrasenaNueva}
                 visible={visibilidad[1]}
                 onToggleVisible={() => toggleVisibility(1)}
                 autoComplete="new-password"
+                t={t}
               />
-              <PasswordStrength password={contrasenaNueva} />
+              <PasswordStrengthTranslated password={contrasenaNueva} t={t} />
               <PasswordField
-                label="REPETIR NUEVA CONTRASEÑA"
+                label={t("cambiarContrasena.repeat_new_password")}
                 value={confirmacion}
                 onChangeText={setConfirmacion}
                 visible={visibilidad[2]}
                 onToggleVisible={() => toggleVisibility(2)}
                 autoComplete="new-password"
+                t={t}
               />
               {confirmacion.length > 0 && confirmacion !== contrasenaNueva ? (
                 <Text accessibilityLiveRegion="polite" style={styles.validationError}>
-                  Las contraseñas no coinciden.
+                  {t("cambiarContrasena.password_mismatch")}
                 </Text>
               ) : null}
             </View>
 
             <View style={styles.actions}>
               <Button
-                label="CAMBIAR CONTRASEÑA"
+                label={t("cambiarContrasena.change_password")}
                 disabled={!formularioValido || guardando}
                 onPress={() => setAviso("confirm")}
               />
               <Button
-                label="CANCELAR"
+                label={t("cambiarContrasena.cancel")}
                 variant="neutral"
                 onPress={() => router.back()}
               />
@@ -202,29 +265,29 @@ export default function CambiarContrasenaScreen() {
               <LogoDialogo />
               <Text style={styles.dialogTitle}>
                 {aviso === "confirm"
-                  ? "¿CAMBIAR CONTRASEÑA?"
+                  ? t("cambiarContrasena.confirm_title")
                   : aviso === "success"
-                    ? "CONTRASEÑA ACTUALIZADA"
-                    : "NO SE PUDO CAMBIAR"}
+                    ? t("cambiarContrasena.success_title")
+                    : t("cambiarContrasena.error_title")}
               </Text>
               <Text style={styles.dialogBody}>
                 {aviso === "confirm"
-                  ? "Estás a punto de cambiar la contraseña de tu cuenta. ¿Quieres continuar?"
+                  ? t("cambiarContrasena.confirm_body")
                   : aviso === "success"
-                    ? "La contraseña de tu cuenta se actualizó correctamente."
+                    ? t("cambiarContrasena.success_body")
                     : avisoMensaje}
               </Text>
               <View style={styles.dialogButtons}>
                 {aviso === "confirm" ? (
                   <>
                     <Button
-                      label="CONFIRMAR"
+                      label={t("cambiarContrasena.confirm")}
                       onPress={() => void guardarContrasena()}
                       size="compact"
                       disabled={guardando}
                     />
                     <Button
-                      label="CANCELAR"
+                      label={t("cambiarContrasena.cancel")}
                       onPress={() => setAviso(null)}
                       size="compact"
                       variant="neutral"
@@ -232,7 +295,7 @@ export default function CambiarContrasenaScreen() {
                   </>
                 ) : (
                   <Button
-                    label="ENTENDIDO"
+                    label={t("cambiarContrasena.understood")}
                     onPress={() => setAviso(null)}
                     size="compact"
                     variant="neutral"
@@ -287,6 +350,59 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 18,
     marginTop: 16,
+  },
+  strengthContainer: {
+    width: "100%",
+    marginTop: 8,
+  },
+  strengthLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 5,
+  },
+  strengthLabel: {
+    ...EstilosTexto.cardTitulo,
+    color: Colores.marronTexto,
+    lineHeight: 17,
+  },
+  strengthBars: {
+    width: "100%",
+    flexDirection: "row",
+    gap: 5,
+  },
+  strengthBar: {
+    flex: 1,
+    height: 12,
+    borderWidth: 2,
+    borderColor: Colores.marronOscuro,
+  },
+  passwordRequirements: {
+    gap: 5,
+    marginTop: 10,
+  },
+  passwordRequirement: {
+    minHeight: 25,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  passwordCheckbox: {
+    width: 25,
+    height: 25,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: Colores.marronTexto,
+    borderRadius: 2,
+  },
+  passwordCheckboxValid: {
+    borderColor: Colores.verdeOscuro,
+    backgroundColor: Colores.verdeOscuro,
+  },
+  passwordCheck: {
+    color: Colores.superficie,
+    fontSize: 16,
+    lineHeight: 18,
   },
   actions: {
     alignSelf: "stretch",

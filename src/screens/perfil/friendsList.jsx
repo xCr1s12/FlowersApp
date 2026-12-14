@@ -26,6 +26,7 @@ import FondoDestellos from "../../components/FondoDestellos";
 import LogoDialogo from "../../components/LogoDialogo";
 import { Colores, EstilosTexto } from "../../constants/tema";
 import useFriendships from "../../hooks/useFriendships";
+import { useTranslation } from "react-i18next";
 
 const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5];
 
@@ -44,6 +45,7 @@ function SearchIcon() {
 }
 
 function FriendRow({ amigo, onRemove }) {
+  const { t } = useTranslation("perfil");
   const Avatar = amigo.Avatar;
 
   return (
@@ -66,7 +68,9 @@ function FriendRow({ amigo, onRemove }) {
         </View>
       </View>
       <Pressable
-        accessibilityLabel={`Eliminar a ${amigo.nombre} de tus amigos`}
+        accessibilityLabel={t("friends.remove_accessibility", {
+          name: amigo.nombre,
+        })}
         accessibilityRole="button"
         className="active:opacity-[0.85]"
         onPress={onRemove}
@@ -79,6 +83,7 @@ function FriendRow({ amigo, onRemove }) {
 }
 
 export default function FriendsListScreen() {
+  const { t } = useTranslation("perfil");
   const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
   const [amigoPorEliminar, setAmigoPorEliminar] = useState(null);
@@ -97,11 +102,11 @@ export default function FriendsListScreen() {
         ...friend,
         id: friend.userId,
         nombre: friend.username?.toUpperCase() ?? "",
-        estado: "Amigo",
+        estado: t("friends.friend_status"),
         enLinea: false,
         Avatar: avatars[(friend.avatarId ?? 1) - 1] ?? Avatar1,
       })),
-    [friends],
+    [friends, t],
   );
   const amigosFiltrados = useMemo(() => {
     const termino = busqueda.trim().toLocaleLowerCase();
@@ -117,10 +122,10 @@ export default function FriendsListScreen() {
       setAmigoPorEliminar(null);
     } catch (removeError) {
       Alert.alert(
-        "No se pudo eliminar la amistad",
+        t("friends.remove_error_title"),
         removeError instanceof Error
           ? removeError.message
-          : "Inténtalo nuevamente.",
+          : t("friends.default_error_accessibility"),
       );
     }
   };
@@ -136,15 +141,15 @@ export default function FriendsListScreen() {
           showsVerticalScrollIndicator={false}
         >
           <BackButton
-            accessibilityLabel="Volver al perfil"
-            label="VOLVER AL PERFIL"
+            accessibilityLabel={t("friends.back_accessibility")}
+            label={t("friends.back")}
             onPress={() =>
               router.canGoBack() ? router.back() : router.replace("/perfil")
             }
           />
 
           <View style={styles.pageHeader}>
-            <Text style={styles.heading}>AMIGOS</Text>
+            <Text style={styles.heading}>{t("friends.title")}</Text>
             <DivisorDecorativo
               width={196}
               height={12}
@@ -155,11 +160,11 @@ export default function FriendsListScreen() {
           <View style={styles.searchBar}>
             <SearchIcon />
             <TextInput
-              accessibilityLabel="Buscar entre tus amigos"
+              accessibilityLabel={t("friends.search_accessibility")}
               autoCapitalize="none"
               autoCorrect={false}
               onChangeText={setBusqueda}
-              placeholder="Buscar entre tus amigos..."
+              placeholder={t("friends.search_placeholder")}
               placeholderTextColor={Colores.placeholder}
               returnKeyType="search"
               style={styles.searchInput}
@@ -167,7 +172,7 @@ export default function FriendsListScreen() {
             />
             {busqueda.length > 0 ? (
               <Pressable
-                accessibilityLabel="Limpiar búsqueda"
+                accessibilityLabel={t("friends.clear_search_accessibility")}
                 accessibilityRole="button"
                 onPress={() => setBusqueda("")}
                 style={styles.clearButton}
@@ -177,7 +182,7 @@ export default function FriendsListScreen() {
             ) : null}
           </View>
 
-          <Text style={styles.sectionTitle}>TUS AMIGOS</Text>
+          <Text style={styles.sectionTitle}>{t("friends.section_title")}</Text>
           <View style={styles.friendList}>
             {amigosFiltrados.map((amigo, index) => (
               <View
@@ -196,7 +201,7 @@ export default function FriendsListScreen() {
           </View>
 
           {loading ? (
-            <Text style={styles.emptyState}>Cargando amigos...</Text>
+            <Text style={styles.emptyState}>{t("friends.loading")}</Text>
           ) : null}
           {error ? (
             <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
@@ -206,8 +211,8 @@ export default function FriendsListScreen() {
           {!loading && !error && amigosFiltrados.length === 0 ? (
             <Text style={styles.emptyState}>
               {busqueda
-                ? "No se encontraron amigos."
-                : "Aún no tienes amigos."}
+                ? t("friends.no_search_results")
+                : t("friends.empty")}
             </Text>
           ) : null}
 
@@ -218,7 +223,7 @@ export default function FriendsListScreen() {
             style={styles.addFriendsButton}
           >
             <Text style={styles.addFriendsText}>
-              ENCONTRAR O AGREGAR AMIGOS
+              {t("friends.find_or_add")}
             </Text>
           </Pressable>
         </ScrollView>
@@ -234,19 +239,21 @@ export default function FriendsListScreen() {
         <View style={styles.dialogBackdrop}>
           <View accessibilityViewIsModal style={styles.removeFriendDialog}>
             <LogoDialogo />
-            <Text style={styles.dialogTitle}>¿ELIMINAR AMISTAD?</Text>
+            <Text style={styles.dialogTitle}>{t("friends.remove_confirm_title")}</Text>
             <Text style={styles.dialogBody}>
-              Se eliminará tu amistad con {amigoPorEliminar?.nombre}.
+              {t("friends.remove_confirm_body", {
+                name: amigoPorEliminar?.nombre,
+              })}
             </Text>
             <View style={styles.dialogButtons}>
               <Button
-                label="SÍ, ELIMINAR AMISTAD"
+                label={t("friends.remove_confirm")}
                 onPress={confirmarEliminacion}
                 size="compact"
                 variant="danger"
               />
               <Button
-                label="CANCELAR"
+                label={t("friends.cancel")}
                 onPress={() => setAmigoPorEliminar(null)}
                 size="compact"
                 variant="neutral"

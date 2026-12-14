@@ -11,9 +11,10 @@ import FondoDestellos from "../../components/FondoDestellos";
 import BackButton from "../../components/navigation/BackButton";
 import { Colores, EstilosTexto, fuentePixelBold } from "../../constants/tema";
 import { ToggleRow, LinkRow} from "../../components/ajustes";
-import { idiomas, useIdioma } from "../../context/IdiomaContext";
+import { idiomas, useContextIdioma } from "../../context/IdiomaContext";
 import useAuthApi from "../../hooks/useAuthApi";
 import useSessionUser from "../../hooks/useSessionUser";
+import { useTranslation } from "react-i18next";
 
 const defaultPreferences = {
   language: "es",
@@ -21,15 +22,16 @@ const defaultPreferences = {
   soundsEnabled: true,
   ambienceEnabled: false,
 };
-function getErrorMessage(error) {
-  return error instanceof Error ? error.message : "Inténtalo nuevamente.";
+function getErrorMessage(error, fallback) {
+  return error instanceof Error ? error.message : fallback;
 }
 
 export default function AjustesScreen() {
+  const { t } = useTranslation("perfil");
   const router = useRouter();
   const { updatePreferences } = useAuthApi();
   const { reload: reloadUser } = useSessionUser();
-  const { idioma, setIdioma } = useIdioma();
+  const { idioma, setIdioma } = useContextIdioma();
   const [preferences, setPreferences] = useState(defaultPreferences);
   const [loadingPreferences, setLoadingPreferences] = useState(true);
   const [savingPreference, setSavingPreference] = useState(false);
@@ -43,7 +45,7 @@ export default function AjustesScreen() {
     try {
       const currentUser = await reloadUser();
       if (!currentUser || typeof currentUser !== "object") {
-        throw new Error("No se encontró el usuario de la sesión.");
+        throw new Error(t("ajustes.session_user_not_found"));
       }
 
       if (!isActive()) return;
@@ -59,18 +61,21 @@ export default function AjustesScreen() {
           option.codigo === (currentUser.preferences?.language ?? "es"),
       );
       if (selectedLanguage) {
-        setIdioma(selectedLanguage);
+        await setIdioma(selectedLanguage);
       }
       return true;
     } catch (error) {
       if (isActive()) {
-        setNotice({ message: getErrorMessage(error), action: "load" });
+        setNotice({
+          message: getErrorMessage(error, t("ajustes.default_retry_error")),
+          action: "load",
+        });
       }
       return false;
     } finally {
       if (isActive()) setLoadingPreferences(false);
     }
-  }, [reloadUser, setIdioma]);
+  }, [reloadUser, setIdioma, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -118,7 +123,11 @@ export default function AjustesScreen() {
 
     } catch (error) {
       setPreferences(savedPreferences.current);
-      setNotice({ message: getErrorMessage(error), preference, value });
+      setNotice({
+        message: getErrorMessage(error, t("ajustes.default_retry_error")),
+        preference,
+        value,
+      });
     } finally {
       setSavingPreference(false);
     }
@@ -145,19 +154,19 @@ export default function AjustesScreen() {
         <View style={styles.content}>
           <FondoDestellos />
           <BackButton
-            accessibilityLabel="Volver al perfil"
-            label="VOLVER AL PERFIL"
+            accessibilityLabel={t("ajustes.back_accessibility")}
+            label={t("ajustes.back")}
             onPress={() => router.push("/perfil")}
           />
 
-          <Text style={styles.heading}>AJUSTES</Text>
+          <Text style={styles.heading}>{t("ajustes.title")}</Text>
           <DivisorDecorativo width={238} height={14} />
 
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>PREFERENCIAS</Text>
+            <Text style={styles.sectionLabel}>{t("ajustes.preferences")}</Text>
             <View style={styles.card}>
               <ToggleRow
-                label="NOTIFICACIONES"
+                label={t("ajustes.notifications")}
                 value={preferences.notificationsEnabled}
                 onPress={() =>
                   void updatePreference(
@@ -168,7 +177,7 @@ export default function AjustesScreen() {
                 disabled={loadingPreferences || savingPreference}
               />
               <ToggleRow
-                label="SONIDOS"
+                label={t("ajustes.sounds")}
                 value={preferences.soundsEnabled}
                 onPress={() =>
                   void updatePreference("soundsEnabled", !preferences.soundsEnabled)
@@ -176,7 +185,7 @@ export default function AjustesScreen() {
                 disabled={loadingPreferences || savingPreference}
               />
               <ToggleRow
-                label="MÚSICA AMBIENTE"
+                label={t("ajustes.ambient_music")}
                 value={preferences.ambienceEnabled}
                 onPress={() =>
                   void updatePreference("ambienceEnabled", !preferences.ambienceEnabled)
@@ -188,30 +197,30 @@ export default function AjustesScreen() {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>CUENTA</Text>
+            <Text style={styles.sectionLabel}>{t("ajustes.account")}</Text>
             <View style={styles.card}>
               <LinkRow
-                label="IDIOMA"
+                label={t("ajustes.language")}
                 value={idioma.nombre}
                 onPress={() => router.push("/perfil/idioma")}
               />
               <LinkRow
-                label="CAMBIAR CONTRASEÑA"
+                label={t("ajustes.change_password")}
                 onPress={() => router.push("/perfil/cambiar-contrasena")}
               />
               <LinkRow
-                label="TÉRMINOS Y PRIVACIDAD"
+                label={t("ajustes.terms_privacy")}
                 onPress={() => router.push("/perfil/terminosYprivacidad")}
               />
               <LinkRow
-                label="AYUDA"
+                label={t("ajustes.help")}
                 last
                 onPress={() => router.push("/perfil/ayuda")}
               />
             </View>
           </View>
 
-          <Text style={styles.version}>VERSIÓN 1.0.0</Text>
+          <Text style={styles.version}>{t("ajustes.version")}</Text>
         </View>
       {notice ? (
         <View style={styles.noticeContainer}>
@@ -219,20 +228,20 @@ export default function AjustesScreen() {
             <Aviso
               titulo={
                 notice.action === "load"
-                  ? "No se pudieron cargar los ajustes"
-                  : "No se pudo guardar el ajuste"
+                  ? t("ajustes.load_error_title")
+                  : t("ajustes.save_error_title")
               }
-              cuerpo={notice.message}
+              cuerpo={notice.message ?? t("ajustes.default_retry_error")}
               botones={[
                 {
                   label: savingPreference
-                    ? "REINTENTANDO..."
-                    : "VOLVER A INTENTAR",
+                    ? t("ajustes.retrying")
+                    : t("ajustes.retry"),
                   onPress: retryNotice,
                   disabled: savingPreference,
                 },
                 {
-                  label: "CANCELAR",
+                  label: t("ajustes.cancel"),
                   onPress: cancelNotice,
                   variant: "neutral",
                   disabled: savingPreference,

@@ -39,22 +39,23 @@ import useSessionUser from "../../hooks/useSessionUser";
 import useFriendships from "../../hooks/useFriendships";
 import useRankingPosition from "../../hooks/useRankingPosition";
 import usePublicUserStats from "../../hooks/usePublicUserStats";
+import { useTranslation } from "react-i18next";
 
 const avatars = [Avatar1, Avatar2, Avatar3, Avatar4, Avatar5, Avatar6];
 
 const tabs = [
-  { label: "Inventario", route: "/(tabs)/inventario", Icon: InventarioIcon },
-  { label: "Jardín", route: "/(tabs)/jardin", Icon: JardinIcon },
-  { label: "Hogar", route: "/(tabs)", Icon: HogarIcon },
-  { label: "Perfil", route: "/(tabs)/perfil", Icon: PerfilIcon },
-  { label: "Comunidad", route: "/(tabs)/comunidad", Icon: ComunidadIcon },
+  { labelKey: "inventory", route: "/(tabs)/inventario", Icon: InventarioIcon },
+  { labelKey: "garden", route: "/(tabs)/jardin", Icon: JardinIcon },
+  { labelKey: "home", route: "/(tabs)", Icon: HogarIcon },
+  { labelKey: "community", route: "/(tabs)/comunidad", Icon: ComunidadIcon },
+  { labelKey: "profile", route: "/(tabs)/perfil", Icon: PerfilIcon },
 ];
 
 const getStringParam = (param) => (typeof param === "string" ? param : "");
 const normalizeUsername = (username) =>
   typeof username === "string" ? username.trim().toLocaleLowerCase() : "";
 
-function ProfileTabs({ router }) {
+function ProfileTabs({ router, t }) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -67,8 +68,9 @@ function ProfileTabs({ router }) {
           { paddingBottom: Math.max(insets.bottom, 8) },
         ]}
       >
-        {tabs.map(({ label, route, Icon }, index) => {
+        {tabs.map(({ labelKey, route, Icon }, index) => {
           const active = index === tabs.length - 1;
+          const label = t(`perfilPublico.tabs.${labelKey}`);
           return (
             <Pressable
               key={route}
@@ -110,6 +112,7 @@ function StatCard({ Icon, value, label, backgroundColor }) {
 }
 
 export default function PerfilPublicoScreen() {
+  const { t, i18n } = useTranslation("perfil");
   const router = useRouter();
   const params = useLocalSearchParams();
   const [solicitudEnviada, setSolicitudEnviada] = useState(false);
@@ -212,10 +215,10 @@ export default function PerfilPublicoScreen() {
     } catch (requestError) {
       setEstadoAvisoSolicitud(null);
       Alert.alert(
-        "No se pudo enviar la solicitud",
+        t("perfilPublico.send_request_error_title"),
         requestError instanceof Error
           ? requestError.message
-          : "Inténtalo nuevamente.",
+          : t("perfilPublico.default_retry_error"),
       );
     }
   };
@@ -223,8 +226,8 @@ export default function PerfilPublicoScreen() {
   const cancelarSolicitud = async () => {
     if (!solicitudId) {
       Alert.alert(
-        "No se pudo cancelar la solicitud",
-        "No se recibió el identificador de la solicitud desde el backend.",
+        t("perfilPublico.cancel_request_error_title"),
+        t("perfilPublico.cancel_request_missing_id"),
       );
       return;
     }
@@ -235,10 +238,10 @@ export default function PerfilPublicoScreen() {
       setEstadoAvisoSolicitud("cancelada");
     } catch (requestError) {
       Alert.alert(
-        "No se pudo cancelar la solicitud",
+        t("perfilPublico.cancel_request_error_title"),
         requestError instanceof Error
           ? requestError.message
-          : "Inténtalo nuevamente.",
+          : t("perfilPublico.default_retry_error"),
       );
     }
   };
@@ -255,8 +258,8 @@ export default function PerfilPublicoScreen() {
   } = useLikeUsuario(perfilValido ? userId : "");
   const likeCountLabel =
     meGustaCount === null
-      ? publicStats?.likesReceived?.toLocaleString("es-CL") ?? "—"
-      : meGustaCount.toLocaleString("es-CL");
+      ? publicStats?.likesReceived?.toLocaleString(i18n.language) ?? "—"
+      : meGustaCount.toLocaleString(i18n.language);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -268,12 +271,12 @@ export default function PerfilPublicoScreen() {
           showsVerticalScrollIndicator={false}
         >
           <BackButton
-            accessibilityLabel="Volver a la comunidad"
-            label="VOLVER A LA COMUNIDAD"
+            accessibilityLabel={t("perfilPublico.accessibility_back")}
+            label={t("perfilPublico.back")}
             onPress={() => router.replace("/(tabs)/comunidad")}
           />
           <View style={styles.pageHeader}>
-            <Text style={styles.heading}>PERFIL</Text>
+            <Text style={styles.heading}>{t("perfilPublico.title")}</Text>
             <DivisorDecorativo
               width={218}
               height={13}
@@ -292,7 +295,7 @@ export default function PerfilPublicoScreen() {
                     {nombre.toUpperCase()}
                   </Text>
                   <Text style={styles.description} numberOfLines={1}>
-                    {descripcion || "Jardinera"}
+                    {descripcion || t("perfilPublico.default_description")}
                   </Text>
                   <View style={styles.likeCount}>
                     <CorazonMeGustaAnimado liked={liked} size={21} />
@@ -300,7 +303,9 @@ export default function PerfilPublicoScreen() {
                       {likeCountLabel}
                     </Text>
                   </View>
-                  <Text style={styles.receivedLabel}>ME GUSTA RECIBIDOS</Text>
+                  <Text style={styles.receivedLabel}>
+                    {t("perfilPublico.likes_received")}
+                  </Text>
                 </View>
               </View>
 
@@ -313,23 +318,23 @@ export default function PerfilPublicoScreen() {
                       ? `#${rankingData?.position ?? posicion}`
                       : "#—"
                   }
-                  label="RANKING"
+                  label={t("perfilPublico.ranking")}
                   backgroundColor={rankingBackgroundColor}
                 />
                 <StatCard
                   Icon={RecuerdosIcon}
                   value={keepsakeCountLabel}
-                  label="RECUERDOS"
+                  label={t("perfilPublico.memories")}
                 />
                 <StatCard
                   Icon={NivelIcon}
                   value={levelLabel}
-                  label="NIVEL"
+                  label={t("perfilPublico.level")}
                 />
                 <StatCard
                   Icon={AmigosIcon}
                   value={friendsCountLabel}
-                  label="AMIGOS"
+                  label={t("perfilPublico.friends")}
                 />
               </View>
 
@@ -338,12 +343,12 @@ export default function PerfilPublicoScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={
                     likesLoading || likeSaving
-                      ? "Cargando"
+                      ? t("perfilPublico.loading_accessibility")
                       : !likesReady && likesError
-                        ? "Reintentar"
+                        ? t("perfilPublico.retry")
                         : liked
-                          ? "Te gusta"
-                          : "Me gusta"
+                          ? t("perfilPublico.liked_accessibility")
+                          : t("perfilPublico.like_accessibility")
                   }
                   accessibilityState={{
                     disabled:
@@ -368,22 +373,22 @@ export default function PerfilPublicoScreen() {
                   <CorazonMeGustaAnimado liked={liked} size={20} />
                   <Text style={styles.likeButtonText}>
                     {likesLoading || likeSaving
-                      ? "CARGANDO..."
+                      ? t("perfilPublico.loading")
                       : !likesReady && likesError
-                        ? "REINTENTAR"
+                        ? t("perfilPublico.retry")
                         : liked
-                          ? "TE GUSTA"
-                          : "ME GUSTA"}
+                          ? t("perfilPublico.liked")
+                          : t("perfilPublico.like")}
                   </Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={
                     esAmigo
-                      ? "Amigos"
+                      ? t("perfilPublico.friends")
                       : solicitudEnviada
-                      ? "Cancelar solicitud de amistad"
-                      : "Enviar solicitud de amistad"
+                      ? t("perfilPublico.cancel_friend_request_accessibility")
+                      : t("perfilPublico.send_friend_request_accessibility")
                   }
                   accessibilityState={{
                     disabled: solicitudAmistadDeshabilitada,
@@ -412,12 +417,12 @@ export default function PerfilPublicoScreen() {
                   )}
                   <Text style={styles.friendButtonText}>
                     {friendshipLoading
-                      ? "CARGANDO..."
+                      ? t("perfilPublico.loading")
                       : esAmigo
-                        ? "AMIGOS"
+                        ? t("perfilPublico.friends")
                         : solicitudEnviada
-                      ? "CANCELAR SOLICITUD"
-                      : "SOLICITAR"}
+                      ? t("perfilPublico.cancel_friend_request")
+                      : t("perfilPublico.send_friend_request")}
                   </Text>
                 </Pressable>
               </View>
@@ -443,11 +448,13 @@ export default function PerfilPublicoScreen() {
               ) : null}
 
               <Text style={styles.gardenHeading}>
-                JARDÍN DE {nombre.toUpperCase()}
+                {t("perfilPublico.garden_title", {
+                  name: nombre.toUpperCase(),
+                })}
               </Text>
               {publicStatsLoading ? (
                 <Text style={styles.gardenPreviewEmpty}>
-                  Cargando jardín...
+                  {t("perfilPublico.garden_loading")}
                 </Text>
               ) : gardenPreview.length > 0 ? (
                 <View style={styles.gardenPreview}>
@@ -457,30 +464,40 @@ export default function PerfilPublicoScreen() {
                         {keepsake.flower?.name ?? keepsake.title}
                       </Text>
                       <Text style={styles.gardenPreviewSlot}>
-                        {keepsake.slot ? `Espacio ${keepsake.slot}` : ""}
+                        {keepsake.slot
+                          ? t("perfilPublico.garden_slot", {
+                              slot: keepsake.slot,
+                            })
+                          : ""}
                       </Text>
                     </View>
                   ))}
                 </View>
               ) : publicProfile ? (
                 <Text style={styles.gardenPreviewEmpty}>
-                  Este jardín todavía no tiene flores plantadas.
+                  {t("perfilPublico.garden_empty")}
                 </Text>
               ) : null}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Ver jardín de ${nombre}`}
+                accessibilityLabel={t("perfilPublico.garden_accessibility", {
+                  name: nombre,
+                })}
                 onPress={() => router.navigate("/(tabs)/jardin")}
                 className="active:opacity-[0.85]"
                 style={styles.gardenButton}
               >
                 <JardinIcon width={20} height={20} />
-                <Text style={styles.gardenButtonText}>VER JARDÍN</Text>
+                <Text style={styles.gardenButtonText}>
+                  {t("perfilPublico.view_garden")}
+                </Text>
               </Pressable>
             </>
           ) : (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyText}>No encontramos este perfil.</Text>
+              <Text style={styles.emptyText}>
+                {t("perfilPublico.profile_not_found")}
+              </Text>
             </View>
           )}
         </ScrollView>
@@ -493,27 +510,29 @@ export default function PerfilPublicoScreen() {
               <Aviso
                 titulo={
                   estadoAvisoSolicitud === "enviada"
-                    ? "Solicitud enviada"
+                    ? t("perfilPublico.request_sent_title")
                     : estadoAvisoSolicitud === "cancelada"
-                      ? "Solicitud cancelada"
-                      : "Enviar solicitud"
+                      ? t("perfilPublico.request_cancelled_title")
+                      : t("perfilPublico.send_request_title")
                 }
                 cuerpo={
                   estadoAvisoSolicitud === "enviada"
-                    ? `Se ha enviado una solicitud de amistad a ${nombre}.`
+                    ? t("perfilPublico.request_sent_body", { name: nombre })
                     : estadoAvisoSolicitud === "cancelada"
-                      ? `Se canceló la solicitud de amistad a ${nombre}.`
-                      : `¿Quieres enviar una solicitud de amistad a ${nombre}?`
+                      ? t("perfilPublico.request_cancelled_body", {
+                          name: nombre,
+                        })
+                      : t("perfilPublico.send_request_confirm", { name: nombre })
                 }
                 botones={
                   estadoAvisoSolicitud === "confirmacion"
                     ? [
                         {
-                          label: "ACEPTAR",
+                          label: t("perfilPublico.send_request_confirm_button"),
                           onPress: enviarSolicitud,
                         },
                         {
-                          label: "CANCELAR",
+                          label: t("perfilPublico.cancel"),
                           onPress: () => setEstadoAvisoSolicitud(null),
                           variant: "neutral",
                         },
@@ -525,7 +544,7 @@ export default function PerfilPublicoScreen() {
             </View>
           </View>
         ) : null}
-        <ProfileTabs router={router} />
+        <ProfileTabs router={router} t={t} />
       </View>
     </SafeAreaView>
   );

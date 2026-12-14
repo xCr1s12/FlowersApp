@@ -1,27 +1,33 @@
 import React, { useMemo } from "react";
-import {
-  Image,
-  ImageBackground,
-  Platform,
-  StyleSheet,
-  View,
-} from "react-native";
+import { ImageBackground, StyleSheet } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
-import Aviso from "../../components/Aviso";
+import EstadoHogar from "../../components/EstadoHogar";
+import LucerosVentana from "../../components/LucerosVentana";
+import PlantasHogar from "../../components/PlantasHogar";
 import useAppData from "../../context/AppDataContext";
-import SpriteAnimado from "../../components/SpriteAnimado";
-import { getGrowthFrameIndex } from "../../constants/crecimiento";
 
-const MACETA = require("../../assets/maceta/maceta_32x32.png");
-const PIXELATED_STYLE =
-  Platform.OS === "web" ? { imageRendering: "pixelated" } : undefined;
+const FONDO_MANANA = require("../../assets/fondo/Fondo.png");
+const FONDO_TARDE = require("../../assets/fondo/hogar-tarde.jpeg");
+const FONDO_NOCHE = require("../../assets/fondo/hogar-noche.jpeg");
+
+function getHomeBackground() {
+  const hora = new Date().getHours();
+
+  if (hora >= 20 || hora < 6) return FONDO_NOCHE;
+  if (hora >= 12) return FONDO_TARDE;
+  return FONDO_MANANA;
+}
 
 export default function HomeScreen() {
+  const { t } = useTranslation("hogar");
   const router = useRouter();
   const { recuerdos, flores, inicializado, error, recargar } = useAppData();
+  const [backgroundImage, setBackgroundImage] =
+    React.useState(getHomeBackground);
   const floresById = useMemo(
     () => new Map(flores.map((flower) => [String(flower._id ?? flower.id), flower])),
     [flores],
@@ -46,6 +52,9 @@ export default function HomeScreen() {
             growthSpriteSheet: flower?.growthSpriteUrl
               ? { uri: flower.growthSpriteUrl, width: 1024, height: 512 }
               : undefined,
+            spriteSheet: flower?.spriteUrl
+              ? { uri: flower.spriteUrl, width: 1024, height: 512 }
+              : undefined,
             image: flower?.imageUrl ? { uri: flower.imageUrl } : undefined,
             imageResizeMode: flower?.imageResizeMode ?? "contain",
             accent: flower?.accentColor,
@@ -55,135 +64,53 @@ export default function HomeScreen() {
   );
   const hogarCargado = inicializado;
   const errorHogar = error ?? "";
-  const [anchoEscena, setAnchoEscena] = React.useState(0);
+  const [tamanoEscena, setTamanoEscena] = React.useState({
+    width: 0,
+    height: 0,
+  });
+  const anchoEscena = tamanoEscena.width;
   const mesaVacia =
     hogarCargado && !errorHogar && recuerdosHogar.length === 0;
+
+  React.useEffect(() => {
+    const actualizarFondo = () => {
+      setBackgroundImage(getHomeBackground());
+    };
+    const intervalId = setInterval(actualizarFondo, 60_000);
+
+    return () => clearInterval(intervalId);
+  }, []);
 
   return (
     <SafeAreaView className="flex-1 bg-[#4A2F21]" edges={["top"]}>
       <StatusBar style="dark" />
       <ImageBackground
-        source={require("../../assets/fondo/Fondo.png")}
+        source={backgroundImage}
         resizeMode="cover"
         onLayout={({ nativeEvent: { layout } }) => {
-          setAnchoEscena((anchoActual) =>
-            anchoActual === layout.width ? anchoActual : layout.width,
+          setTamanoEscena((actual) =>
+            actual.width === layout.width && actual.height === layout.height
+              ? actual
+              : { width: layout.width, height: layout.height },
           );
         }}
         style={styles.background}
       >
-        {anchoEscena > 0
-          ? recuerdosHogar.map((recuerdo, index) => {
-              const cantidad = recuerdosHogar.length;
-              const indiceFase = getGrowthFrameIndex(recuerdo.growthStage);
-              const anchoPlanta = Math.min(
-                anchoEscena * 0.13,
-                (anchoEscena * 0.58) / cantidad,
-              );
-              const separacion = anchoPlanta * 1.45;
-              const desplazamiento =
-                (index - (cantidad - 1) / 2) * separacion;
-
-              return (
-                <View
-                  key={String(recuerdo.id ?? `recuerdo-hogar-${index}`)}
-                  accessibilityLabel={`${recuerdo.title ?? "Flor"} en el hogar`}
-                  style={[
-                    styles.plant,
-                    {
-                      width: anchoPlanta,
-                      left: "50%",
-                      top: "56%",
-                      marginLeft: -anchoPlanta / 2 + desplazamiento,
-                    },
-                  ]}
-                >
-                  {recuerdo.growthSpriteSheet ? (
-                    <SpriteAnimado
-                      source={recuerdo.growthSpriteSheet}
-                      columnas={4}
-                      filas={2}
-                      totalFrames={8}
-                      inicio={indiceFase}
-                      fin={indiceFase}
-                      fps={8}
-                      loop={false}
-                      frameAntes={indiceFase}
-                      frameDespues={indiceFase}
-                      reproduciendo={false}
-                      escala={anchoPlanta / 256}
-                      accessibilityLabel={`${recuerdo.title ?? "Flor"} en el hogar`}
-                      style={styles.flower}
-                    />
-                  ) : recuerdo.image ? (
-                    <Image
-                      source={recuerdo.image}
-                      resizeMode="contain"
-                      fadeDuration={0}
-                      accessibilityLabel={`${recuerdo.title ?? "Flor"} en el hogar`}
-                      style={[
-                        styles.flowerImage,
-                        { width: anchoPlanta, height: anchoPlanta },
-                        PIXELATED_STYLE,
-                      ]}
-                    />
-                  ) : null}
-                  <Image
-                    source={MACETA}
-                    resizeMode="stretch"
-                    fadeDuration={0}
-                    accessibilityLabel="Maceta"
-                    style={[
-                      styles.pot,
-                      {
-                        width: anchoPlanta * 0.76,
-                        height: anchoPlanta * 0.76,
-                      },
-                      PIXELATED_STYLE,
-                    ]}
-                  />
-                </View>
-              );
-            })
-          : null}
-        {errorHogar ? (
-          <View style={styles.noticeContainer}>
-            <View style={styles.noticeCard}>
-              <Aviso
-                titulo="No se pudo cargar el hogar"
-                cuerpo={errorHogar}
-                botones={[
-                  {
-                    label: "Reintentar",
-                    onPress: () => void recargar(),
-                  },
-                ]}
-              />
-            </View>
-          </View>
+        {backgroundImage === FONDO_NOCHE ? (
+          <LucerosVentana
+            width={tamanoEscena.width}
+            height={tamanoEscena.height}
+          />
         ) : null}
-        {mesaVacia ? (
-        <View style={styles.noticeContainer}>
-          <View style={styles.noticeCard}>
-            <Aviso
-              titulo="Tu mesa está vacía"
-              cuerpo="Escanea el código de un amigo o elige una flor de tu inventario para ver recuerdos aquí."
-              persist
-              botones={[
-                  {
-                    label: "Escanear una flor",
-                    onPress: () => router.push("/inventario/escaner"),
-                  },
-                  {
-                    label: "Elegir del inventario",
-                    onPress: () => router.push("/inventario"),
-                    variant: "neutral",
-                  },
-                ]}
-              />
-            </View>
-          </View>
-        ) : null}
+        <PlantasHogar recuerdos={recuerdosHogar} ancho={anchoEscena} t={t} />
+        <EstadoHogar
+          error={errorHogar}
+          vacio={mesaVacia}
+          recargar={recargar}
+          abrirEscaner={() => router.push("/inventario/escaner")}
+          abrirInventario={() => router.push("/inventario")}
+          t={t}
+        />
       </ImageBackground>
     </SafeAreaView>
   );
@@ -194,30 +121,5 @@ const styles = StyleSheet.create({
     flex: 1,
     width: "100%",
     height: "100%",
-  },
-  plant: {
-    position: "absolute",
-    alignItems: "center",
-    zIndex: 1,
-  },
-  flower: {
-    marginBottom: -8,
-  },
-  flowerImage: {
-    marginBottom: -8,
-  },
-  pot: {
-    zIndex: 1,
-  },
-  noticeContainer: {
-    position: "absolute",
-    top: 16,
-    left: 24,
-    right: 24,
-    alignItems: "center",
-  },
-  noticeCard: {
-    width: "100%",
-    maxWidth: 340,
   },
 });

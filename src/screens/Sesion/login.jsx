@@ -14,6 +14,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import StatusBarBackground from "../../components/StatusBarBackground";
 import Ojo from "../../assets/iconos-svg/formularios/ojo.svg";
@@ -53,6 +54,7 @@ const destellosLogin = [
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { t } = useTranslation("sesion");
   const { login } = useAuthApi();
   const [nombreUsuario, setNombreUsuario] = useState("");
   const [contrasena, setContrasena] = useState("");
@@ -77,19 +79,19 @@ export default function LoginScreen() {
       } catch (error) {
         if (activa) {
           Alert.alert(
-            "No se pudo restaurar la sesión",
+            t("login.restore_session_error_title"),
             error instanceof Error
               ? error.message
-              : "Intenta iniciar sesión nuevamente.",
+              : t("login.restore_session_error_fallback"),
           );
           try {
             await clearAuthSession();
           } catch (clearError) {
             Alert.alert(
-              "No se pudo borrar la sesión guardada",
+              t("login.delete_saved_session_error_title"),
               clearError instanceof Error
                 ? clearError.message
-                : "Borra los datos guardados e inténtalo nuevamente.",
+                : t("login.delete_saved_session_error_fallback"),
             );
           }
         }
@@ -104,7 +106,7 @@ export default function LoginScreen() {
     return () => {
       activa = false;
     };
-  }, [router]);
+  }, [router, t]);
 
   const iniciarSesion = async () => {
     setIniciandoSesion(true);
@@ -121,10 +123,10 @@ export default function LoginScreen() {
         }
       } catch (error) {
         Alert.alert(
-          "No se pudo guardar la sesión",
+          t("login.save_session_error_title"),
           error instanceof Error
             ? error.message
-            : "Intenta iniciar sesión nuevamente.",
+            : t("login.save_session_error_fallback"),
         );
         return;
       }
@@ -132,10 +134,10 @@ export default function LoginScreen() {
       router.replace("/(tabs)");
     } catch (error) {
       Alert.alert(
-        "No se pudo iniciar sesión",
+        t("login.login_error_title"),
         error instanceof Error
           ? error.message
-          : "Revisa tus datos e inténtalo nuevamente.",
+          : t("login.login_error_fallback"),
       );
     } finally {
       setIniciandoSesion(false);
@@ -167,31 +169,31 @@ export default function LoginScreen() {
           >
             <Image
               source={require("../../assets/icon.png")}
-              accessibilityLabel="Logo de FlowersApp"
+              accessibilityLabel={t("login.logo_accessibility")}
               resizeMode="contain"
               style={styles.logo}
             />
           </View>
           <Text className="mt-2" style={styles.brand}>
-            FlowersApp
+            {t("login.brand")}
           </Text>
           <Text
             className="mt-1.5 text-center"
             style={styles.subtitle}
           >
-            Inicia sesión para volver a tu jardín.
+            {t("login.subtitle")}
           </Text>
           <DivisorDecorativo width={170} height={10} />
 
           <View className="mt-6 w-full max-w-xs">
             <Text className="mb-1" style={styles.label}>
-              USUARIO O CORREO
+              {t("login.username_or_email")}
             </Text>
             <TextInput
-              accessibilityLabel="Nombre de usuario o correo"
+              accessibilityLabel={t("login.username_or_email_accessibility")}
               autoCapitalize="none"
               autoComplete="username"
-              placeholder="Tu usuario o correo"
+              placeholder={t("login.username_or_email_placeholder")}
               placeholderTextColor={Colores.placeholder}
               returnKeyType="next"
               className="h-11 rounded-sm border px-2.5"
@@ -204,16 +206,16 @@ export default function LoginScreen() {
               className="mb-1 mt-3"
               style={styles.label}
             >
-              CONTRASEÑA
+              {t("login.password")}
             </Text>
             <View
               className="h-11 flex-row items-center rounded-sm border"
               style={styles.passwordInput}
             >
               <TextInput
-                accessibilityLabel="Contraseña"
+                accessibilityLabel={t("login.password_accessibility")}
                 autoComplete="current-password"
-                placeholder="Tu contraseña"
+                placeholder={t("login.password_placeholder")}
                 placeholderTextColor={Colores.placeholder}
                 returnKeyType="done"
                 secureTextEntry={!mostrarContrasena}
@@ -224,7 +226,9 @@ export default function LoginScreen() {
               />
               <Pressable
                 accessibilityLabel={
-                  mostrarContrasena ? "Ocultar contraseña" : "Mostrar contraseña"
+                  mostrarContrasena
+                    ? t("login.hide_password")
+                    : t("login.show_password")
                 }
                 accessibilityRole="button"
                 accessibilityState={{ selected: mostrarContrasena }}
@@ -259,7 +263,7 @@ export default function LoginScreen() {
                 ) : null}
               </View>
               <Text style={styles.rememberLabel}>
-                RECORDARME EN ESTE DISPOSITIVO
+                {t("login.remember_device")}
               </Text>
             </Pressable>
 
@@ -271,7 +275,7 @@ export default function LoginScreen() {
               onPress={iniciarSesion}
             >
               <Text style={styles.loginButtonLabel}>
-                {iniciandoSesion ? "CONECTANDO..." : "ENTRAR"}
+                {iniciandoSesion ? t("login.connecting") : t("login.enter")}
               </Text>
             </Pressable>
 
@@ -279,7 +283,7 @@ export default function LoginScreen() {
               <View className="mb-3 h-px w-2" style={styles.separatorLine} />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Crear cuenta"
+                accessibilityLabel={t("login.create_account_accessibility")}
                 onPress={() => router.replace("/register")}
                 className="active:opacity-[0.85]"
               >
@@ -287,9 +291,9 @@ export default function LoginScreen() {
                   className="text-center"
                   style={styles.accountPromptText}
                 >
-                  ¿AÚN NO TIENES CUENTA?{" "}
+                  {t("login.no_account")}{" "}
                   <Text className="underline" style={styles.createAccount}>
-                    CREAR CUENTA
+                    {t("login.create_account")}
                   </Text>
                 </Text>
               </Pressable>

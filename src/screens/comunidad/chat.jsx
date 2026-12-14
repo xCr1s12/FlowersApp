@@ -10,6 +10,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
 
 import Avatar1 from "../../assets/iconos-svg/sprites/avatar-1.svg";
@@ -67,9 +68,10 @@ function MessageBubble({ message }) {
 }
 
 export default function ChatScreen() {
+  const { t, i18n } = useTranslation("comunidad");
   const params = useLocalSearchParams();
   const id = typeof params.id === "string" ? params.id : "";
-  const name = typeof params.name === "string" ? params.name : "Conversación";
+  const name = typeof params.name === "string" ? params.name : t("chat.fallbackConversationName");
   const avatarId = Number(
     typeof params.avatarId === "string" ? params.avatarId : 1,
   );
@@ -84,11 +86,13 @@ export default function ChatScreen() {
       conversationId={id}
       avatarId={avatarId}
       createdAt={typeof params.createdAt === "string" ? params.createdAt : ""}
+      t={t}
+      i18n={i18n}
     />
   );
 }
 
-function ChatConversation({ conversation, conversationId, avatarId, createdAt }) {
+function ChatConversation({ conversation, conversationId, avatarId, createdAt, t, i18n }) {
   const router = useRouter();
   const Avatar = conversation.Avatar;
   const { user } = useSessionUser();
@@ -107,14 +111,14 @@ function ChatConversation({ conversation, conversationId, avatarId, createdAt })
         id: String(message._id ?? message.id),
         text: message.text,
         time: message.sentAt
-          ? new Date(message.sentAt).toLocaleTimeString("es-CL", {
+          ? new Date(message.sentAt).toLocaleTimeString(i18n.language === "it" ? "it-IT" : i18n.language === "en" ? "en-US" : "es-CL", {
               hour: "2-digit",
               minute: "2-digit",
             })
           : "",
         sent: String(message.senderId) === String(ownUserId),
       })),
-    [apiMessages, ownUserId],
+    [apiMessages, ownUserId, i18n.language],
   );
 
   const sendMessage = async () => {
@@ -135,7 +139,7 @@ function ChatConversation({ conversation, conversationId, avatarId, createdAt })
         <FondoDestellos />
         <View style={styles.header}>
           <SquareButton
-            label="Volver a mensajes"
+            label={t("chat.backToMessagesAccessibility")}
             onPress={() => router.back()}
             style={styles.backButton}
           >
@@ -148,7 +152,7 @@ function ChatConversation({ conversation, conversationId, avatarId, createdAt })
             <Text style={styles.contactName}>{conversation.name}</Text>
           </View>
           <SquareButton
-            label="Más opciones"
+            label={t("chat.moreOptionsAccessibility")}
             onPress={() =>
               router.push({
                 pathname: "/comunidad/chat-settings",
@@ -176,7 +180,7 @@ function ChatConversation({ conversation, conversationId, avatarId, createdAt })
 
         {createdAt ? (
           <Text style={styles.dayLabel}>
-            {new Date(createdAt).toLocaleDateString("es-CL")}
+            {new Date(createdAt).toLocaleDateString(i18n.language === "it" ? "it-IT" : i18n.language === "en" ? "en-US" : "es-CL")}
           </Text>
         ) : null}
 
@@ -186,7 +190,7 @@ function ChatConversation({ conversation, conversationId, avatarId, createdAt })
           showsVerticalScrollIndicator={false}
         >
           {loading ? (
-            <Text style={styles.messageStatus}>Cargando mensajes...</Text>
+            <Text style={styles.messageStatus}>{t("chat.loadingMessages")}</Text>
           ) : null}
           {!loading && messages.map((message) => (
             <MessageBubble key={message.id} message={message} />
@@ -199,21 +203,21 @@ function ChatConversation({ conversation, conversationId, avatarId, createdAt })
         </ScrollView>
 
         <View style={styles.composer}>
-          <SquareButton label="Adjuntar" style={styles.attachButton}>
+          <SquareButton label={t("chat.attachAccessibility")} style={styles.attachButton}>
             <Text style={styles.plusSign}>+</Text>
           </SquareButton>
           <TextInput
-            accessibilityLabel="Escribe un mensaje"
+            accessibilityLabel={t("chat.messageInputAccessibility")}
             onChangeText={setDraft}
             onSubmitEditing={() => void sendMessage()}
-            placeholder="Escribe un mensaje..."
+            placeholder={t("chat.messageInputPlaceholder")}
             placeholderTextColor={Colores.placeholder}
             returnKeyType="send"
             style={styles.messageInput}
             value={draft}
           />
           <Pressable
-            accessibilityLabel="Enviar mensaje"
+            accessibilityLabel={t("chat.sendMessageAccessibility")}
             accessibilityRole="button"
             accessibilityState={{
               disabled: draft.trim().length === 0 || sending,

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -10,7 +10,9 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { useTranslation } from "react-i18next";
 
+import JarronRecibimiento from "../../components/JarronRecibimiento";
 import useAppData from "../../context/AppDataContext";
 import useKeepsakeApi from "../../hooks/useKeepsakeApi";
 
@@ -23,16 +25,16 @@ const COLORES = {
   blanco: "#FFFFFF",
 };
 
-function PermissionMessage({ loading, onRequest }) {
+function PermissionMessage({ loading, onRequest, t }) {
   return (
     <View style={styles.permissionContent}>
       {loading ? (
         <ActivityIndicator size="large" color={COLORES.dorado} />
       ) : (
         <>
-          <Text style={styles.permissionTitle}>Permite usar la cámara</Text>
+          <Text style={styles.permissionTitle}>{t("permission.title")}</Text>
           <Text style={styles.permissionDescription}>
-            Necesitamos acceso a la cámara para escanear códigos de tus plantas.
+            {t("permission.description")}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -40,7 +42,7 @@ function PermissionMessage({ loading, onRequest }) {
             className="active:opacity-[0.85]"
             style={styles.permissionButton}
           >
-            <Text style={styles.permissionButtonText}>Dar permiso</Text>
+            <Text style={styles.permissionButtonText}>{t("permission.button")}</Text>
           </Pressable>
         </>
       )}
@@ -85,42 +87,92 @@ function extractClaimToken(value) {
 }
 
 export default function ScannerScreen() {
+  const { t } = useTranslation("escaner");
   const router = useRouter();
   const volverAlInventario = () => router.navigate("/inventario");
-  const { actualizarRecuerdo } = useAppData();
-  const { claimKeepsake } = useKeepsakeApi();
+  const { actualizarRecuerdo, flores } = useAppData();
+  const { claimKeepsake, listFlowers } = useKeepsakeApi();
   const [permission, requestPermission] = useCameraPermissions();
   const [barcode, setBarcode] = useState(null);
   const [claimState, setClaimState] = useState(null);
   const [claimedKeepsake, setClaimedKeepsake] = useState(null);
+  const [animationFlower, setAnimationFlower] = useState(null);
+  const [animationWarning, setAnimationWarning] = useState("");
   const [claimError, setClaimError] = useState("");
+  const claimInProgress = useRef(false);
 
   const resetScanner = () => {
+    claimInProgress.current = false;
     setBarcode(null);
     setClaimState(null);
     setClaimedKeepsake(null);
+    setAnimationFlower(null);
+    setAnimationWarning("");
     setClaimError("");
   };
 
   const handleBarcodeScanned = async (result) => {
+    if (claimInProgress.current) return;
+    claimInProgress.current = true;
     setBarcode(result);
     setClaimState("loading");
 
     try {
       const token = extractClaimToken(result.data);
       if (!token) {
-        throw new Error("El código QR no contiene un token válido.");
+        throw new Error(t("validation.invalidQrToken"));
       }
 
       const keepsake = await claimKeepsake(token);
       actualizarRecuerdo(keepsake);
       setClaimedKeepsake(keepsake);
-      setClaimState("success");
+
+      const populatedFlower =
+        keepsake.flowerId && typeof keepsake.flowerId === "object"
+          ? keepsake.flowerId
+          : null;
+      const flowerId = populatedFlower
+        ? populatedFlower._id ?? populatedFlower.id
+        : keepsake.flowerId;
+      let flower =
+        (flowerId == null
+          ? null
+          : flores.find(
+              (item) => String(item._id ?? item.id) === String(flowerId),
+            )) ?? populatedFlower;
+      let warning = "";
+
+      if (!flower && flowerId != null) {
+        try {
+          const catalog = await listFlowers();
+          flower = catalog.find(
+            (item) => String(item._id ?? item.id) === String(flowerId),
+          );
+        } catch (error) {
+          warning =
+            error instanceof Error
+              ? error.message
+              : t("scanner.animation.flowerUnavailable");
+        }
+      }
+
+      const spriteUrl = flower?.spriteUrl ?? flower?.growthSpriteUrl;
+      if (spriteUrl) {
+        setAnimationFlower({
+          source: { uri: spriteUrl, width: 1024, height: 512 },
+        });
+      } else {
+        setAnimationFlower(null);
+        warning ||= t("scanner.animation.flowerUnavailable");
+      }
+
+      setAnimationWarning(warning);
+      setClaimState("animation");
     } catch (error) {
       setClaimError(
         error instanceof Error
           ? error.message
-          : "No se pudo reclamar el recuerdo. Inténtalo nuevamente.",
+          : t("validation.claimFallbackError"),
       );
       setClaimState("error");
     }
@@ -132,16 +184,36 @@ export default function ScannerScreen() {
         <StatusBar style="light" />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Volver al inventario"
+          accessibilityLabel={t("navigation.backAccessibilityLabel")}
           onPress={volverAlInventario}
           className="active:opacity-[0.85]"
           style={[styles.backButton, styles.permissionBackButton]}
         >
-          <Text style={styles.backButtonText}>‹ Volver al inventario</Text>
+          <Text style={styles.backButtonText}>{t("navigation.backLabel")}</Text>
         </Pressable>
         <PermissionMessage
           loading={!permission}
           onRequest={requestPermission}
+          t={t}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (claimState === "animation") {
+    return (
+      <SafeAreaView
+        style={[styles.screen, styles.animationScreen]}
+        edges={["top"]}
+      >
+        <StatusBar style="dark" />
+        <JarronRecibimiento
+          flor={animationFlower}
+          tituloFlor={claimedKeepsake?.titleSnapshot}
+          avisoFlor={animationWarning}
+          t={t}
+          onVerInventario={volverAlInventario}
+          onEscanearOtro={resetScanner}
         />
       </SafeAreaView>
     );
@@ -163,17 +235,17 @@ export default function ScannerScreen() {
         <View style={styles.topContent}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Volver al inventario"
+            accessibilityLabel={t("navigation.backAccessibilityLabel")}
             onPress={volverAlInventario}
             className="active:opacity-[0.85]"
             style={styles.backButton}
           >
-            <Text style={styles.backButtonText}>‹ Volver al inventario</Text>
+            <Text style={styles.backButtonText}>{t("navigation.backLabel")}</Text>
           </Pressable>
           <View style={styles.heading}>
-            <Text style={styles.title}>Escanea una planta</Text>
+            <Text style={styles.title}>{t("scanner.title")}</Text>
             <Text style={styles.subtitle}>
-              Encuadra su código QR o de barras
+              {t("scanner.subtitle")}
             </Text>
           </View>
         </View>
@@ -186,34 +258,11 @@ export default function ScannerScreen() {
           {claimState === "loading" ? (
             <>
               <ActivityIndicator size="large" color={COLORES.dorado} />
-              <Text style={styles.hint}>Reclamando tu recuerdo...</Text>
-            </>
-          ) : claimState === "success" ? (
-            <>
-              <Text style={styles.resultTitle}>¡Recuerdo agregado!</Text>
-              <Text style={styles.resultValue}>
-                {claimedKeepsake?.titleSnapshot ?? "Ya está en tu inventario"}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.navigate("/inventario")}
-                className="active:opacity-[0.85]"
-                style={styles.rescanButton}
-              >
-                <Text style={styles.rescanButtonText}>Ver inventario</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={resetScanner}
-                className="active:opacity-[0.85]"
-                style={styles.secondaryButton}
-              >
-                <Text style={styles.rescanButtonText}>Escanear otro</Text>
-              </Pressable>
+              <Text style={styles.hint}>{t("scanner.claiming")}</Text>
             </>
           ) : claimState === "error" ? (
             <>
-              <Text style={styles.resultTitle}>No se pudo reclamar</Text>
+              <Text style={styles.resultTitle}>{t("scanner.errorTitle")}</Text>
               <Text style={styles.resultValue}>{claimError}</Text>
               <Pressable
                 accessibilityRole="button"
@@ -221,12 +270,12 @@ export default function ScannerScreen() {
                 className="active:opacity-[0.85]"
                 style={styles.rescanButton}
               >
-                <Text style={styles.rescanButtonText}>Intentar de nuevo</Text>
+                <Text style={styles.rescanButtonText}>{t("scanner.tryAgain")}</Text>
               </Pressable>
             </>
           ) : barcode ? (
             <>
-              <Text style={styles.resultTitle}>Código detectado</Text>
+              <Text style={styles.resultTitle}>{t("scanner.detectedTitle")}</Text>
               <Text style={styles.resultValue} numberOfLines={2}>
                 {barcode.data}
               </Text>
@@ -236,12 +285,12 @@ export default function ScannerScreen() {
                 className="active:opacity-[0.85]"
                 style={styles.rescanButton}
               >
-                <Text style={styles.rescanButtonText}>Escanear otro</Text>
+                <Text style={styles.rescanButtonText}>{t("scanner.scanAnother")}</Text>
               </Pressable>
             </>
           ) : (
             <Text style={styles.hint}>
-              Mantén el código dentro del marco para escanearlo
+              {t("scanner.scanHint")}
             </Text>
           )}
         </View>
@@ -309,6 +358,9 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: "hidden",
     backgroundColor: COLORES.fondo,
+  },
+  animationScreen: {
+    backgroundColor: "#F4EAD8",
   },
   overlay: {
     ...StyleSheet.absoluteFill,
@@ -421,10 +473,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 9,
   },
-  secondaryButton: {
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-  },
+
   rescanButtonText: {
     color: COLORES.blanco,
     fontSize: 14,

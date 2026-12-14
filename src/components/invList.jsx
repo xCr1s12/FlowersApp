@@ -11,6 +11,7 @@ import Skeleton from 'react-native-reanimated-skeleton'
 
 import Card from './InvCard'
 import { Colores, EstilosTexto } from '../constants/tema'
+import { useTranslation } from 'react-i18next'
 
 const COLUMN_GAP = 8
 const CARD_HEIGHT_EXTRA = 15
@@ -69,6 +70,7 @@ export default function InvList({
   ready = true,
   error = null,
 }) {
+  const { t } = useTranslation("common")
 
   const { width } = useWindowDimensions()
   const listaVacia = !loading && (!data || data.length === 0)
@@ -152,15 +154,15 @@ export default function InvList({
           {error ? (
             <View style={styles.emptyState}>
               <Text style={styles.emptyTitle}>
-                No se pudo cargar el inventario
+                {t("inventory.loadError")}
               </Text>
               <Text style={styles.errorDescription}>{error}</Text>
             </View>
           ) : (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyTitle}>Inventario Vacío</Text>
+              <Text style={styles.emptyTitle}>{t("inventory.emptyTitle")}</Text>
               <Text style={styles.emptyDescription}>
-                Cuando hayan recuerdos en el inventario aparecerán acá
+                {t("inventory.emptyDescription")}
               </Text>
             </View>
           )}

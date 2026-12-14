@@ -11,6 +11,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import Svg, { Path } from "react-native-svg";
 
 import MessageCard from "../../components/MessageCard";
@@ -28,17 +29,19 @@ import useSessionUser from "../../hooks/useSessionUser";
 
 const avatars = [Avatar1, Avatar2, Avatar3, Avatar5];
 
-function formatTime(value) {
+function formatTime(value, i18n) {
   if (!value) return "";
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "";
-  return date.toLocaleTimeString("es-CL", {
+  const locale = i18n.language === "it" ? "it-IT" : i18n.language === "en" ? "en-US" : "es-CL";
+  return date.toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
   });
 }
 
 export default function MessagesScreen() {
+  const { t, i18n } = useTranslation("comunidad");
   const router = useRouter();
   const [search, setSearch] = useState("");
   const { user } = useSessionUser();
@@ -101,21 +104,21 @@ export default function MessagesScreen() {
           const friend = friendById.get(participantId);
           const avatarId = friend?.avatarId ?? 1;
           const lastMessage = conversation.lastMessage;
-          const preview = `${String(lastMessage.senderId) === userId ? "Tú: " : ""}${lastMessage.text}`;
+          const preview = `${String(lastMessage.senderId) === userId ? t("messages.previewCurrentUserPrefix") : ""}${lastMessage.text}`;
           return {
             id: String(conversation._id ?? conversation.id),
             conversationId: String(conversation._id ?? conversation.id),
             participantId,
-            name: friend?.username?.toUpperCase() ?? "CONVERSACIÓN",
+            name: friend?.username?.toUpperCase() ?? t("messages.fallbackConversationName"),
             preview,
-            time: formatTime(lastMessage.sentAt ?? conversation.updatedAt),
+            time: formatTime(lastMessage.sentAt ?? conversation.updatedAt, i18n),
             Avatar: avatars[avatarId - 1] ?? Avatar1,
             avatarId,
             unreadCount: conversation.unreadCount,
             createdAt: lastMessage.sentAt ?? conversation.createdAt ?? "",
           };
         }),
-    [conversations, friendById, userId],
+    [conversations, friendById, userId, i18n, t],
   );
   const friendCards = useMemo(() => {
     const activeParticipantIds = new Set(
@@ -127,12 +130,12 @@ export default function MessagesScreen() {
         id: String(friend.userId),
         participantId: String(friend.userId),
         name: friend.username?.toUpperCase() ?? "",
-        preview: "Iniciar conversación",
+        preview: t("messages.startConversation"),
         time: "",
         Avatar: avatars[(friend.avatarId ?? 1) - 1] ?? Avatar1,
         avatarId: friend.avatarId ?? 1,
       }));
-  }, [conversationCards, friends]);
+  }, [conversationCards, friends, t]);
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return conversationCards.filter(
@@ -163,7 +166,7 @@ export default function MessagesScreen() {
       const conversation = await createConversation(contacto.participantId);
       const conversationId = conversation._id ?? conversation.id;
       if (typeof conversationId !== "string") {
-        throw new Error("La API no devolvió el identificador de la conversación.");
+        throw new Error(t("messages.missingConversationIdError"));
       }
       router.push({
         pathname: "/comunidad/[id]",
@@ -176,10 +179,10 @@ export default function MessagesScreen() {
       });
     } catch (openError) {
       Alert.alert(
-        "No se pudo abrir la conversación",
+        t("messages.openConversationErrorTitle"),
         openError instanceof Error
           ? openError.message
-          : "Inténtalo nuevamente.",
+          : t("chatSettings.retryMessage"),
       );
     }
   };
@@ -195,13 +198,13 @@ export default function MessagesScreen() {
           showsVerticalScrollIndicator={false}
         >
           <BackButton
-            accessibilityLabel="Volver a Comunidad"
-            label="VOLVER A COMUNIDAD"
+            accessibilityLabel={t("notifications.backAccessibility")}
+            label={t("notifications.backLabel")}
             onPress={() => router.replace("/(tabs)/comunidad")}
           />
 
           <View style={styles.pageHeader}>
-            <Text style={styles.heading}>MENSAJES</Text>
+            <Text style={styles.heading}>{t("messages.pageTitle")}</Text>
             <DivisorDecorativo
               width={256}
               height={15}
@@ -225,11 +228,11 @@ export default function MessagesScreen() {
               />
             </Svg>
             <TextInput
-              accessibilityLabel="Buscar mensajes"
+              accessibilityLabel={t("messages.searchAccessibility")}
               autoCapitalize="none"
               autoCorrect={false}
               onChangeText={setSearch}
-              placeholder="Buscar mensajes..."
+              placeholder={t("messages.searchPlaceholder")}
               placeholderTextColor={Colores.placeholder}
               returnKeyType="search"
               style={styles.searchInput}
@@ -237,7 +240,7 @@ export default function MessagesScreen() {
             />
             {search.length > 0 ? (
               <Pressable
-                accessibilityLabel="Limpiar búsqueda"
+                accessibilityLabel={t("messages.clearSearchAccessibility")}
                 accessibilityRole="button"
                 onPress={() => setSearch("")}
                 style={styles.clearButton}
@@ -248,7 +251,7 @@ export default function MessagesScreen() {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>CONVERSACIONES</Text>
+            <Text style={styles.sectionTitle}>{t("messages.conversationsHeading")}</Text>
             {filteredConversations.map((conversation) => (
               <MessageCard
                 key={conversation.id}
@@ -259,7 +262,7 @@ export default function MessagesScreen() {
           </View>
 
           {loading ? (
-            <Text style={styles.emptyState}>Cargando conversaciones...</Text>
+            <Text style={styles.emptyState}>{t("messages.loadingConversations")}</Text>
           ) : null}
           {error ? (
             <Text accessibilityLiveRegion="polite" style={styles.emptyState}>
@@ -270,8 +273,8 @@ export default function MessagesScreen() {
             <View style={styles.section}>
               <Text style={styles.emptyState}>
                 {search
-                  ? "No se encontraron conversaciones."
-                  : "Aún no tienes conversaciones."}
+                  ? t("messages.noSearchResults")
+                   : t("messages.emptyConversations")}
               </Text>
             </View>
           ) : null}
@@ -283,13 +286,13 @@ export default function MessagesScreen() {
               style={styles.loadMoreButton}
             >
               <Text style={styles.loadMoreText}>
-                {loadingMore ? "Cargando..." : "Cargar más conversaciones"}
+                {loadingMore ? t("messages.loadingMore") : t("messages.loadMore")}
               </Text>
             </Pressable>
           ) : null}
           {filteredFriends.length > 0 ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>INICIAR CONVERSACIÓN</Text>
+              <Text style={styles.sectionTitle}>{t("messages.startConversationHeading")}</Text>
               {filteredFriends.map((contacto) => (
                 <MessageCard
                   key={contacto.id}
@@ -300,7 +303,7 @@ export default function MessagesScreen() {
             </View>
           ) : null}
           {friendsLoading ? (
-            <Text style={styles.emptyState}>Cargando amigos...</Text>
+            <Text style={styles.emptyState}>{t("messages.loadingFriends")}</Text>
           ) : null}
           {friendsError ? (
             <Text accessibilityLiveRegion="polite" style={styles.emptyState}>

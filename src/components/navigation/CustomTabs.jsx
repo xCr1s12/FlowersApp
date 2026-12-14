@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EstilosTexto } from "../../constants/tema";
+import { useTranslation } from "react-i18next";
 
 import HomeIcon from "../../assets/iconos-svg/navegacion/hogar.svg";
 import UserIcon from "../../assets/iconos-svg/navegacion/perfil.svg";
@@ -28,15 +29,15 @@ const iconos = {
   perfil: UserIcon,
 };
 
-const etiquetas = {
-  inventario: "Colección",
-  jardin: "Jardín",
-  index: "Hogar",
-  comunidad: "Comunidad",
-  perfil: "Perfil",
-};
-
 function PixelTabBar({ state, descriptors, navigation }) {
+  const { t } = useTranslation("common");
+  const etiquetas = {
+    inventario: t("navigation.collection"),
+    jardin: t("navigation.garden"),
+    index: t("navigation.home"),
+    comunidad: t("navigation.community"),
+    perfil: t("navigation.profile"),
+  };
   const insets = useSafeAreaInsets();
   const activeRoute = state.routes[state.index];
   const focusedRouteKey = activeRoute?.key;
@@ -91,6 +92,8 @@ function PixelTabBar({ state, descriptors, navigation }) {
 }
 
 export default function CustomTabsLayout() {
+  const { t } = useTranslation("common");
+
   return (
     <Tabs
       tabBar={(props) => <PixelTabBar {...props} />}
@@ -100,11 +103,11 @@ export default function CustomTabsLayout() {
         freezeOnBlur: true,
       }}
     >
-      <Tabs.Screen name="inventario" options={{ title: "Inventario" }} />
-      <Tabs.Screen name="jardin" options={{ title: "Jardín" }} />
-      <Tabs.Screen name="index" options={{ title: "Hogar" }} />
-      <Tabs.Screen name="comunidad" options={{ title: "Comunidad" }} />
-      <Tabs.Screen name="perfil" options={{ title: "Perfil" }} />
+      <Tabs.Screen name="inventario" options={{ title: t("navigation.inventory") }} />
+      <Tabs.Screen name="jardin" options={{ title: t("navigation.garden") }} />
+      <Tabs.Screen name="index" options={{ title: t("navigation.home") }} />
+      <Tabs.Screen name="comunidad" options={{ title: t("navigation.community") }} />
+      <Tabs.Screen name="perfil" options={{ title: t("navigation.profile") }} />
     </Tabs>
   );
 }

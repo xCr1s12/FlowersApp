@@ -5,6 +5,7 @@ import Svg, { Path } from "react-native-svg";
 import Corazon from "../assets/iconos-svg/decorativos/Corazon.svg";
 import IconoCheck from "../assets/iconos-svg/formularios/check.svg";
 import { Colores, EstilosTexto } from "../constants/tema";
+import { useTranslation } from "react-i18next";
 
 export function SystemNotificationIcon({ size = 27 }) {
   return (
@@ -38,11 +39,11 @@ function NotificationTime({ time, hasLike }) {
   );
 }
 
-function FriendshipActions({ notification, onAccept, onReject }) {
+function FriendshipActions({ notification, onAccept, onReject, t }) {
   return (
     <View style={styles.actions}>
       <Pressable
-        accessibilityLabel={`Rechazar solicitud de ${notification.name}`}
+        accessibilityLabel={t("accessibility.rejectFriendRequest", { name: notification.name })}
         accessibilityRole="button"
         onPress={() => onReject?.(notification)}
         style={styles.actionButton}
@@ -56,16 +57,16 @@ function FriendshipActions({ notification, onAccept, onReject }) {
             strokeWidth={1.8}
           />
         </Svg>
-        <Text style={styles.rejectText}>RECHAZAR</Text>
+        <Text style={styles.rejectText}>{t("notifications.reject")}</Text>
       </Pressable>
       <Pressable
-        accessibilityLabel={`Aceptar solicitud de ${notification.name}`}
+        accessibilityLabel={t("accessibility.acceptFriendRequest", { name: notification.name })}
         accessibilityRole="button"
         onPress={() => onAccept?.(notification)}
         style={[styles.actionButton, styles.acceptButton]}
       >
         <IconoCheck width={13} height={13} />
-        <Text style={styles.acceptText}>ACEPTAR</Text>
+        <Text style={styles.acceptText}>{t("notifications.accept")}</Text>
       </Pressable>
     </View>
   );
@@ -78,6 +79,8 @@ function NotificationContent({
   onAccept,
   onReject,
   onMarkViewed,
+  onRemoveViewed,
+  t,
 }) {
   const Avatar = notification.Avatar;
   const isSystemEvent = variant === "system" && !Avatar;
@@ -90,7 +93,7 @@ function NotificationContent({
       <View style={styles.notificationRow}>
         {isSystemEvent ? (
           <Pressable
-            accessibilityLabel={`Abrir notificación: ${notification.description}`}
+            accessibilityLabel={t("accessibility.openNotification", { description: notification.description })}
             accessibilityRole="button"
             className="active:opacity-[0.85]"
             onPress={() => onPress?.(notification)}
@@ -124,12 +127,30 @@ function NotificationContent({
         )}
         {notification.isNew ? (
           <Pressable
-            accessibilityLabel={`Marcar la notificación de ${notification.name} como vista`}
+            accessibilityLabel={t("accessibility.markNotificationViewed", { name: notification.name })}
             accessibilityRole="button"
             onPress={() => onMarkViewed?.(notification)}
             style={styles.viewedButton}
           >
             <IconoCheck width={14} height={14} />
+          </Pressable>
+        ) : onRemoveViewed ? (
+          <Pressable
+            accessibilityLabel={t("accessibility.removeNotificationViewed", { name: notification.name })}
+            accessibilityRole="button"
+            className="active:opacity-[0.85]"
+            onPress={() => onRemoveViewed(notification)}
+            style={styles.removeViewedButton}
+          >
+            <Svg width={14} height={14} viewBox="0 0 14 14">
+              <Path
+                d="m3 3 8 8m0-8-8 8"
+                fill="none"
+                stroke={Colores.marronOscuro}
+                strokeLinecap="square"
+                strokeWidth={1.8}
+              />
+            </Svg>
           </Pressable>
         ) : null}
       </View>
@@ -138,6 +159,7 @@ function NotificationContent({
           notification={notification}
           onAccept={onAccept}
           onReject={onReject}
+        t={t}
         />
       ) : null}
     </>
@@ -151,7 +173,9 @@ export default function NotificationCard({
   onAccept,
   onReject,
   onMarkViewed,
+  onRemoveViewed,
 }) {
+  const { t } = useTranslation("common");
   const isFriendship = variant === "friendship";
   const isEvent = variant === "system" && !notification.Avatar;
   const cardStyle = [
@@ -171,7 +195,9 @@ export default function NotificationCard({
         onPress={onPress}
         onAccept={onAccept}
         onReject={onReject}
+        t={t}
         onMarkViewed={onMarkViewed}
+        onRemoveViewed={onRemoveViewed}
       />
     </View>
   );
@@ -312,6 +338,17 @@ const styles = StyleSheet.create({
     marginLeft: 7,
     borderWidth: 1,
     borderColor: Colores.verdeOscuro,
+    borderRadius: 4,
+    backgroundColor: Colores.crema,
+  },
+  removeViewedButton: {
+    width: 26,
+    height: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 7,
+    borderWidth: 1,
+    borderColor: Colores.aviso,
     borderRadius: 4,
     backgroundColor: Colores.crema,
   },

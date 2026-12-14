@@ -14,6 +14,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import StatusBarBackground from "../../components/StatusBarBackground";
 import Check from "../../assets/iconos-svg/formularios/check.svg";
@@ -72,6 +73,7 @@ function crearSugerenciasUsuario(nombre) {
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const { t } = useTranslation("sesion");
   const { register } = useAuthApi();
   const [nombreUsuario, setNombreUsuario] = useState("");
   const [correo, setCorreo] = useState("");
@@ -121,10 +123,10 @@ export default function RegisterScreen() {
       } catch (error) {
         setTransientAuthSession(session);
         Alert.alert(
-          "Cuenta creada",
-          `No se pudo guardar la sesión en este dispositivo. Inicia sesión manualmente la próxima vez. ${
-            error instanceof Error ? error.message : ""
-          }`,
+          t("register.account_created_title"),
+          t("register.account_created_session_error", {
+            error: error instanceof Error ? error.message : "",
+          }),
         );
       }
 
@@ -137,8 +139,10 @@ export default function RegisterScreen() {
         setNombreUsuarioOcupado(true);
       }
       Alert.alert(
-        "No se pudo crear la cuenta",
-        error instanceof Error ? error.message : "Inténtalo nuevamente.",
+        t("register.create_account_error_title"),
+        error instanceof Error
+          ? error.message
+          : t("register.create_account_error_fallback"),
       );
     } finally {
       setCreandoCuenta(false);
@@ -163,18 +167,20 @@ export default function RegisterScreen() {
               keyboardShouldPersistTaps="handled"
             >
           <BackButton
-            accessibilityLabel="Volver al inicio de sesión"
-            label="VOLVER AL LOGIN"
+            accessibilityLabel={t("register.accessibility_back")}
+            label={t("register.back")}
             onPress={() => router.back()}
           />
           <View className="w-full h-auto items-center pt-2">
-            <Text className="mb-2" style={styles.title}>Crear Cuenta</Text>
+            <Text className="mb-2" style={styles.title}>
+              {t("register.title")}
+            </Text>
             <DivisorDecorativo  width={170} height={10} />
           </View>
 
           <View style={styles.form}>
             <View style={styles.campo}>
-              <Text style={styles.etiqueta}>NOMBRE DE USUARIO</Text>
+              <Text style={styles.etiqueta}>{t("register.username")}</Text>
               <View
                 style={[
                   styles.recuadro,
@@ -185,7 +191,7 @@ export default function RegisterScreen() {
                 ]}
               >
                 <TextInput
-                  accessibilityLabel="Nombre de usuario"
+                  accessibilityLabel={t("register.username_accessibility")}
                   style={styles.input}
                   value={nombreUsuario}
                   onChangeText={(value) => {
@@ -196,7 +202,7 @@ export default function RegisterScreen() {
                   autoCorrect={false}
                   autoComplete="username"
                   maxLength={16}
-                  placeholder="tu_usuario"
+                  placeholder={t("register.username_placeholder")}
                   placeholderTextColor={Colores.placeholder}
                   returnKeyType="next"
                 />
@@ -219,22 +225,29 @@ export default function RegisterScreen() {
                     ]}
                   >
                     {formatoUsuarioValido
-                      ? "FORMATO VÁLIDO"
-                      : "Usa de 3 a 16 letras, números, puntos, guiones o guiones bajos."}
+                      ? t("register.valid_format")
+                      : t("register.username_validation")}
                   </Text>
                 </View>
               ) : null}
               {sugerenciasUsuario.length > 0 ? (
                 <View
-                  accessibilityLabel="Nombres de usuario sugeridos"
+                  accessibilityLabel={t(
+                    "register.username_suggestions_accessibility",
+                  )}
                   style={styles.sugerenciasUsuario}
                 >
-                  <Text style={styles.etiquetaSugerencias}>PRUEBA CON</Text>
+                  <Text style={styles.etiquetaSugerencias}>
+                    {t("register.try_with")}
+                  </Text>
                   {sugerenciasUsuario.map((sugerencia) => (
                     <Pressable
                       key={sugerencia}
                       accessibilityRole="button"
-                      accessibilityLabel={`Usar nombre sugerido ${sugerencia}`}
+                      accessibilityLabel={t(
+                        "register.use_suggested_username",
+                        { name: sugerencia },
+                      )}
                       onPress={() => {
                         setNombreUsuario(sugerencia);
                         setNombreUsuarioOcupado(false);
@@ -250,7 +263,7 @@ export default function RegisterScreen() {
             </View>
 
             <View style={styles.campo}>
-              <Text style={styles.etiqueta}>CORREO ELECTRÓNICO</Text>
+              <Text style={styles.etiqueta}>{t("register.email")}</Text>
               <View
                 style={[
                   styles.recuadro,
@@ -261,7 +274,7 @@ export default function RegisterScreen() {
                 ]}
               >
                 <TextInput
-                  accessibilityLabel="Correo electrónico"
+                  accessibilityLabel={t("register.email_accessibility")}
                   style={styles.input}
                   value={correo}
                   onChangeText={setCorreo}
@@ -269,7 +282,7 @@ export default function RegisterScreen() {
                   autoCorrect={false}
                   autoComplete="email"
                   keyboardType="email-address"
-                  placeholder="tu@correo.com"
+                  placeholder={t("register.email_placeholder")}
                   placeholderTextColor={Colores.placeholder}
                   returnKeyType="next"
                 />
@@ -292,18 +305,18 @@ export default function RegisterScreen() {
                     ]}
                   >
                     {!formatoCorreoValido
-                      ? "FORMATO DE CORREO NO VÁLIDO"
-                      : "FORMATO VÁLIDO"}
+                      ? t("register.invalid_email_format")
+                      : t("register.valid_format")}
                   </Text>
                 </View>
               ) : null}
             </View>
 
             <View style={styles.campo}>
-              <Text style={styles.etiqueta}>CONTRASEÑA</Text>
+              <Text style={styles.etiqueta}>{t("register.password")}</Text>
               <View style={[styles.recuadro, styles.recuadroContrasena]}>
                 <TextInput
-                  accessibilityLabel="Contraseña"
+                  accessibilityLabel={t("register.password_accessibility")}
                   style={styles.input}
                   value={contrasena}
                   onChangeText={setContrasena}
@@ -318,8 +331,8 @@ export default function RegisterScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={
                     mostrarContrasena
-                      ? "Ocultar contraseña"
-                      : "Mostrar contraseña"
+                      ? t("register.hide_password")
+                      : t("register.show_password")
                   }
                   accessibilityState={{ selected: mostrarContrasena }}
                   onPress={() => setMostrarContrasena((visible) => !visible)}
@@ -337,7 +350,9 @@ export default function RegisterScreen() {
               <PasswordStrength password={contrasena} />
             </View>
             <View style={styles.campo}>
-              <Text style={styles.etiqueta}>REPETIR CONTRASEÑA</Text>
+              <Text style={styles.etiqueta}>
+                {t("register.repeat_password")}
+              </Text>
               <View
                 style={[
                   styles.recuadro,
@@ -349,7 +364,9 @@ export default function RegisterScreen() {
                 ]}
               >
                 <TextInput
-                  accessibilityLabel="Repetir contraseña"
+                  accessibilityLabel={t(
+                    "register.repeat_password_accessibility",
+                  )}
                   style={styles.input}
                   value={confirmarContrasena}
                   onChangeText={setConfirmarContrasena}
@@ -363,8 +380,8 @@ export default function RegisterScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={
                     mostrarConfirmarContrasena
-                      ? "Ocultar contraseña repetida"
-                      : "Mostrar contraseña repetida"
+                      ? t("register.hide_repeated_password")
+                      : t("register.show_repeated_password")
                   }
                   accessibilityState={{
                     selected: mostrarConfirmarContrasena,
@@ -397,8 +414,8 @@ export default function RegisterScreen() {
                     ]}
                   >
                     {contrasenasCoinciden
-                      ? "LAS CONTRASEÑAS COINCIDEN"
-                      : "LAS CONTRASEÑAS NO COINCIDEN"}
+                      ? t("register.passwords_match")
+                      : t("register.passwords_mismatch")}
                   </Text>
                 </View>
               ) : null}
@@ -408,7 +425,7 @@ export default function RegisterScreen() {
           <View style={styles.pieFormulario}>
             <Pressable
               accessibilityRole="checkbox"
-              accessibilityLabel="Aceptar términos de uso y política de privacidad"
+              accessibilityLabel={t("register.accept_terms_accessibility")}
               accessibilityState={{ checked: aceptaTerminos }}
               onPress={() => setAceptaTerminos((acepta) => !acepta)}
               className="active:opacity-[0.85]"
@@ -423,20 +440,24 @@ export default function RegisterScreen() {
                 {aceptaTerminos ? <CheckBlanco width={11} height={8} /> : null}
               </View>
               <Text style={styles.textoTerminos}>
-                Acepto los{" "}
+                {t("register.accept_terms")}{" "}
                 <Text
                   className="underline text-black active:opacity-[0.85]"
                   onPress={() =>
                     Linking.openURL("https://flowersapp-terminos.vercel.app/")
                   }
                 >
-                  Términos y la política de privacidad
+                  {t("register.terms_and_privacy")}
                 </Text>
               </Text>
             </Pressable>
 
             <Button
-              label={creandoCuenta ? "CREANDO CUENTA..." : "CREAR CUENTA"}
+              label={
+                creandoCuenta
+                  ? t("register.creating_account")
+                  : t("register.create_account")
+              }
               disabled={!puedeCrearCuenta || creandoCuenta}
               backgroundColor={Colores.verde}
               disabledBackgroundColor={Colores.verdeDeshabilitado}
@@ -446,14 +467,16 @@ export default function RegisterScreen() {
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Entrar a una cuenta existente"
+              accessibilityLabel={t("register.enter_accessibility")}
               onPress={() => router.replace("/login")}
               className="active:opacity-[0.85]"
               style={styles.iniciarSesion}
             >
-              <Text style={styles.textoIniciarSesion}>¿YA TIENES CUENTA? </Text>
+              <Text style={styles.textoIniciarSesion}>
+                {t("register.has_account")}{" "}
+              </Text>
               <Text style={[styles.textoIniciarSesion, styles.enlaceTerminos]}>
-                ENTRAR
+                {t("register.enter")}
               </Text>
             </Pressable>
           </View>

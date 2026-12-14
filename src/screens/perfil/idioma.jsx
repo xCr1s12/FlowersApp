@@ -16,8 +16,9 @@ import StatusBarBackground from "../../components/StatusBarBackground";
 import FondoDestellos from "../../components/FondoDestellos";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { Colores, EstilosTexto } from "../../constants/tema";
-import { idiomas, useIdioma } from "../../context/IdiomaContext";
+import { idiomas, useContextIdioma } from "../../context/IdiomaContext";
 import useAuthApi from "../../hooks/useAuthApi";
+import { useTranslation } from "react-i18next";
 
 function Bandera({ codigo }) {
   return (
@@ -48,7 +49,7 @@ function Bandera({ codigo }) {
   );
 }
 
-function OpcionIdioma({ idioma, seleccionado, idiomaActual, onPress, disabled }) {
+function OpcionIdioma({ idioma, seleccionado, idiomaActual, onPress, disabled, t }) {
   const marcado = seleccionado === idioma.codigo;
 
   return (
@@ -62,11 +63,15 @@ function OpcionIdioma({ idioma, seleccionado, idiomaActual, onPress, disabled })
     >
       <Bandera codigo={idioma.codigo} />
       <View style={styles.detallesIdioma}>
-        <Text style={styles.nombreIdioma}>{idioma.titulo}</Text>
+        <Text style={styles.nombreIdioma}>
+          {t(`idioma.options.${idioma.codigo}.title`)}
+        </Text>
         <Text style={styles.descripcionIdioma}>
           {idiomaActual
-            ? `Idioma actual · ${idioma.codigo.toUpperCase()}`
-            : idioma.descripcion}
+            ? t("idioma.current_language", {
+                code: idioma.codigo.toUpperCase(),
+              })
+            : t(`idioma.options.${idioma.codigo}.description`)}
         </Text>
       </View>
       <View style={[styles.checkbox, marcado && styles.checkboxMarcado]}>
@@ -77,9 +82,10 @@ function OpcionIdioma({ idioma, seleccionado, idiomaActual, onPress, disabled })
 }
 
 export default function IdiomaScreen() {
+  const { t } = useTranslation("perfil");
   const router = useRouter();
   const { updatePreferences } = useAuthApi();
-  const { idioma, setIdioma } = useIdioma();
+  const { idioma, setIdioma } = useContextIdioma();
   const idiomaActual = useRef(idioma.codigo);
   const [idiomaSeleccionado, setIdiomaSeleccionado] = useState(idioma.codigo);
   const [guardandoIdioma, setGuardandoIdioma] = useState(false);
@@ -100,14 +106,16 @@ export default function IdiomaScreen() {
       await updatePreferences({
         language: idiomaElegido.codigo,
       });
-      setIdioma(idiomaElegido);
+      await setIdioma(idiomaElegido);
       router.back();
     } catch (error) {
       setIdiomaSeleccionado(idioma.codigo);
       setAviso({
         codigo: codigoIdioma,
         mensaje:
-          error instanceof Error ? error.message : "Inténtalo nuevamente.",
+          error instanceof Error
+            ? error.message
+            : t("idioma.default_retry_error"),
       });
     } finally {
       setGuardandoIdioma(false);
@@ -139,16 +147,16 @@ export default function IdiomaScreen() {
           showsVerticalScrollIndicator={false}
         >
           <BackButton
-            accessibilityLabel="Volver a ajustes"
-            label="VOLVER A AJUSTES"
+            accessibilityLabel={t("idioma.back_accessibility")}
+            label={t("idioma.back")}
             onPress={() => router.back()}
           />
 
-          <Text style={styles.heading}>IDIOMA</Text>
+          <Text style={styles.heading}>{t("idioma.title")}</Text>
           <DivisorDecorativo width={238} height={14} />
 
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>ELIGE TU IDIOMA</Text>
+            <Text style={styles.sectionLabel}>{t("idioma.choose_language")}</Text>
             <View style={styles.opciones}>
               {idiomas.map((opcion) => (
                 <OpcionIdioma
@@ -157,6 +165,7 @@ export default function IdiomaScreen() {
                   idiomaActual={idioma.codigo === opcion.codigo}
                   seleccionado={idiomaSeleccionado}
                   disabled={guardandoIdioma}
+                  t={t}
                   onPress={() => setIdiomaSeleccionado(opcion.codigo)}
                 />
               ))}
@@ -164,8 +173,7 @@ export default function IdiomaScreen() {
           </View>
 
           <Text style={styles.nota}>
-            El idioma se aplica a toda la app. Puedes cambiarlo cuando quieras
-            desde Ajustes.
+            {t("idioma.description")}
           </Text>
 
           <Pressable
@@ -179,7 +187,7 @@ export default function IdiomaScreen() {
             style={[styles.boton, styles.botonAplicar]}
           >
             <Text style={styles.textoAplicar}>
-              {guardandoIdioma ? "GUARDANDO..." : "APLICAR IDIOMA"}
+              {guardandoIdioma ? t("idioma.saving") : t("idioma.apply")}
             </Text>
           </Pressable>
 
@@ -190,25 +198,25 @@ export default function IdiomaScreen() {
             className="active:opacity-[0.85]"
             style={[styles.boton, styles.botonCancelar]}
           >
-            <Text style={styles.textoCancelar}>CANCELAR</Text>
+            <Text style={styles.textoCancelar}>{t("idioma.cancel")}</Text>
           </Pressable>
         </ScrollView>
       {aviso ? (
         <View style={styles.noticeContainer}>
           <View style={styles.noticeCard}>
             <Aviso
-              titulo="No se pudo guardar el idioma"
-              cuerpo={aviso.mensaje}
+              titulo={t("idioma.save_error_title")}
+              cuerpo={aviso.mensaje ?? t("idioma.default_retry_error")}
               botones={[
                 {
                   label: guardandoIdioma
-                    ? "REINTENTANDO..."
-                    : "VOLVER A INTENTAR",
+                    ? t("idioma.retrying")
+                    : t("idioma.retry"),
                   onPress: () => void guardarIdioma(aviso.codigo),
                   disabled: guardandoIdioma,
                 },
                 {
-                  label: "CANCELAR",
+                  label: t("idioma.cancel"),
                   onPress: cancelarAviso,
                   variant: "neutral",
                   disabled: guardandoIdioma,

@@ -3,27 +3,31 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import { SystemNotificationIcon } from "../../components/NotificationCard";
 import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
 
-const defaultNotification = {
-  name: "NUEVO EVENTO",
-  description: "Festival de primavera: flores caras",
-  detail:
-    "¡El Festival de Primavera ya comenzó! Visita el jardín para descubrir las flores y actividades especiales de esta temporada.",
-  time: "1 h",
-};
+function getDefaultNotification(t) {
+  return {
+    name: t("systemNotification.defaultName"),
+    description: t("systemNotification.defaultDescription"),
+    detail: t("systemNotification.defaultDetail"),
+    time: t("systemNotification.defaultTime"),
+  };
+}
 
 function getTextParam(value, fallback) {
   return typeof value === "string" ? value : fallback;
 }
 
 export default function SystemNotificationScreen() {
+  const { t } = useTranslation("comunidad");
   const router = useRouter();
   const params = useLocalSearchParams();
+  const defaultNotification = getDefaultNotification(t);
   const notification = {
     name: getTextParam(params.name, defaultNotification.name),
     description: getTextParam(
@@ -42,14 +46,14 @@ export default function SystemNotificationScreen() {
         <View style={styles.content}>
           <View style={styles.header}>
             <Pressable
-              accessibilityLabel="Volver a notificaciones"
+              accessibilityLabel={t("systemNotification.backAccessibility")}
               accessibilityRole="button"
               onPress={() => router.back()}
               style={styles.backButton}
             >
               <Text style={styles.backArrow}>‹</Text>
             </Pressable>
-            <Text style={styles.heading}>NOTIFICACIÓN</Text>
+            <Text style={styles.heading}>{t("systemNotification.pageTitle")}</Text>
           </View>
 
           <View style={styles.divider}>
@@ -60,12 +64,12 @@ export default function SystemNotificationScreen() {
             <View style={styles.eventIcon}>
               <SystemNotificationIcon size={48} />
             </View>
-            <Text style={styles.category}>NOTIFICACIÓN DEL SISTEMA</Text>
+            <Text style={styles.category}>{t("systemNotification.category")}</Text>
             <Text style={styles.name}>{notification.name}</Text>
             <Text style={styles.description}>{notification.description}</Text>
             <View style={styles.separator} />
             <Text style={styles.detail}>{notification.detail}</Text>
-            <Text style={styles.time}>RECIBIDA · {notification.time}</Text>
+            <Text style={styles.time}>{t("systemNotification.receivedPrefix")}{notification.time}</Text>
           </View>
         </View>
       </View>

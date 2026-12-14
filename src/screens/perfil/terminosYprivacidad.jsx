@@ -9,20 +9,7 @@ import StatusBarBackground from "../../components/StatusBarBackground";
 import DivisorDecorativo from "../../assets/iconos-svg/decorativos/divisor-decorativo.svg";
 import FondoDestellos from "../../components/FondoDestellos";
 import { Colores, EstilosTexto } from "../../constants/tema";
-
-const terminos = [
-  "FlowersApp es una aplicación donde puedes coleccionar flores virtuales y compartirlas con otras personas mediante códigos digitales.",
-  "Eres responsable de tu cuenta y de mantener tus datos de acceso seguros y confidenciales.",
-  "No uses la app para fines ilegales ni dañes a otras personas con imágenes, mensajes o cuentas falsas.",
-  "Podemos actualizar estas condiciones dentro de la app.",
-];
-
-const privacidad = [
-  "Guardamos tu nombre, avatar y preferencias de uso.",
-  "Usamos la cámara solo para escanear flores; las fotos no se comparten ni guardan.",
-  "No vendemos tus datos personales.",
-  "Puedes pedir la eliminación de tu cuenta.",
-];
+import { useTranslation } from "react-i18next";
 
 function InfoCard({ title, items }) {
   return (
@@ -44,6 +31,9 @@ function InfoCard({ title, items }) {
 
 export default function TerminosYPrivacidadScreen() {
   const router = useRouter();
+  const { t } = useTranslation("perfil");
+  const terminos = t("terminosYprivacidad.terms", { returnObjects: true });
+  const privacidad = t("terminosYprivacidad.privacy", { returnObjects: true });
 
   return (
     <View style={styles.screen}>
@@ -54,17 +44,17 @@ export default function TerminosYPrivacidadScreen() {
           showsVerticalScrollIndicator={false}
         >
           <BackButton
-            accessibilityLabel="Volver a ajustes"
-            label="VOLVER A AJUSTES"
+            accessibilityLabel={t("terminosYprivacidad.back_accessibility")}
+            label={t("terminosYprivacidad.back")}
             onPress={() => router.back()}
           />
 
-          <Text style={styles.heading}>TÉRMINOS Y PRIVACIDAD</Text>
+          <Text style={styles.heading}>{t("terminosYprivacidad.title")}</Text>
           <DivisorDecorativo width={238} height={14} />
 
           <View style={styles.cards}>
-            <InfoCard title="TÉRMINOS DE USO" items={terminos} />
-            <InfoCard title="POLÍTICA DE PRIVACIDAD" items={privacidad} />
+            <InfoCard title={t("terminosYprivacidad.terms_title")} items={terminos} />
+            <InfoCard title={t("terminosYprivacidad.privacy_title")} items={privacidad} />
           </View>
         </ScrollView>
       </SafeAreaView>

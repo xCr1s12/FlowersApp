@@ -1,0 +1,89 @@
+{
+  "actions": {
+    "accept": "ACCETTA",
+    "cancel": "ANNULLA",
+    "createAccount": "CREA ACCOUNT",
+    "enter": "ACCEDI",
+    "retry": "RIPROVA",
+    "retryAgain": "RIPROVA DI NUOVO",
+    "retrySentenceCase": "Riprova",
+    "retrying": "RIPROVO..."
+  },
+  "accessibility": {
+    "backToCommunity": "Torna alla Comunità",
+    "backToInventory": "Torna all'inventario",
+    "backToProfile": "Torna al profilo",
+    "backToSettings": "Torna alle impostazioni",
+    "clearSearch": "Cancella ricerca",
+    "hidePassword": "Nascondi password",
+    "logoFlowersApp": "Logo di FlowersApp",
+    "openConversation": "Apri conversazione con {{name}}",
+    "openNotification": "Apri notifica: {{description}}",
+    "rejectFriendRequest": "Rifiuta richiesta di amicizia da {{name}}",
+    "acceptFriendRequest": "Accetta richiesta di amicizia da {{name}}",
+    "markNotificationViewed": "Segna la notifica di {{name}} come letta",
+    "removeNotificationViewed": "Rimuovi la notifica di {{name}} dalla mia vista",
+    "viewInventoryDetail": "Visualizza dettagli di {{title}}",
+    "passwordSecurity": "Sicurezza della password: {{strength}}",
+    "showPassword": "Mostra password"
+  },
+  "auth": {
+    "passwordAccessibility": "Password",
+    "passwordLabel": "PASSWORD",
+    "retryLogin": "Riprova ad accedere."
+  },
+  "errors": {
+    "deleteSavedSessionTitle": "Impossibile eliminare la sessione salvata",
+    "tryAgain": "Riprova."
+  },
+  "labels": {
+    "changePassword": "CAMBIA PASSWORD",
+    "editProfile": "MODIFICA PROFILO",
+    "friends": "AMICI",
+    "help": "AIUTO",
+    "language": "LINGUA",
+    "memories": "RICORDI",
+    "notifications": "NOTIFICHE",
+    "profile": "PROFILO",
+    "ranking": "CLASSIFICHE",
+    "settings": "IMPOSTAZIONI",
+    "termsAndPrivacy": "TERMINI E PRIVACY"
+  },
+  "navigation": {
+    "backToCommunityLabel": "TORNA ALLA COMUNITÀ",
+    "backToProfileLabel": "TORNA AL PROFILO",
+    "backToSettingsLabel": "TORNA ALLE IMPOSTAZIONI",
+    "inventory": "Inventario",
+    "collection": "Collezione",
+    "garden": "Giardino",
+    "home": "Casa",
+    "community": "Comunità",
+    "profile": "Profilo"
+  },
+  "plants": {
+    "fallbackTitle": "Fiore"
+  },
+  "inventory": {
+    "loadError": "Impossibile caricare l'inventario",
+    "emptyTitle": "Inventario vuoto",
+    "emptyDescription": "Quando ci saranno ricordi nell'inventario appariranno qui"
+  },
+  "notifications": {
+    "accept": "ACCETTA",
+    "reject": "RIFIUTA"
+  },
+  "passwordStrength": {
+    "security": "SICUREZZA",
+    "strong": "FORTE",
+    "medium": "MEDIA",
+    "weak": "DEBOLE",
+    "length": "DA 8 A 72 CARATTERI",
+    "uppercase": "UNA LETTERA MAIUSCOLA",
+    "number": "UN NUMERO",
+    "symbol": "UN SIMBOLO"
+  },
+  "status": {
+    "friendsLoading": "Caricamento amici...",
+    "saving": "SALVATAGGIO..."
+  }
+}

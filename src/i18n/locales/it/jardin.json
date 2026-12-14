@@ -1,0 +1,35 @@
+{
+  "growth": {
+    "fallbackError": "Prova a ricaricare il giardino.",
+    "errorTemplate": "Impossibile far crescere il fiore: {{message}}"
+  },
+  "planting": {
+    "missingInventoryError": "Il ricordo non è più nel tuo inventario. Ricarica e riprova.",
+    "fullAlert": {
+      "title": "Il giardino è pieno",
+      "body": "Non ci sono più spazi liberi per piantare un altro fiore."
+    },
+    "fallbackSyncError": "Prova a riaprire la scheda Giardino.",
+    "syncErrorAlertTitle": "Impossibile sincronizzare il giardino",
+    "slotAccessibilityLabel": "Pianta nello spazio {{column}}, {{row}}",
+    "dialogTitle": "PIANTA {{title}}",
+    "fallbackTitle": "FIORE",
+    "dialogBody": "Scegli uno spazio sullo scaffale.",
+    "plantRandomly": "PIANTA A CASO",
+    "cancel": "ANNULLA"
+  },
+  "plant": {
+    "accessibilityLabelTemplate": "{{title}} piantato",
+    "touchAccessibilityLabelTemplate": "Tocca {{title}} per liberare particelle",
+    "touchFallbackTitle": "fiore"
+  },
+  "errors": {
+    "loadTemplate": "Impossibile caricare il giardino: {{error}}",
+    "distributionTemplate": "Impossibile salvare la disposizione: {{error}}"
+  },
+  "empty": {
+    "title": "Il tuo giardino è vuoto",
+    "body": "Pianta fiori dal tuo inventario per vederli crescere qui.",
+    "inventoryButton": "Vai all'inventario"
+  }
+}

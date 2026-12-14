@@ -1,0 +1,17 @@
+{
+  "plant": {
+    "accessibilityLabel": "{{title}} en el hogar",
+    "vaseAccessibilityLabel": "Jarrón",
+    "fallbackTitle": "Flor"
+  },
+  "loadingError": {
+    "title": "No se pudo cargar el hogar",
+    "retry": "Reintentar"
+  },
+  "empty": {
+    "title": "Tu mesa está vacía",
+    "body": "Escanea el código de un amigo o elige una flor de tu inventario para ver recuerdos aquí.",
+    "scanButton": "Escanear una flor",
+    "inventoryButton": "Elegir del inventario"
+  }
+}

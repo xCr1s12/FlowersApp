@@ -1,0 +1,17 @@
+{
+  "plant": {
+    "accessibilityLabel": "{{title}} in casa",
+    "vaseAccessibilityLabel": "Vaso",
+    "fallbackTitle": "Fiore"
+  },
+  "loadingError": {
+    "title": "Impossibile caricare la casa",
+    "retry": "Riprova"
+  },
+  "empty": {
+    "title": "Il tuo tavolo è vuoto",
+    "body": "Scansiona il codice di un amico o scegli un fiore dal tuo inventario per vedere qui i ricordi.",
+    "scanButton": "Scansiona un fiore",
+    "inventoryButton": "Scegli dall'inventario"
+  }
+}

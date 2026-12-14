@@ -5,4 +5,8 @@ module.exports = ({ config }) => ({
     googleServicesFile:
       process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
   },
+  plugins: [
+    ...(config.plugins ?? []),
+    ["expo-localization", { supportedLocales: ["es", "en", "it"] }],
+  ],
 });

@@ -1,0 +1,81 @@
+{
+  "inventory": {
+    "title": "Keepsake Inventory",
+    "filters": {
+      "all": "All",
+      "recent": "Recent",
+      "favorites": "Favorites"
+    },
+    "openScannerAccessibilityLabel": "Open scanner",
+    "loadingError": {
+      "title": "Couldn't load inventory",
+      "retrying": "RETRYING...",
+      "retry": "RETRY",
+      "cancel": "CANCEL"
+    }
+  },
+  "cardDetail": {
+    "fallbackSender": "Someone special",
+    "fallbackMessage": "No message",
+    "date": {
+      "months": [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec"
+      ],
+      "obtained": "Received on {{month}} {{day}}, {{year}}",
+      "unavailable": "Acquisition date unavailable"
+    },
+    "back": {
+      "label": "BACK TO INVENTORY",
+      "accessibilityLabel": "Back to inventory"
+    },
+    "flip": {
+      "showFront": "Show the front of the card",
+      "showMessage": "Show the card message",
+      "accessibilityHint": "Flip the card around its horizontal axis",
+      "hint": "TAP THE CARD TO FLIP IT"
+    },
+    "messageHeading": "MESSAGE",
+    "fromLabel": "From:",
+    "locationError": {
+      "title": "Couldn't update the location"
+    },
+    "favoriteError": {
+      "title": "Couldn't update the favorite"
+    },
+    "actionFallbackError": "Please try again.",
+    "delete": {
+      "accessibilityLabel": "Delete keepsake",
+      "accessibilityHint": "Opens a confirmation before deleting this keepsake",
+      "title": "DELETE THIS KEEPSAKE?",
+      "body": "“{{title}}” and its associated data will be permanently deleted. This action can't be undone.",
+      "cancel": "CANCEL",
+      "confirm": "DELETE",
+      "deleting": "DELETING...",
+      "errorTitle": "Couldn't delete the keepsake"
+    },
+    "actions": {
+      "removeFromHome": "REMOVE FROM HOME",
+      "putInHome": "PUT AT HOME",
+      "notSuitable": "NOT SUITABLE",
+      "removeFromGarden": "REMOVE FROM GARDEN",
+      "plantInGarden": "PLANT IN GARDEN",
+      "removeFromFavorites": "REMOVE FROM FAVORITES",
+      "addToFavorites": "ADD TO FAVORITES"
+    },
+    "errorState": {
+      "title": "Couldn't load the card",
+      "body": "Go back to your inventory and select a card to view its details."
+    }
+  }
+}

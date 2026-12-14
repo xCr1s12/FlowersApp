@@ -1,0 +1,36 @@
+{
+  "permission": {
+    "title": "Permite usar la cámara",
+    "description": "Necesitamos acceso a la cámara para escanear códigos de tus plantas.",
+    "button": "Dar permiso"
+  },
+  "navigation": {
+    "backLabel": "‹ Volver al inventario",
+    "backAccessibilityLabel": "Volver al inventario"
+  },
+  "validation": {
+    "invalidQrToken": "El código QR no contiene un token válido.",
+    "claimFallbackError": "No se pudo reclamar el recuerdo. Inténtalo nuevamente."
+  },
+  "scanner": {
+    "title": "Escanea una planta",
+    "subtitle": "Encuadra su código QR o de barras",
+    "claiming": "Reclamando tu recuerdo...",
+    "successTitle": "¡Recuerdo agregado!",
+    "inventoryFallbackTitle": "Ya está en tu inventario",
+    "viewInventory": "Ver inventario",
+    "scanAnother": "Escanear otro",
+    "errorTitle": "No se pudo reclamar",
+    "tryAgain": "Intentar de nuevo",
+    "detectedTitle": "Código detectado",
+    "scanHint": "Mantén el código dentro del marco para escanearlo"
+  },
+  "animation": {
+    "sceneAccessibilityLabel": "Animación del jarrón y la flor",
+    "repeat": "Repetir",
+    "pause": "Pausar",
+    "resume": "Continuar",
+    "speed": "Velocidad",
+    "flowerUnavailable": "No se pudo cargar la animación de esta flor."
+  }
+}

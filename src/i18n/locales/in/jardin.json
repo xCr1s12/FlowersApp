@@ -1,0 +1,35 @@
+{
+  "growth": {
+    "fallbackError": "Try reloading the garden.",
+    "errorTemplate": "Couldn't grow the flower: {{message}}"
+  },
+  "planting": {
+    "missingInventoryError": "The keepsake is no longer in your inventory. Reload and try again.",
+    "fullAlert": {
+      "title": "The garden is full",
+      "body": "There are no empty spots left for another flower."
+    },
+    "fallbackSyncError": "Try reopening the Garden tab.",
+    "syncErrorAlertTitle": "Couldn't sync the garden",
+    "slotAccessibilityLabel": "Plant in spot {{column}}, {{row}}",
+    "dialogTitle": "PLANT {{title}}",
+    "fallbackTitle": "FLOWER",
+    "dialogBody": "Choose a spot on the shelf.",
+    "plantRandomly": "PLANT RANDOMLY",
+    "cancel": "CANCEL"
+  },
+  "plant": {
+    "accessibilityLabelTemplate": "{{title}} planted",
+    "touchAccessibilityLabelTemplate": "Tap {{title}} to release particles",
+    "touchFallbackTitle": "flower"
+  },
+  "errors": {
+    "loadTemplate": "Couldn't load the garden: {{error}}",
+    "distributionTemplate": "Couldn't save the arrangement: {{error}}"
+  },
+  "empty": {
+    "title": "Your garden is empty",
+    "body": "Plant flowers from your inventory to watch them grow here.",
+    "inventoryButton": "Go to inventory"
+  }
+}

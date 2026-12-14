@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+} from "react";
+import i18n from "../i18n";
 
 const idiomas = [
   {
@@ -24,7 +30,16 @@ const idiomas = [
 const IdiomaContext = createContext(null);
 
 export function IdiomaProvider({ children }) {
-  const [idioma, setIdioma] = useState(idiomas[0]);
+  const [idioma, setIdiomaState] = useState(() => {
+    const languageCode = i18n.language?.split("-")[0];
+    return idiomas.find((language) => language.codigo === languageCode)
+      ?? idiomas[0];
+  });
+
+  const setIdioma = useCallback(async (nextIdioma) => {
+    await i18n.changeLanguage(nextIdioma.codigo);
+    setIdiomaState(nextIdioma);
+  }, []);
 
   return (
     <IdiomaContext.Provider value={{ idioma, setIdioma }}>
@@ -42,5 +57,7 @@ export function useIdioma() {
 
   return context;
 }
+
+export const useContextIdioma = useIdioma;
 
 export { idiomas };

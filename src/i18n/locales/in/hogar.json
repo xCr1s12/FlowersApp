@@ -1,0 +1,17 @@
+{
+  "plant": {
+    "accessibilityLabel": "{{title}} at home",
+    "vaseAccessibilityLabel": "Vase",
+    "fallbackTitle": "Flower"
+  },
+  "loadingError": {
+    "title": "Couldn't load your home",
+    "retry": "Retry"
+  },
+  "empty": {
+    "title": "Your table is empty",
+    "body": "Scan a friend's code or choose a flower from your inventory to see keepsakes here.",
+    "scanButton": "Scan a flower",
+    "inventoryButton": "Choose from inventory"
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "actions": {
+    "accept": "ACCEPT",
+    "cancel": "CANCEL",
+    "createAccount": "CREATE ACCOUNT",
+    "enter": "ENTER",
+    "retry": "RETRY",
+    "retryAgain": "TRY AGAIN",
+    "retrySentenceCase": "Retry",
+    "retrying": "RETRYING..."
+  },
+  "accessibility": {
+    "backToCommunity": "Back to Community",
+    "backToInventory": "Back to inventory",
+    "backToProfile": "Back to profile",
+    "backToSettings": "Back to settings",
+    "clearSearch": "Clear search",
+    "hidePassword": "Hide password",
+    "logoFlowersApp": "FlowersApp logo",
+    "openConversation": "Open conversation with {{name}}",
+    "openNotification": "Open notification: {{description}}",
+    "rejectFriendRequest": "Reject friend request from {{name}}",
+    "acceptFriendRequest": "Accept friend request from {{name}}",
+    "markNotificationViewed": "Mark {{name}}'s notification as viewed",
+    "removeNotificationViewed": "Remove {{name}}'s notification from my view",
+    "viewInventoryDetail": "View details for {{title}}",
+    "passwordSecurity": "Password security: {{strength}}",
+    "showPassword": "Show password"
+  },
+  "auth": {
+    "passwordAccessibility": "Password",
+    "passwordLabel": "PASSWORD",
+    "retryLogin": "Try signing in again."
+  },
+  "errors": {
+    "deleteSavedSessionTitle": "Could not delete the saved session",
+    "tryAgain": "Please try again."
+  },
+  "labels": {
+    "changePassword": "CHANGE PASSWORD",
+    "editProfile": "EDIT PROFILE",
+    "friends": "FRIENDS",
+    "help": "HELP",
+    "language": "LANGUAGE",
+    "memories": "MEMORIES",
+    "notifications": "NOTIFICATIONS",
+    "profile": "PROFILE",
+    "ranking": "RANKING",
+    "settings": "SETTINGS",
+    "termsAndPrivacy": "TERMS AND PRIVACY"
+  },
+  "navigation": {
+    "backToCommunityLabel": "BACK TO COMMUNITY",
+    "backToProfileLabel": "BACK TO PROFILE",
+    "backToSettingsLabel": "BACK TO SETTINGS",
+    "inventory": "Inventory",
+    "collection": "Collection",
+    "garden": "Garden",
+    "home": "Home",
+    "community": "Community",
+    "profile": "Profile"
+  },
+  "plants": {
+    "fallbackTitle": "Flower"
+  },
+  "inventory": {
+    "loadError": "Could not load the inventory",
+    "emptyTitle": "Empty Inventory",
+    "emptyDescription": "Memories from the inventory will appear here"
+  },
+  "notifications": {
+    "accept": "ACCEPT",
+    "reject": "REJECT"
+  },
+  "passwordStrength": {
+    "security": "SECURITY",
+    "strong": "STRONG",
+    "medium": "MEDIUM",
+    "weak": "WEAK",
+    "length": "8 TO 72 CHARACTERS",
+    "uppercase": "ONE UPPERCASE LETTER",
+    "number": "ONE NUMBER",
+    "symbol": "ONE SYMBOL"
+  },
+  "status": {
+    "friendsLoading": "Loading friends...",
+    "saving": "SAVING..."
+  }
+}

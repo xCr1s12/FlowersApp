@@ -1,0 +1,258 @@
+{
+  "ajustes": {
+    "title": "IMPOSTAZIONI",
+    "back": "TORNA AL PROFILO",
+    "back_accessibility": "Torna al profilo",
+    "preferences": "PREFERENZE",
+    "notifications": "NOTIFICHE",
+    "sounds": "SUONI",
+    "ambient_music": "MUSICA AMBIENTE",
+    "account": "ACCOUNT",
+    "language": "LINGUA",
+    "change_password": "CAMBIA PASSWORD",
+    "terms_privacy": "TERMINI E PRIVACY",
+    "help": "AIUTO",
+    "version": "VERSIONE 1.0.0",
+    "session_user_not_found": "Impossibile trovare l'utente della sessione.",
+    "load_error_title": "Impossibile caricare le impostazioni",
+    "save_error_title": "Impossibile salvare l'impostazione",
+    "default_retry_error": "Riprova.",
+    "retrying": "NUOVO TENTATIVO...",
+    "retry": "RIPROVA",
+    "cancel": "ANNULLA"
+  },
+  "perfil": {
+    "title": "PROFILO",
+    "level_gardener": "LIVELLO {{level}} · GIARDINIERA",
+    "level_badge": "LIV {{level}}",
+    "xp_loading": "CARICAMENTO XP...",
+    "xp_value": "{{currentLevelXp}} / {{xpPerLevel}} XP",
+    "xp_fallback": "— / {{xpPerLevel}} XP",
+    "xp_load_error": "Impossibile caricare gli XP: {{error}}",
+    "memories": "RICORDI",
+    "in_garden": "IN GIARDINO",
+    "likes": "MI PIACE",
+    "ranking": "CLASSIFICA",
+    "friends": "AMICI",
+    "friends_accessibility": "{{count}} amici",
+    "likes_load_error": "Impossibile caricare i Mi piace: {{error}}",
+    "edit_profile": "MODIFICA PROFILO",
+    "settings": "IMPOSTAZIONI",
+    "settings_accessibility": "Apri",
+    "logout": "Esci",
+    "logout_confirm_title": "VUOI USCIRE?",
+    "logout_confirm_body": "Il tuo giardino sarà qui quando tornerai. Puoi tornare quando vuoi.",
+    "logout_confirm": "SÌ, ESCI",
+    "stay": "RESTA",
+    "load_error_title": "Impossibile caricare il profilo",
+    "push_notifications_disable_error_title": "Impossibile disattivare le notifiche",
+    "session_delete_error_title": "Impossibile cancellare la sessione salvata",
+    "session_delete_error_body": "La sessione potrebbe essere ripristinata al prossimo accesso.",
+    "notifications_reset_error_title": "Impossibile ripristinare la visualizzazione delle notifiche",
+    "default_later_retry_error": "Riprova più tardi."
+  },
+  "editarPerfil": {
+    "loading": "CARICAMENTO PROFILO...",
+    "profile_not_found": "Profilo non trovato.",
+    "back": "TORNA AL PROFILO",
+    "back_accessibility": "Torna al profilo",
+    "title": "MODIFICA PROFILO",
+    "choose_avatar": "SCEGLI IL TUO AVATAR",
+    "avatar_accessibility": "Avatar {{id}}",
+    "name": "NOME",
+    "name_accessibility": "Nome",
+    "name_placeholder": "Il tuo nome",
+    "name_validation": "Usa da 3 a 16 lettere, numeri, punti, trattini o trattini bassi.",
+    "profile_phrase": "BIO DEL PROFILO",
+    "profile_phrase_accessibility": "Bio del profilo",
+    "profile_phrase_placeholder": "Scrivi una breve bio per il tuo profilo",
+    "saving": "SALVATAGGIO...",
+    "save_changes": "SALVA MODIFICHE",
+    "cancel": "ANNULLA",
+    "save_error_title": "Impossibile salvare il profilo",
+    "default_retry_error": "Riprova."
+  },
+  "friends": {
+    "back": "TORNA AL PROFILO",
+    "back_accessibility": "Torna al profilo",
+    "title": "AMICI",
+    "search_accessibility": "Cerca tra i tuoi amici",
+    "search_placeholder": "Cerca tra i tuoi amici...",
+    "clear_search_accessibility": "Cancella ricerca",
+    "section_title": "I TUOI AMICI",
+    "friend_status": "Amico",
+    "remove_accessibility": "Rimuovi {{name}} dai tuoi amici",
+    "loading": "Caricamento amici...",
+    "no_search_results": "Nessun amico trovato.",
+    "empty": "Non hai ancora amici.",
+    "find_or_add": "TROVA O AGGIUNGI AMICI",
+    "remove_confirm_title": "RIMUOVERE L'AMICIZIA?",
+    "remove_confirm_body": "Non sarai più amico di {{name}}.",
+    "remove_confirm": "SÌ, RIMUOVI AMICIZIA",
+    "cancel": "ANNULLA",
+    "remove_error_title": "Impossibile rimuovere l'amicizia",
+    "default_error_accessibility": "Riprova"
+  },
+  "cambiarContrasena": {
+    "back": "TORNA ALLE IMPOSTAZIONI",
+    "back_accessibility": "Torna alle impostazioni",
+    "title": "CAMBIA PASSWORD",
+    "description": "Inserisci la password attuale e scegline una nuova per il tuo account.",
+    "current_password": "PASSWORD ATTUALE",
+    "new_password": "NUOVA PASSWORD",
+    "repeat_new_password": "RIPETI NUOVA PASSWORD",
+    "show_password": "Mostra password",
+    "hide_password": "Nascondi password",
+    "strength": "SICUREZZA PASSWORD",
+    "strength_accessibility": "Sicurezza della password: {{strength}}",
+    "strength_levels": {
+      "strong": "FORTE",
+      "medium": "MEDIA",
+      "weak": "DEBOLE"
+    },
+    "requirements": [
+      "DA 8 A 72 CARATTERI",
+      "UNA LETTERA MAIUSCOLA",
+      "UN NUMERO",
+      "UN SIMBOLO"
+    ],
+    "password_mismatch": "Le password non coincidono.",
+    "change_password": "CAMBIA PASSWORD",
+    "cancel": "ANNULLA",
+    "confirm_title": "CAMBIARE PASSWORD?",
+    "confirm_body": "Stai per cambiare la password del tuo account. Vuoi continuare?",
+    "confirm": "CONFERMA",
+    "success_title": "PASSWORD AGGIORNATA",
+    "success_body": "La password del tuo account è stata aggiornata correttamente.",
+    "error_title": "IMPOSSIBILE CAMBIARE PASSWORD",
+    "understood": "HO CAPITO",
+    "default_error": "Impossibile cambiare la password."
+  },
+  "idioma": {
+    "back": "TORNA ALLE IMPOSTAZIONI",
+    "back_accessibility": "Torna alle impostazioni",
+    "title": "LINGUA",
+    "choose_language": "SCEGLI LA LINGUA",
+    "current_language": "Lingua attuale · {{code}}",
+    "options": {
+      "es": {
+        "title": "SPAGNOLO",
+        "description": "Spagnolo · ES"
+      },
+      "en": {
+        "title": "INGLESE",
+        "description": "Inglese · EN"
+      },
+      "it": {
+        "title": "ITALIANO",
+        "description": "Italiano · IT"
+      }
+    },
+    "description": "La lingua viene applicata a tutta l'app. Puoi cambiarla in qualsiasi momento da Impostazioni.",
+    "saving": "SALVATAGGIO...",
+    "apply": "APPLICA LINGUA",
+    "cancel": "ANNULLA",
+    "save_error_title": "Impossibile salvare la lingua",
+    "default_retry_error": "Riprova.",
+    "retrying": "NUOVO TENTATIVO...",
+    "retry": "RIPROVA"
+  },
+  "ayuda": {
+    "back": "TORNA ALLE IMPOSTAZIONI",
+    "back_accessibility": "Torna alle impostazioni",
+    "title": "AIUTO",
+    "frequent_questions": "DOMANDE FREQUENTI",
+    "questions": {
+      "scan_flower": {
+        "question": "COME SCANSIONO UN FIORE?",
+        "answer": "Vai alla scheda Scanner, inquadra il fiore con la fotocamera e attendi il riconoscimento. Verrà salvato nel tuo Inventario."
+      },
+      "plant_flower": {
+        "question": "COME PIANTO UN FIORE?",
+        "answer": "Apri il tuo Inventario, scegli un fiore e seleziona l'opzione per piantarlo. Poi potrai vederlo crescere nel tuo Giardino."
+      },
+      "home": {
+        "question": "COS'È LA HOME?",
+        "answer": "È il tuo spazio principale: da qui puoi vedere i tuoi progressi e accedere alle sezioni di FlowersApp."
+      },
+      "change_avatar": {
+        "question": "COME CAMBIO IL MIO AVATAR?",
+        "answer": "Vai al tuo Profilo e seleziona Modifica profilo per scegliere un altro avatar."
+      },
+      "change_language": {
+        "question": "COME CAMBIO LA LINGUA?",
+        "answer": "Vai su Profilo > Impostazioni e tocca Lingua per scegliere la lingua che preferisci."
+      }
+    },
+    "support_title": "TI SERVE ALTRO AIUTO?",
+    "support_message": "Scrivici e ti aiuteremo con il tuo giardino.",
+    "contact_support": "CONTATTA L'ASSISTENZA"
+  },
+  "terminosYprivacidad": {
+    "back": "TORNA ALLE IMPOSTAZIONI",
+    "back_accessibility": "Torna alle impostazioni",
+    "title": "TERMINI E PRIVACY",
+    "terms_title": "CONDIZIONI D'USO",
+    "privacy_title": "INFORMATIVA SULLA PRIVACY",
+    "terms": [
+      "FlowersApp è un'app in cui puoi collezionare fiori virtuali e condividerli con altre persone tramite codici digitali.",
+      "Sei responsabile del tuo account e della sicurezza e riservatezza dei tuoi dati di accesso.",
+      "Non usare l'app per scopi illegali né danneggiare altre persone con immagini, messaggi o account falsi.",
+      "Potremmo aggiornare queste condizioni nell'app."
+    ],
+    "privacy": [
+      "Conserviamo il tuo nome, avatar e preferenze d'uso.",
+      "Usiamo la fotocamera solo per scansionare i fiori; le foto non vengono condivise né salvate.",
+      "Non vendiamo i tuoi dati personali.",
+      "Puoi chiedere l'eliminazione del tuo account."
+    ]
+  },
+  "perfilPublico": {
+    "back": "TORNA ALLA COMMUNITY",
+    "accessibility_back": "Torna alla community",
+    "title": "PROFILO",
+    "tabs": {
+      "inventory": "Inventario",
+      "garden": "Giardino",
+      "home": "Home",
+      "community": "Community",
+      "profile": "Profilo"
+    },
+    "default_description": "Giardiniera",
+    "likes_received": "MI PIACE RICEVUTI",
+    "ranking": "CLASSIFICA",
+    "memories": "RICORDI",
+    "level": "LIVELLO",
+    "friends": "AMICI",
+    "loading": "CARICAMENTO...",
+    "loading_accessibility": "Caricamento",
+    "retry": "RIPROVA",
+    "liked_accessibility": "Ti piace",
+    "like_accessibility": "Mi piace",
+    "liked": "TI PIACE",
+    "like": "MI PIACE",
+    "cancel_friend_request_accessibility": "Annulla richiesta di amicizia",
+    "send_friend_request_accessibility": "Invia richiesta di amicizia",
+    "cancel_friend_request": "ANNULLA RICHIESTA",
+    "send_friend_request": "RICHIEDI",
+    "garden_title": "GIARDINO DI {{name}}",
+    "garden_loading": "Caricamento del giardino...",
+    "garden_empty": "Questo giardino non ha ancora fiori piantati.",
+    "garden_slot": "Spazio {{slot}}",
+    "garden_accessibility": "Visualizza il giardino di {{name}}",
+    "view_garden": "VEDI IL GIARDINO",
+    "profile_not_found": "Impossibile trovare questo profilo.",
+    "request_sent_title": "Richiesta inviata",
+    "request_cancelled_title": "Richiesta annullata",
+    "send_request_title": "Invia richiesta",
+    "request_sent_body": "È stata inviata una richiesta di amicizia a {{name}}.",
+    "request_cancelled_body": "La richiesta di amicizia a {{name}} è stata annullata.",
+    "send_request_confirm": "Vuoi inviare una richiesta di amicizia a {{name}}?",
+    "send_request_confirm_button": "ACCETTA",
+    "send_request_error_title": "Impossibile inviare la richiesta",
+    "cancel_request_error_title": "Impossibile annullare la richiesta",
+    "cancel_request_missing_id": "Il backend non ha restituito l'identificativo della richiesta.",
+    "default_retry_error": "Riprova.",
+    "cancel": "ANNULLA"
+  }
+}

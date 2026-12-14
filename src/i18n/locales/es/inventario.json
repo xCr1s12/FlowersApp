@@ -1,0 +1,81 @@
+{
+  "inventory": {
+    "title": "Inventario de Recuerdos",
+    "filters": {
+      "all": "Todas",
+      "recent": "Recientes",
+      "favorites": "Favoritos"
+    },
+    "openScannerAccessibilityLabel": "Abrir escáner",
+    "loadingError": {
+      "title": "No se pudo cargar el inventario",
+      "retrying": "REINTENTANDO...",
+      "retry": "REINTENTAR",
+      "cancel": "CANCELAR"
+    }
+  },
+  "cardDetail": {
+    "fallbackSender": "Alguien especial",
+    "fallbackMessage": "Sin mensaje",
+    "date": {
+      "months": [
+        "ene",
+        "feb",
+        "mar",
+        "abr",
+        "may",
+        "jun",
+        "jul",
+        "ago",
+        "sep",
+        "oct",
+        "nov",
+        "dic"
+      ],
+      "obtained": "Obtenido el {{day}} de {{month}} de {{year}}",
+      "unavailable": "Fecha de obtención no disponible"
+    },
+    "back": {
+      "label": "VOLVER AL INVENTARIO",
+      "accessibilityLabel": "Volver al inventario"
+    },
+    "flip": {
+      "showFront": "Mostrar frente de la tarjeta",
+      "showMessage": "Mostrar mensaje de la tarjeta",
+      "accessibilityHint": "Gira la tarjeta sobre el eje horizontal",
+      "hint": "TOCA LA TARJETA PARA GIRARLA"
+    },
+    "messageHeading": "MENSAJE",
+    "fromLabel": "De:",
+    "locationError": {
+      "title": "No se pudo actualizar la ubicación"
+    },
+    "favoriteError": {
+      "title": "No se pudo actualizar el favorito"
+    },
+    "actionFallbackError": "Inténtalo nuevamente.",
+    "delete": {
+      "accessibilityLabel": "Eliminar recuerdo",
+      "accessibilityHint": "Abre una confirmación antes de eliminar este recuerdo",
+      "title": "¿ELIMINAR ESTE RECUERDO?",
+      "body": "El recuerdo «{{title}}» y sus datos asociados se eliminarán permanentemente. Esta acción no se puede deshacer.",
+      "cancel": "CANCELAR",
+      "confirm": "ELIMINAR",
+      "deleting": "ELIMINANDO...",
+      "errorTitle": "No se pudo eliminar el recuerdo"
+    },
+    "actions": {
+      "removeFromHome": "QUITAR DEL HOGAR",
+      "putInHome": "PONER EN EL HOGAR",
+      "notSuitable": "NO APTO",
+      "removeFromGarden": "QUITAR DEL JARDÍN",
+      "plantInGarden": "PLANTAR EN EL JARDÍN",
+      "removeFromFavorites": "QUITAR DE FAVORITOS",
+      "addToFavorites": "AÑADIR A FAVORITOS"
+    },
+    "errorState": {
+      "title": "No se pudo cargar la tarjeta",
+      "body": "Vuelve al inventario y selecciona una tarjeta para ver su detalle."
+    }
+  }
+}

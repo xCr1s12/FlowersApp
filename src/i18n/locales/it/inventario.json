@@ -1,0 +1,81 @@
+{
+  "inventory": {
+    "title": "Inventario dei ricordi",
+    "filters": {
+      "all": "Tutti",
+      "recent": "Recenti",
+      "favorites": "Preferiti"
+    },
+    "openScannerAccessibilityLabel": "Apri lo scanner",
+    "loadingError": {
+      "title": "Impossibile caricare l'inventario",
+      "retrying": "NUOVO TENTATIVO...",
+      "retry": "RIPROVA",
+      "cancel": "ANNULLA"
+    }
+  },
+  "cardDetail": {
+    "fallbackSender": "Una persona speciale",
+    "fallbackMessage": "Nessun messaggio",
+    "date": {
+      "months": [
+        "gen",
+        "feb",
+        "mar",
+        "apr",
+        "mag",
+        "giu",
+        "lug",
+        "ago",
+        "set",
+        "ott",
+        "nov",
+        "dic"
+      ],
+      "obtained": "Ricevuto il {{day}} {{month}} {{year}}",
+      "unavailable": "Data di ricezione non disponibile"
+    },
+    "back": {
+      "label": "TORNA ALL'INVENTARIO",
+      "accessibilityLabel": "Torna all'inventario"
+    },
+    "flip": {
+      "showFront": "Mostra il fronte della cartolina",
+      "showMessage": "Mostra il messaggio della cartolina",
+      "accessibilityHint": "Gira la cartolina sull'asse orizzontale",
+      "hint": "TOCCA LA CARTOLINA PER GIRARLA"
+    },
+    "messageHeading": "MESSAGGIO",
+    "fromLabel": "Da:",
+    "locationError": {
+      "title": "Impossibile aggiornare la posizione"
+    },
+    "favoriteError": {
+      "title": "Impossibile aggiornare il preferito"
+    },
+    "actionFallbackError": "Riprova.",
+    "delete": {
+      "accessibilityLabel": "Elimina ricordo",
+      "accessibilityHint": "Apre una conferma prima di eliminare questo ricordo",
+      "title": "ELIMINARE QUESTO RICORDO?",
+      "body": "«{{title}}» e i dati associati verranno eliminati definitivamente. Questa azione non può essere annullata.",
+      "cancel": "ANNULLA",
+      "confirm": "ELIMINA",
+      "deleting": "ELIMINAZIONE...",
+      "errorTitle": "Impossibile eliminare il ricordo"
+    },
+    "actions": {
+      "removeFromHome": "RIMUOVI DA CASA",
+      "putInHome": "METTI IN CASA",
+      "notSuitable": "NON ADATTO",
+      "removeFromGarden": "RIMUOVI DAL GIARDINO",
+      "plantInGarden": "PIANTA IN GIARDINO",
+      "removeFromFavorites": "RIMUOVI DAI PREFERITI",
+      "addToFavorites": "AGGIUNGI AI PREFERITI"
+    },
+    "errorState": {
+      "title": "Impossibile caricare la cartolina",
+      "body": "Torna all'inventario e seleziona una cartolina per visualizzarne i dettagli."
+    }
+  }
+}

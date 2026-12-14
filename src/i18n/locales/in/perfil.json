@@ -1,0 +1,258 @@
+{
+  "ajustes": {
+    "title": "SETTINGS",
+    "back": "BACK TO PROFILE",
+    "back_accessibility": "Go back to profile",
+    "preferences": "PREFERENCES",
+    "notifications": "NOTIFICATIONS",
+    "sounds": "SOUNDS",
+    "ambient_music": "AMBIENT MUSIC",
+    "account": "ACCOUNT",
+    "language": "LANGUAGE",
+    "change_password": "CHANGE PASSWORD",
+    "terms_privacy": "TERMS & PRIVACY",
+    "help": "HELP",
+    "version": "VERSION 1.0.0",
+    "session_user_not_found": "The session user could not be found.",
+    "load_error_title": "Could not load settings",
+    "save_error_title": "Could not save the setting",
+    "default_retry_error": "Please try again.",
+    "retrying": "RETRYING...",
+    "retry": "TRY AGAIN",
+    "cancel": "CANCEL"
+  },
+  "perfil": {
+    "title": "PROFILE",
+    "level_gardener": "LEVEL {{level}} · GARDENER",
+    "level_badge": "LVL {{level}}",
+    "xp_loading": "LOADING XP...",
+    "xp_value": "{{currentLevelXp}} / {{xpPerLevel}} XP",
+    "xp_fallback": "— / {{xpPerLevel}} XP",
+    "xp_load_error": "Could not load XP: {{error}}",
+    "memories": "MEMORIES",
+    "in_garden": "IN GARDEN",
+    "likes": "LIKES",
+    "ranking": "RANK",
+    "friends": "FRIENDS",
+    "friends_accessibility": "{{count}} friends",
+    "likes_load_error": "Could not load likes: {{error}}",
+    "edit_profile": "EDIT PROFILE",
+    "settings": "SETTINGS",
+    "settings_accessibility": "Open",
+    "logout": "Log Out",
+    "logout_confirm_title": "LOG OUT?",
+    "logout_confirm_body": "Your garden will be here when you return. You can come back whenever you like.",
+    "logout_confirm": "YES, LOG OUT",
+    "stay": "STAY",
+    "load_error_title": "Could not load profile",
+    "push_notifications_disable_error_title": "Could not disable notifications",
+    "session_delete_error_title": "Could not clear the saved session",
+    "session_delete_error_body": "Your session may be restored next time.",
+    "notifications_reset_error_title": "Could not reset the notifications view",
+    "default_later_retry_error": "Please try again later."
+  },
+  "editarPerfil": {
+    "loading": "LOADING PROFILE...",
+    "profile_not_found": "Profile not found.",
+    "back": "BACK TO PROFILE",
+    "back_accessibility": "Go back to profile",
+    "title": "EDIT PROFILE",
+    "choose_avatar": "CHOOSE YOUR AVATAR",
+    "avatar_accessibility": "Avatar {{id}}",
+    "name": "NAME",
+    "name_accessibility": "Name",
+    "name_placeholder": "Your name",
+    "name_validation": "Use 3–16 letters, numbers, periods, hyphens, or underscores.",
+    "profile_phrase": "PROFILE BIO",
+    "profile_phrase_accessibility": "Profile bio",
+    "profile_phrase_placeholder": "Write a short bio for your profile",
+    "saving": "SAVING...",
+    "save_changes": "SAVE CHANGES",
+    "cancel": "CANCEL",
+    "save_error_title": "Could not save profile",
+    "default_retry_error": "Please try again."
+  },
+  "friends": {
+    "back": "BACK TO PROFILE",
+    "back_accessibility": "Go back to profile",
+    "title": "FRIENDS",
+    "search_accessibility": "Search your friends",
+    "search_placeholder": "Search your friends...",
+    "clear_search_accessibility": "Clear search",
+    "section_title": "YOUR FRIENDS",
+    "friend_status": "Friend",
+    "remove_accessibility": "Remove {{name}} from your friends",
+    "loading": "Loading friends...",
+    "no_search_results": "No friends found.",
+    "empty": "You don't have any friends yet.",
+    "find_or_add": "FIND OR ADD FRIENDS",
+    "remove_confirm_title": "REMOVE FRIEND?",
+    "remove_confirm_body": "You will no longer be friends with {{name}}.",
+    "remove_confirm": "YES, REMOVE FRIEND",
+    "cancel": "CANCEL",
+    "remove_error_title": "Could not remove friend",
+    "default_error_accessibility": "Please try again"
+  },
+  "cambiarContrasena": {
+    "back": "BACK TO SETTINGS",
+    "back_accessibility": "Go back to settings",
+    "title": "CHANGE PASSWORD",
+    "description": "Enter your current password and choose a new one for your account.",
+    "current_password": "CURRENT PASSWORD",
+    "new_password": "NEW PASSWORD",
+    "repeat_new_password": "REPEAT NEW PASSWORD",
+    "show_password": "Show password",
+    "hide_password": "Hide password",
+    "strength": "PASSWORD STRENGTH",
+    "strength_accessibility": "Password strength: {{strength}}",
+    "strength_levels": {
+      "strong": "STRONG",
+      "medium": "MEDIUM",
+      "weak": "WEAK"
+    },
+    "requirements": [
+      "8–72 CHARACTERS",
+      "ONE UPPERCASE LETTER",
+      "ONE NUMBER",
+      "ONE SYMBOL"
+    ],
+    "password_mismatch": "Passwords don't match.",
+    "change_password": "CHANGE PASSWORD",
+    "cancel": "CANCEL",
+    "confirm_title": "CHANGE PASSWORD?",
+    "confirm_body": "You're about to change your account password. Do you want to continue?",
+    "confirm": "CONFIRM",
+    "success_title": "PASSWORD UPDATED",
+    "success_body": "Your account password was updated successfully.",
+    "error_title": "COULD NOT CHANGE PASSWORD",
+    "understood": "GOT IT",
+    "default_error": "Could not change password."
+  },
+  "idioma": {
+    "back": "BACK TO SETTINGS",
+    "back_accessibility": "Go back to settings",
+    "title": "LANGUAGE",
+    "choose_language": "CHOOSE YOUR LANGUAGE",
+    "current_language": "Current language · {{code}}",
+    "options": {
+      "es": {
+        "title": "SPANISH",
+        "description": "Spanish · ES"
+      },
+      "en": {
+        "title": "ENGLISH",
+        "description": "English · EN"
+      },
+      "it": {
+        "title": "ITALIAN",
+        "description": "Italian · IT"
+      }
+    },
+    "description": "Your language applies throughout the app. You can change it anytime in Settings.",
+    "saving": "SAVING...",
+    "apply": "APPLY LANGUAGE",
+    "cancel": "CANCEL",
+    "save_error_title": "Could not save language",
+    "default_retry_error": "Please try again.",
+    "retrying": "RETRYING...",
+    "retry": "TRY AGAIN"
+  },
+  "ayuda": {
+    "back": "BACK TO SETTINGS",
+    "back_accessibility": "Go back to settings",
+    "title": "HELP",
+    "frequent_questions": "FREQUENTLY ASKED QUESTIONS",
+    "questions": {
+      "scan_flower": {
+        "question": "HOW DO I SCAN A FLOWER?",
+        "answer": "Go to the Scanner tab, point your camera at the flower, and wait for it to be recognized. It will be saved to your Inventory."
+      },
+      "plant_flower": {
+        "question": "HOW DO I PLANT A FLOWER?",
+        "answer": "Open your Inventory, choose a flower, and select the option to plant it. Then you can watch it grow in your Garden."
+      },
+      "home": {
+        "question": "WHAT IS HOME?",
+        "answer": "It's your main space: from there you can see your progress and access the sections of FlowersApp."
+      },
+      "change_avatar": {
+        "question": "HOW DO I CHANGE MY AVATAR?",
+        "answer": "Go to your Profile and select Edit Profile to choose another avatar."
+      },
+      "change_language": {
+        "question": "HOW DO I CHANGE THE LANGUAGE?",
+        "answer": "Go to Profile > Settings and tap Language to choose your preferred language."
+      }
+    },
+    "support_title": "NEED MORE HELP?",
+    "support_message": "Write to us and we'll help you with your garden.",
+    "contact_support": "CONTACT SUPPORT"
+  },
+  "terminosYprivacidad": {
+    "back": "BACK TO SETTINGS",
+    "back_accessibility": "Go back to settings",
+    "title": "TERMS & PRIVACY",
+    "terms_title": "TERMS OF USE",
+    "privacy_title": "PRIVACY POLICY",
+    "terms": [
+      "FlowersApp is an app where you can collect virtual flowers and share them with others using digital codes.",
+      "You are responsible for your account and for keeping your login details safe and confidential.",
+      "Do not use the app for illegal purposes or harm others with images, messages, or fake accounts.",
+      "We may update these terms in the app."
+    ],
+    "privacy": [
+      "We store your name, avatar, and usage preferences.",
+      "We use the camera only to scan flowers; photos are not shared or stored.",
+      "We do not sell your personal data.",
+      "You can request that your account be deleted."
+    ]
+  },
+  "perfilPublico": {
+    "back": "BACK TO COMMUNITY",
+    "accessibility_back": "Go back to the community",
+    "title": "PROFILE",
+    "tabs": {
+      "inventory": "Inventory",
+      "garden": "Garden",
+      "home": "Home",
+      "community": "Community",
+      "profile": "Profile"
+    },
+    "default_description": "Gardener",
+    "likes_received": "LIKES RECEIVED",
+    "ranking": "RANK",
+    "memories": "MEMORIES",
+    "level": "LEVEL",
+    "friends": "FRIENDS",
+    "loading": "LOADING...",
+    "loading_accessibility": "Loading",
+    "retry": "RETRY",
+    "liked_accessibility": "Liked",
+    "like_accessibility": "Like",
+    "liked": "LIKED",
+    "like": "LIKE",
+    "cancel_friend_request_accessibility": "Cancel friend request",
+    "send_friend_request_accessibility": "Send friend request",
+    "cancel_friend_request": "CANCEL REQUEST",
+    "send_friend_request": "REQUEST",
+    "garden_title": "{{name}}'S GARDEN",
+    "garden_loading": "Loading garden...",
+    "garden_empty": "This garden doesn't have any planted flowers yet.",
+    "garden_slot": "Slot {{slot}}",
+    "garden_accessibility": "View {{name}}'s garden",
+    "view_garden": "VIEW GARDEN",
+    "profile_not_found": "We couldn't find this profile.",
+    "request_sent_title": "Request sent",
+    "request_cancelled_title": "Request cancelled",
+    "send_request_title": "Send request",
+    "request_sent_body": "A friend request was sent to {{name}}.",
+    "request_cancelled_body": "The friend request to {{name}} was cancelled.",
+    "send_request_confirm": "Would you like to send {{name}} a friend request?",
+    "send_request_confirm_button": "ACCEPT",
+    "send_request_error_title": "Could not send request",
+    "cancel_request_error_title": "Could not cancel request",
+    "cancel_request_missing_id": "The backend did not return a request ID.",
+    "default_retry_error": "Please try again.",
+    "cancel": "CANCEL"
+  }
+}

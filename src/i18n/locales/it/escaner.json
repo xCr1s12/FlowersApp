@@ -1,0 +1,36 @@
+{
+  "permission": {
+    "title": "Consenti l'accesso alla fotocamera",
+    "description": "Ci serve l'accesso alla fotocamera per scansionare i codici delle tue piante.",
+    "button": "Concedi il permesso"
+  },
+  "navigation": {
+    "backLabel": "‹ Torna all'inventario",
+    "backAccessibilityLabel": "Torna all'inventario"
+  },
+  "validation": {
+    "invalidQrToken": "Il codice QR non contiene un token valido.",
+    "claimFallbackError": "Impossibile riscattare il ricordo. Riprova."
+  },
+  "scanner": {
+    "title": "Scansiona una pianta",
+    "subtitle": "Inquadra il suo codice QR o codice a barre",
+    "claiming": "Riscatto del tuo ricordo...",
+    "successTitle": "Ricordo aggiunto!",
+    "inventoryFallbackTitle": "È già nel tuo inventario",
+    "viewInventory": "Visualizza inventario",
+    "scanAnother": "Scansionane un altro",
+    "errorTitle": "Impossibile riscattarlo",
+    "tryAgain": "Riprova",
+    "detectedTitle": "Codice rilevato",
+    "scanHint": "Mantieni il codice all'interno della cornice per scansionarlo"
+  },
+  "animation": {
+    "sceneAccessibilityLabel": "Animazione del vaso e del fiore",
+    "repeat": "Ripeti",
+    "pause": "Pausa",
+    "resume": "Continua",
+    "speed": "Velocità",
+    "flowerUnavailable": "Impossibile caricare l'animazione di questo fiore."
+  }
+}

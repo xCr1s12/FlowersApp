@@ -1,0 +1,35 @@
+{
+  "growth": {
+    "fallbackError": "Intenta volver a cargar el jardín.",
+    "errorTemplate": "No se pudo hacer crecer la flor: {{message}}"
+  },
+  "planting": {
+    "missingInventoryError": "El recuerdo ya no está en el inventario. Vuelve a cargarlo e inténtalo nuevamente.",
+    "fullAlert": {
+      "title": "El jardín está lleno",
+      "body": "No quedan espacios libres para plantar otra flor."
+    },
+    "fallbackSyncError": "Intenta volver a abrir la pestaña Jardín.",
+    "syncErrorAlertTitle": "No se pudo sincronizar el jardín",
+    "slotAccessibilityLabel": "Plantar en el puesto {{column}}, {{row}}",
+    "dialogTitle": "PLANTAR {{title}}",
+    "fallbackTitle": "FLOR",
+    "dialogBody": "Elige un espacio en la estantería.",
+    "plantRandomly": "PLANTAR ALEATORIAMENTE",
+    "cancel": "CANCELAR"
+  },
+  "plant": {
+    "accessibilityLabelTemplate": "{{title}} plantada",
+    "touchAccessibilityLabelTemplate": "Tocar {{title}} para desplegar partículas",
+    "touchFallbackTitle": "flor"
+  },
+  "errors": {
+    "loadTemplate": "No se pudo cargar el jardín: {{error}}",
+    "distributionTemplate": "No se pudo guardar la distribución: {{error}}"
+  },
+  "empty": {
+    "title": "Tu jardín está vacío",
+    "body": "Planta flores desde tu inventario para verlas crecer aquí.",
+    "inventoryButton": "Ir al inventario"
+  }
+}

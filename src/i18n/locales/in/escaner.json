@@ -1,0 +1,36 @@
+{
+  "permission": {
+    "title": "Allow camera access",
+    "description": "We need camera access to scan your plants' codes.",
+    "button": "Grant permission"
+  },
+  "navigation": {
+    "backLabel": "‹ Back to inventory",
+    "backAccessibilityLabel": "Back to inventory"
+  },
+  "validation": {
+    "invalidQrToken": "The QR code does not contain a valid token.",
+    "claimFallbackError": "Couldn't claim the keepsake. Please try again."
+  },
+  "scanner": {
+    "title": "Scan a plant",
+    "subtitle": "Fit its QR code or barcode in the frame",
+    "claiming": "Claiming your keepsake...",
+    "successTitle": "Keepsake added!",
+    "inventoryFallbackTitle": "It's already in your inventory",
+    "viewInventory": "View inventory",
+    "scanAnother": "Scan another",
+    "errorTitle": "Couldn't claim it",
+    "tryAgain": "Try again",
+    "detectedTitle": "Code detected",
+    "scanHint": "Keep the code inside the frame to scan it"
+  },
+  "animation": {
+    "sceneAccessibilityLabel": "Vase and flower animation",
+    "repeat": "Replay",
+    "pause": "Pause",
+    "resume": "Resume",
+    "speed": "Speed",
+    "flowerUnavailable": "Couldn't load the animation for this flower."
+  }
+}
